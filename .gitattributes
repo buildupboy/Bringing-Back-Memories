@@ -1,0 +1,7 @@
+# Windows / macOS 섞여서 작업해도 줄바꿈 때문에 diff 가 터지지 않게 LF 로 통일
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary

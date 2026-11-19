@@ -1,0 +1,23 @@
+.segmented {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  padding: var(--space-1);
+  border-radius: var(--radius-full);
+  background: var(--primary-soft);
+}
+
+.segmented__item {
+  padding: var(--space-2) 0;
+  border-radius: var(--radius-full);
+  text-align: center;
+  font-size: var(--text-sm);
+  color: var(--sub);
+}
+
+.segmented__item.is-active {
+  background: var(--surface);
+  color: var(--primary);
+  font-weight: 600;
+  box-shadow: var(--shadow-card);
+}
