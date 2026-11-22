@@ -1,0 +1,113 @@
+// ★ 공용 파일 — 본인 라우트 줄만 추가하고 남의 줄은 건드리지 마라.
+// ＋만들기 는 라우트가 아니다. AppLayout 의 바텀시트(pages/create/CreateSheet.jsx)다.
+import { lazy, Suspense } from 'react';
+import { createBrowserRouter, Navigate } from 'react-router-dom';
+import AppLayout from './components/layout/AppLayout.jsx';
+import AlbumStartPage from './pages/album/AlbumStartPage.jsx';
+import AlbumTutorialPage from './pages/album/AlbumTutorialPage.jsx';
+import AlbumMethodPage from './pages/album/AlbumMethodPage.jsx';
+import AlbumCollectPage from './pages/album/AlbumCollectPage.jsx';
+import AlbumRecurringPage from './pages/album/AlbumRecurringPage.jsx';
+import AlbumUploadPage from './pages/album/AlbumUploadPage.jsx';
+import AlbumMailPage from './pages/album/AlbumMailPage.jsx';
+import AlbumSharedPage from './pages/album/AlbumSharedPage.jsx';
+import AlbumDuplicatesPage from './pages/album/AlbumDuplicatesPage.jsx';
+import AlbumPhotosPage from './pages/album/AlbumPhotosPage.jsx';
+import AlbumStoryPage from './pages/album/AlbumStoryPage.jsx';
+import AlbumQuestionsPage from './pages/album/AlbumQuestionsPage.jsx';
+import AlbumVoicePage from './pages/album/AlbumVoicePage.jsx';
+import AlbumVoiceTextPage from './pages/album/AlbumVoiceTextPage.jsx';
+import AlbumContentPage from './pages/album/AlbumContentPage.jsx';
+import AnniversaryPage from './pages/anniversary/AnniversaryPage.jsx';
+import GatherPage from './pages/gather/GatherPage.jsx';
+import HomePage from './pages/home/HomePage.jsx';
+import LoginPage from './pages/my/LoginPage.jsx';
+import MyPage from './pages/my/MyPage.jsx';
+import NotFoundPage from './pages/NotFoundPage.jsx';
+import ProductPage from './pages/product/ProductPage.jsx';
+import InProgressPage from './pages/records/InProgressPage.jsx';
+import ProjectDetailPage from './pages/records/ProjectDetailPage.jsx';
+import RecordsLayout from './pages/records/RecordsLayout.jsx';
+import ShelfPage from './pages/records/ShelfPage.jsx';
+
+const AlbumRestorePage = lazy(() => import('./pages/album/AlbumRestorePage.jsx'));
+const AlbumDesignPage = lazy(() => import('./pages/album/AlbumDesignPage.jsx'));
+const AlbumQrPage = lazy(() => import('./pages/album/AlbumQrPage.jsx'));
+const AlbumArPage = lazy(() => import('./pages/album/AlbumArPage.jsx'));
+const AlbumOrderPage = lazy(() => import('./pages/album/AlbumOrderPage.jsx'));
+
+function DeferredAlbumPage({ Page, step, preview }) {
+  return <Suspense fallback={<div role="status">사진첩 화면을 불러오는 중이에요.</div>}><Page step={step} preview={preview} /></Suspense>;
+}
+
+export const router = createBrowserRouter([
+  {
+    element: <AppLayout />,
+    children: [
+      { path: '/', element: <HomePage /> },
+      { path: '/product/:type', element: <ProductPage /> },
+      { path: '/album/start', element: <AlbumStartPage /> },
+      { path: '/album/tutorial', element: <AlbumTutorialPage /> },
+      { path: '/album/method', element: <AlbumMethodPage /> },
+      { path: '/album/collect', element: <AlbumCollectPage /> },
+      { path: '/album/recurring', element: <AlbumRecurringPage /> },
+      { path: '/album/upload', element: <AlbumUploadPage /> },
+      { path: '/album/mail', element: <AlbumMailPage /> },
+      { path: '/album/mail/request', element: <AlbumMailPage step="request" /> },
+      { path: '/album/mail/review', element: <AlbumMailPage step="review" /> },
+      { path: '/album/mail/done', element: <AlbumMailPage step="done" /> },
+      { path: '/album/shared', element: <AlbumSharedPage /> },
+      { path: '/album/shared/status', element: <AlbumSharedPage status /> },
+      { path: '/album/duplicates', element: <AlbumDuplicatesPage /> },
+      { path: '/album/photos', element: <AlbumPhotosPage /> },
+      { path: '/album/story', element: <AlbumStoryPage /> },
+      { path: '/album/questions', element: <AlbumQuestionsPage /> },
+      { path: '/album/voice', element: <AlbumVoicePage /> },
+      { path: '/album/voice/text', element: <AlbumVoiceTextPage /> },
+      { path: '/album/content', element: <AlbumContentPage /> },
+      { path: '/album/qr', element: <DeferredAlbumPage Page={AlbumQrPage} /> },
+      { path: '/album/qr/preview', element: <DeferredAlbumPage Page={AlbumQrPage} preview /> },
+      { path: '/album/ar', element: <DeferredAlbumPage Page={AlbumArPage} /> },
+      { path: '/album/ar/video', element: <DeferredAlbumPage Page={AlbumArPage} step="video" /> },
+      { path: '/album/ar/preview', element: <DeferredAlbumPage Page={AlbumArPage} step="preview" /> },
+      { path: '/album/restore', element: <DeferredAlbumPage Page={AlbumRestorePage} /> },
+      { path: '/album/restore/select', element: <DeferredAlbumPage Page={AlbumRestorePage} step="select" /> },
+      { path: '/album/restore/options', element: <DeferredAlbumPage Page={AlbumRestorePage} step="options" /> },
+      { path: '/album/restore/examples', element: <DeferredAlbumPage Page={AlbumRestorePage} step="examples" /> },
+      { path: '/album/restore/review', element: <DeferredAlbumPage Page={AlbumRestorePage} step="review" /> },
+      { path: '/album/restore/progress', element: <Navigate to="/album/restore/examples" replace /> },
+      { path: '/album/restore/results', element: <Navigate to="/album/restore/review" replace /> },
+      { path: '/album/restore/compare', element: <Navigate to="/album/restore/examples" replace /> },
+      { path: '/album/restore/done', element: <DeferredAlbumPage Page={AlbumRestorePage} step="done" /> },
+      { path: '/album/design/spec', element: <DeferredAlbumPage Page={AlbumDesignPage} step="spec" /> },
+      { path: '/album/design/preview', element: <DeferredAlbumPage Page={AlbumDesignPage} step="preview" /> },
+      { path: '/album/design/pages', element: <DeferredAlbumPage Page={AlbumDesignPage} step="pages" /> },
+      { path: '/album/design/edit', element: <DeferredAlbumPage Page={AlbumDesignPage} step="edit" /> },
+      { path: '/album/design/cover', element: <DeferredAlbumPage Page={AlbumDesignPage} step="cover" /> },
+      { path: '/album/design/done', element: <DeferredAlbumPage Page={AlbumDesignPage} step="done" /> },
+      { path: '/album/order/estimate', element: <DeferredAlbumPage Page={AlbumOrderPage} step="estimate" /> },
+      { path: '/album/order/final', element: <DeferredAlbumPage Page={AlbumOrderPage} step="final" /> },
+      { path: '/album/order/form', element: <DeferredAlbumPage Page={AlbumOrderPage} step="form" /> },
+      { path: '/album/order/review', element: <DeferredAlbumPage Page={AlbumOrderPage} step="review" /> },
+      { path: '/album/order/done', element: <DeferredAlbumPage Page={AlbumOrderPage} step="done" /> },
+      {
+        path: '/records',
+        children: [
+          {
+            element: <RecordsLayout />, // 진행 중 / 책장 세그먼트
+            children: [
+              { index: true, element: <InProgressPage /> },
+              { path: 'shelf', element: <ShelfPage /> },
+            ],
+          },
+          { path: ':projectId', element: <ProjectDetailPage /> },
+        ],
+      },
+      { path: '/gather/:projectId', element: <GatherPage /> },
+      { path: '/anniversary', element: <AnniversaryPage /> },
+      { path: '/my', element: <MyPage /> },
+      { path: '/my/login', element: <LoginPage /> },
+      { path: '*', element: <NotFoundPage /> },
+    ],
+  },
+]);

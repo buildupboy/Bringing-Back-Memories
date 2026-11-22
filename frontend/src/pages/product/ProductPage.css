@@ -1,0 +1,21 @@
+.album-product {
+  min-height: calc(100dvh - var(--nav-height) - env(safe-area-inset-bottom));
+}
+
+.album-product__art {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-md);
+}
+
+.album-product__start {
+  display: grid;
+  place-items: center;
+  min-height: 52px;
+  margin-top: auto;
+  border-radius: var(--radius-md);
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 700;
+}

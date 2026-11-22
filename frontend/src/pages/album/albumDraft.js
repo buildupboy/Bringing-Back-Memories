@@ -1,0 +1,394 @@
+import { useSyncExternalStore } from 'react';
+import { changePageLayout, changeSlotCrop, createAlbumPages, getAlbumCoverage, getMinimumAlbumPages, moveAlbumPhoto, replaceAlbumPhoto } from './albumLayout.js';
+import { emptyAlbumApplication, validateAlbumApplication } from './albumApplication.js';
+
+const year = new Date().getFullYear();
+const initialState = {
+  albumId: globalThis.crypto?.randomUUID?.() || 'local-album',
+  mode: null,
+  recurring: { name: '', startDate: '', cycle: '매년', firstYear: String(year), notification: true },
+  photos: [],
+  excludedIds: [],
+  selectedIds: [],
+  selectionComplete: false,
+  inviteCode: '',
+  mailRequest: { name: '', contact: '', quantity: '', note: '' },
+  photoInfo: {},
+  questionChoices: {},
+  answers: {},
+  recordings: [],
+  transcripts: {},
+  qrLinks: {},
+  arPhotoIds: [],
+  arVideos: {},
+  arStatus: {},
+  contentSkipped: false,
+  contentComplete: false,
+  restoration: { targetIds: [], options: ['color'], confirmed: false, skipped: false },
+  albumDesign: { size: 'square', pageCount: 1, pageCountCustomized: false, pages: [], generatedSpec: null, confirmed: false, cover: { style: 'classic', title: '우리 가족의 사진첩', photoId: null }, coverComplete: false },
+  application: { values: { ...emptyAlbumApplication }, revision: 0, reviewedRevision: null, reviewedAlbumSignature: null, submitted: false },
+};
+
+let state = initialState;
+const listeners = new Set();
+const subscribe = (listener) => { listeners.add(listener); return () => listeners.delete(listener); };
+const getSnapshot = () => state;
+
+function change(update) {
+  state = update(state);
+  listeners.forEach((listener) => listener());
+}
+
+function makeId() {
+  return globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`;
+}
+
+function albumOrderSignature(draft) {
+  return JSON.stringify({
+    albumId: draft.albumId, mode: draft.mode, selectedIds: draft.selectedIds, excludedIds: draft.excludedIds,
+    mailRequest: draft.mailRequest,
+    photoInfo: draft.photoInfo, design: draft.albumDesign, qrLinks: draft.qrLinks,
+    recordingIds: draft.recordings.map((recording) => recording.id),
+    arPhotoIds: draft.arPhotoIds, arVideoIds: Object.keys(draft.arVideos), arStatus: draft.arStatus,
+    restorationTargets: draft.restoration.targetIds, restorationOptions: draft.restoration.options,
+  });
+}
+
+function keepRestorationPhotos(restoration, selectedIds) {
+  const valid = (id) => selectedIds.includes(id);
+  return {
+    ...restoration,
+    targetIds: restoration.targetIds.filter(valid),
+    confirmed: false,
+  };
+}
+
+function recommendPages(design, photoCount) {
+  return design.pageCountCustomized ? design : { ...design, pageCount: getMinimumAlbumPages(photoCount) };
+}
+
+const allowedTypes = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif']);
+
+async function readPhoto(file) {
+  if (!allowedTypes.has(file.type)) throw new Error(`${file.name}: 지원하지 않는 이미지 형식이에요.`);
+  const bytes = await file.arrayBuffer();
+  if (!bytes.byteLength) throw new Error(`${file.name}: 빈 파일은 추가할 수 없어요.`);
+  const hash = globalThis.crypto?.subtle
+    ? Array.from(new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256', bytes)), (byte) => byte.toString(16).padStart(2, '0')).join('')
+    : null;
+  let dimensions = {};
+  if (globalThis.createImageBitmap) {
+    try {
+      const bitmap = await createImageBitmap(file);
+      dimensions = { width: bitmap.width, height: bitmap.height };
+      bitmap.close();
+    } catch { /* 미리보기는 기존 이미지 로딩에 맡긴다. */ }
+  }
+  const url = URL.createObjectURL(file);
+  return {
+    id: makeId(), file, url, name: file.name, source: 'local', method: 'upload', participant: '나', ...dimensions,
+    duplicateKey: hash ? `sha256:${hash}` : `metadata:${file.name}:${file.size}:${file.lastModified}:${file.type}`,
+    duplicateType: hash ? 'same-file' : 'possible-file',
+  };
+}
+
+export const albumDraft = {
+  setMode(mode) { change((current) => ({ ...current, mode })); },
+  setRecurring(field, value) {
+    change((current) => ({ ...current, recurring: { ...current.recurring, [field]: value } }));
+  },
+  async addFiles(files) {
+    const results = await Promise.allSettled(Array.from(files, readPhoto));
+    const added = results.filter((result) => result.status === 'fulfilled').map((result) => result.value);
+    const errors = results.filter((result) => result.status === 'rejected').map((result) => result.reason?.message || '사진을 읽지 못했어요.');
+    const previous = state.photos;
+    const repeated = added.filter((photo, index) => previous.some((item) => item.duplicateKey === photo.duplicateKey)
+      || added.slice(0, index).some((item) => item.duplicateKey === photo.duplicateKey)).length;
+    if (added.length) change((current) => ({ ...current, photos: [...current.photos, ...added], selectionComplete: false }));
+    return { added: added.length, repeated, errors };
+  },
+  addDemoPhotos() {
+    if (state.photos.some((photo) => photo.source === 'demo')) return;
+    const samples = [
+      { name: '가족 모임 · 보관본', participant: '엄마', kind: 'album', duplicateKey: 'demo:family' },
+      { name: '가족 모임 · 같은 사진', participant: '아빠', kind: 'album', duplicateKey: 'demo:family' },
+      { name: '여행 사진', participant: '동생', kind: 'gather', duplicateKey: 'demo:trip' },
+      { name: '오래된 추억', participant: '나', kind: 'restore', duplicateKey: 'demo:memory' },
+    ].map((photo) => ({ ...photo, id: makeId(), source: 'demo', method: 'demo', width: 360, height: 260 }));
+    change((current) => ({ ...current, photos: [...current.photos, ...samples], selectionComplete: false }));
+  },
+  removePhoto(id) {
+    const photo = state.photos.find((item) => item.id === id);
+    if (photo?.url) URL.revokeObjectURL(photo.url);
+    state.recordings.filter((item) => item.photoId === id).forEach((item) => URL.revokeObjectURL(item.url));
+    if (state.arVideos[id]?.url) URL.revokeObjectURL(state.arVideos[id].url);
+    change((current) => ({
+      ...current,
+      photos: current.photos.filter((item) => item.id !== id),
+      excludedIds: current.excludedIds.filter((item) => item !== id),
+      selectedIds: current.selectedIds.filter((item) => item !== id),
+      photoInfo: Object.fromEntries(Object.entries(current.photoInfo).filter(([photoId]) => photoId !== id)),
+      questionChoices: Object.fromEntries(Object.entries(current.questionChoices).filter(([photoId]) => photoId !== id)),
+      answers: Object.fromEntries(Object.entries(current.answers).filter(([photoId]) => photoId !== id)),
+      recordings: current.recordings.filter((item) => item.photoId !== id),
+      transcripts: Object.fromEntries(Object.entries(current.transcripts).filter(([recordingId]) => !current.recordings.some((item) => item.photoId === id && item.id === recordingId))),
+      qrLinks: Object.fromEntries(Object.entries(current.qrLinks).filter(([photoId, recordingId]) => photoId !== id && !current.recordings.some((item) => item.photoId === id && item.id === recordingId))),
+      arPhotoIds: current.arPhotoIds.filter((photoId) => photoId !== id),
+      arVideos: Object.fromEntries(Object.entries(current.arVideos).filter(([photoId]) => photoId !== id)),
+      arStatus: Object.fromEntries(Object.entries(current.arStatus).filter(([photoId]) => photoId !== id)),
+      selectionComplete: false,
+      contentComplete: false,
+      restoration: keepRestorationPhotos(current.restoration, current.selectedIds.filter((photoId) => photoId !== id)),
+      albumDesign: { ...recommendPages(current.albumDesign, current.selectedIds.filter((photoId) => photoId !== id).length), confirmed: false, coverComplete: false, cover: { ...current.albumDesign.cover, photoId: current.albumDesign.cover.photoId === id ? null : current.albumDesign.cover.photoId } },
+    }));
+  },
+  keepDuplicate(groupKey, keeperId) {
+    change((current) => {
+      const groupIds = current.photos.filter((photo) => photo.duplicateKey === groupKey).map((photo) => photo.id);
+      if (!groupIds.includes(keeperId)) return current;
+      const excludedIds = [
+        ...current.excludedIds.filter((id) => !groupIds.includes(id)),
+        ...groupIds.filter((id) => id !== keeperId),
+      ];
+      return {
+        ...current, excludedIds,
+        selectedIds: current.selectedIds.filter((id) => !excludedIds.includes(id)),
+        selectionComplete: false,
+        contentComplete: false,
+        restoration: keepRestorationPhotos(current.restoration, current.selectedIds.filter((id) => !excludedIds.includes(id))),
+        albumDesign: { ...recommendPages(current.albumDesign, current.selectedIds.filter((id) => !excludedIds.includes(id)).length), confirmed: false, coverComplete: false, cover: { ...current.albumDesign.cover, photoId: excludedIds.includes(current.albumDesign.cover.photoId) ? null : current.albumDesign.cover.photoId } },
+      };
+    });
+  },
+  setSelectedIds(ids) {
+    change((current) => {
+      const selectedIds = [...new Set(ids)].filter((id) => current.photos.some((photo) => photo.id === id) && !current.excludedIds.includes(id));
+      return { ...current, selectedIds, selectionComplete: false, contentComplete: false, restoration: keepRestorationPhotos(current.restoration, selectedIds), albumDesign: { ...recommendPages(current.albumDesign, selectedIds.length), confirmed: false, coverComplete: false, cover: { ...current.albumDesign.cover, photoId: selectedIds.includes(current.albumDesign.cover.photoId) ? current.albumDesign.cover.photoId : null } } };
+    });
+  },
+  completeSelection() {
+    if (!state.selectedIds.length) return;
+    change((current) => ({ ...current, selectionComplete: true }));
+  },
+  createInvite() {
+    const code = makeId().slice(0, 8);
+    change((current) => ({ ...current, inviteCode: code }));
+  },
+  setMailRequest(field, value) {
+    change((current) => ({ ...current, mailRequest: { ...current.mailRequest, [field]: value } }));
+  },
+  setPhotoInfo(photoId, field, value) {
+    if (!state.photos.some((photo) => photo.id === photoId)) return;
+    change((current) => ({ ...current, photoInfo: { ...current.photoInfo, [photoId]: { ...current.photoInfo[photoId], [field]: value } } }));
+  },
+  chooseQuestion(photoId, questionId) {
+    change((current) => ({ ...current, questionChoices: { ...current.questionChoices, [photoId]: questionId } }));
+  },
+  setAnswer(photoId, questionId, text) {
+    change((current) => ({ ...current, answers: { ...current.answers, [photoId]: { ...current.answers[photoId], [questionId]: text } } }));
+  },
+  saveRecording(photoId, blob, duration, questionId = null) {
+    if (!state.photos.some((photo) => photo.id === photoId) || !blob?.size) return null;
+    const recording = { id: makeId(), photoId, questionId, blob, url: URL.createObjectURL(blob), duration, type: blob.type, createdAt: Date.now() };
+    change((current) => ({ ...current, recordings: [...current.recordings, recording] }));
+    return recording.id;
+  },
+  removeRecording(id) {
+    const recording = state.recordings.find((item) => item.id === id);
+    if (recording?.url) URL.revokeObjectURL(recording.url);
+    change((current) => ({
+      ...current,
+      recordings: current.recordings.filter((item) => item.id !== id),
+      transcripts: Object.fromEntries(Object.entries(current.transcripts).filter(([recordingId]) => recordingId !== id)),
+      qrLinks: Object.fromEntries(Object.entries(current.qrLinks).filter(([, recordingId]) => recordingId !== id)),
+      contentComplete: false,
+    }));
+  },
+  setTranscript(recordingId, field, value) {
+    if (!state.recordings.some((item) => item.id === recordingId)) return;
+    change((current) => ({ ...current, transcripts: { ...current.transcripts, [recordingId]: { ...current.transcripts[recordingId], [field]: value } } }));
+  },
+  setQrLink(photoId, recordingId) {
+    if (!state.selectedIds.includes(photoId) || !state.recordings.some((item) => item.id === recordingId)) return;
+    change((current) => ({ ...current, qrLinks: { ...current.qrLinks, [photoId]: recordingId }, contentSkipped: false, contentComplete: false }));
+  },
+  removeQrLink(photoId) {
+    change((current) => ({ ...current, qrLinks: Object.fromEntries(Object.entries(current.qrLinks).filter(([id]) => id !== photoId)), contentComplete: false }));
+  },
+  setArPhotoIds(ids) {
+    const nextIds = [...new Set(ids)].filter((id) => state.selectedIds.includes(id));
+    state.arPhotoIds.filter((id) => !nextIds.includes(id)).forEach((id) => {
+      if (state.arVideos[id]?.url) URL.revokeObjectURL(state.arVideos[id].url);
+    });
+    change((current) => ({
+      ...current,
+      arPhotoIds: nextIds,
+      arVideos: Object.fromEntries(Object.entries(current.arVideos).filter(([id]) => nextIds.includes(id))),
+      arStatus: Object.fromEntries(Object.entries(current.arStatus).filter(([id]) => nextIds.includes(id))),
+      contentSkipped: false,
+      contentComplete: false,
+    }));
+  },
+  setArVideo(photoId, file) {
+    if (!state.selectedIds.includes(photoId)) return;
+    const video = { file, url: URL.createObjectURL(file), name: file.name, type: file.type };
+    if (state.arVideos[photoId]?.url) URL.revokeObjectURL(state.arVideos[photoId].url);
+    change((current) => ({ ...current, arVideos: { ...current.arVideos, [photoId]: video }, arStatus: { ...current.arStatus, [photoId]: 'video-added' }, contentSkipped: false, contentComplete: false }));
+  },
+  removeArVideo(photoId) {
+    if (state.arVideos[photoId]?.url) URL.revokeObjectURL(state.arVideos[photoId].url);
+    change((current) => ({
+      ...current,
+      arVideos: Object.fromEntries(Object.entries(current.arVideos).filter(([id]) => id !== photoId)),
+      arStatus: Object.fromEntries(Object.entries(current.arStatus).filter(([id]) => id !== photoId)),
+      contentComplete: false,
+    }));
+  },
+  unlinkAr(photoId) {
+    if (state.arVideos[photoId]?.url) URL.revokeObjectURL(state.arVideos[photoId].url);
+    change((current) => ({
+      ...current,
+      arPhotoIds: current.arPhotoIds.filter((id) => id !== photoId),
+      arVideos: Object.fromEntries(Object.entries(current.arVideos).filter(([id]) => id !== photoId)),
+      arStatus: Object.fromEntries(Object.entries(current.arStatus).filter(([id]) => id !== photoId)),
+      contentComplete: false,
+    }));
+  },
+  confirmArDemo() {
+    change((current) => ({
+      ...current,
+      arStatus: { ...current.arStatus, ...Object.fromEntries(current.arPhotoIds.filter((id) => current.arVideos[id]).map((id) => [id, 'demo-linked'])) },
+      contentSkipped: false,
+      contentComplete: false,
+    }));
+  },
+  finishContent() { change((current) => ({ ...current, contentComplete: true, contentSkipped: false })); },
+  skipContent() { change((current) => ({ ...current, contentComplete: true, contentSkipped: true })); },
+  setRestoreTargets(ids) {
+    change((current) => {
+      const selected = current.selectedIds.filter((id) => !current.excludedIds.includes(id));
+      const targetIds = [...new Set(ids)].filter((id) => selected.includes(id));
+      return { ...current, restoration: { ...current.restoration, targetIds, confirmed: false, skipped: false } };
+    });
+  },
+  setRestoreOption(option, enabled) {
+    change((current) => {
+      const options = enabled ? [...new Set([...current.restoration.options, option])] : current.restoration.options.filter((item) => item !== option);
+      return { ...current, restoration: { ...current.restoration, options, confirmed: false, skipped: false } };
+    });
+  },
+  confirmRestoration() {
+    if (!state.restoration.targetIds.length || !state.restoration.options.length) return false;
+    change((current) => ({ ...current, restoration: { ...current.restoration, confirmed: true, skipped: false } }));
+    return true;
+  },
+  skipRestoration() {
+    change((current) => ({ ...current, restoration: { ...current.restoration, targetIds: [], confirmed: true, skipped: true } }));
+  },
+  setAlbumSize(size) {
+    if (!['square', 'portrait', 'landscape'].includes(size)) return;
+    change((current) => ({ ...current, albumDesign: { ...current.albumDesign, size, confirmed: false, coverComplete: false } }));
+  },
+  setAlbumPageCount(value) {
+    change((current) => ({ ...current, albumDesign: { ...current.albumDesign, pageCount: value === '' ? '' : Number(value), pageCountCustomized: true, confirmed: false, coverComplete: false } }));
+  },
+  autoArrangeAlbum() {
+    const selected = getSelectedPhotos(state);
+    const photos = state.selectedIds.map((id) => selected.find((photo) => photo.id === id)).filter(Boolean);
+    try {
+      const pages = createAlbumPages(photos, state.photoInfo, state.albumDesign.size, state.albumDesign.pageCount);
+      change((current) => ({ ...current, albumDesign: {
+        ...current.albumDesign, pages, confirmed: false, coverComplete: false,
+        cover: { ...current.albumDesign.cover, photoId: photos.some((photo) => photo.id === current.albumDesign.cover.photoId) ? current.albumDesign.cover.photoId : photos[0].id },
+        generatedSpec: { size: current.albumDesign.size, pageCount: current.albumDesign.pageCount, photoIds: photos.map((photo) => photo.id) },
+      } }));
+      return { ok: true };
+    } catch (error) { return { error: error.message || '자동 배치를 완료하지 못했어요.' }; }
+  },
+  setAlbumPageLayout(pageIndex, layout) {
+    const result = changePageLayout(state.albumDesign.pages, pageIndex, layout);
+    if (result.pages) change((current) => ({ ...current, albumDesign: { ...current.albumDesign, pages: result.pages, confirmed: false, coverComplete: false } }));
+    return result;
+  },
+  moveAlbumPhoto(source, destination) {
+    const result = moveAlbumPhoto(state.albumDesign.pages, source, destination);
+    if (result.pages) change((current) => ({ ...current, albumDesign: { ...current.albumDesign, pages: result.pages, confirmed: false, coverComplete: false } }));
+    return result;
+  },
+  replaceAlbumPhoto(source, photoId) {
+    const result = replaceAlbumPhoto(state.albumDesign.pages, source, photoId);
+    if (result.pages) change((current) => ({ ...current, albumDesign: { ...current.albumDesign, pages: result.pages, confirmed: false, coverComplete: false } }));
+    return result;
+  },
+  setAlbumCrop(pageIndex, slotIndex, crop) {
+    const result = changeSlotCrop(state.albumDesign.pages, pageIndex, slotIndex, crop);
+    if (result.pages) change((current) => ({ ...current, albumDesign: { ...current.albumDesign, pages: result.pages, confirmed: false, coverComplete: false } }));
+    return result;
+  },
+  confirmAlbumLayout() {
+    const design = state.albumDesign;
+    const ids = getSelectedPhotos(state).map((photo) => photo.id);
+    const coverage = getAlbumCoverage(design.pages, ids);
+    const sameSpec = design.generatedSpec?.size === design.size && design.generatedSpec?.pageCount === design.pageCount;
+    if (!sameSpec || design.pages.length !== design.pageCount || coverage.missing.length || coverage.duplicates.length || coverage.extra.length) return { error: '현재 사진과 앨범 사양에 맞게 자동 배치를 다시 확인해 주세요.' };
+    change((current) => ({ ...current, albumDesign: { ...current.albumDesign, confirmed: true } }));
+    return { ok: true };
+  },
+  setAlbumCover(field, value) {
+    if (!['style', 'title', 'photoId'].includes(field)) return;
+    if (field === 'style' && !['classic', 'modern', 'vintage'].includes(value)) return;
+    if (field === 'photoId' && value && !getSelectedPhotos(state).some((photo) => photo.id === value)) return;
+    change((current) => ({ ...current, albumDesign: { ...current.albumDesign, cover: { ...current.albumDesign.cover, [field]: value }, coverComplete: false } }));
+  },
+  completeAlbumCover() {
+    if (!state.albumDesign.confirmed) return { error: '앨범 페이지 구성을 먼저 확정해 주세요.' };
+    if (!state.albumDesign.cover.title.trim() || !getSelectedPhotos(state).some((photo) => photo.id === state.albumDesign.cover.photoId)) return { error: '앨범 제목과 표지 사진을 선택해 주세요.' };
+    change((current) => ({ ...current, albumDesign: { ...current.albumDesign, coverComplete: true } }));
+    return { ok: true };
+  },
+  setApplicationField(field, value) {
+    if (!Object.hasOwn(emptyAlbumApplication, field)) return;
+    change((current) => ({ ...current, application: {
+      ...current.application, values: { ...current.application.values, [field]: value },
+      revision: current.application.revision + 1, reviewedRevision: null, reviewedAlbumSignature: null, submitted: false,
+    } }));
+  },
+  beginApplicationReview() {
+    const errors = validateAlbumApplication(state.application.values);
+    if (Object.keys(errors).length) return { errors };
+    if (!state.albumDesign.coverComplete) return { error: '앨범 구성과 표지를 먼저 완료해 주세요.' };
+    change((current) => ({ ...current, application: {
+      ...current.application, reviewedRevision: current.application.revision,
+      reviewedAlbumSignature: albumOrderSignature(current), submitted: false,
+    } }));
+    return { ok: true };
+  },
+  submitApplicationDemo() {
+    const application = state.application;
+    if (application.submitted) return { error: '이 데모 신청은 이미 완료했어요.' };
+    if (Object.keys(validateAlbumApplication(application.values)).length) return { error: '신청 정보를 다시 확인해 주세요.' };
+    if (!state.albumDesign.coverComplete || application.reviewedRevision !== application.revision || application.reviewedAlbumSignature !== albumOrderSignature(state)) return { error: '변경된 제작 내용과 신청 정보를 다시 확인해 주세요.' };
+    change((current) => ({ ...current, application: { ...current.application, submitted: true } }));
+    return { ok: true };
+  },
+};
+
+export function isAlbumApplicationCurrent(draft) {
+  return draft.application.reviewedRevision === draft.application.revision
+    && draft.application.reviewedAlbumSignature === albumOrderSignature(draft)
+    && draft.albumDesign.coverComplete;
+}
+
+export function useAlbumDraft() {
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+}
+
+export function getDuplicateGroups(photos) {
+  const groups = new Map();
+  photos.forEach((photo) => groups.set(photo.duplicateKey, [...(groups.get(photo.duplicateKey) || []), photo]));
+  return [...groups].filter(([, items]) => items.length > 1);
+}
+
+export function getSelectedPhotos(draft) {
+  return draft.photos.filter((photo) => draft.selectedIds.includes(photo.id) && !draft.excludedIds.includes(photo.id));
+}

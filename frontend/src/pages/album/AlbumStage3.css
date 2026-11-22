@@ -1,0 +1,41 @@
+.album-story__focus { display: grid; gap: var(--space-2); }
+.album-story__image { width: 100%; aspect-ratio: 1.45; overflow: hidden; border-radius: var(--radius-md); background: var(--bg); }
+.album-story__image .album-stage__image, .album-story__image .album-stage__image-fallback { height: 100%; }
+.album-story__navigation { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); font-size: var(--text-sm); }
+.album-story__navigation button { min-height: 40px; padding: var(--space-2); color: var(--primary); font-weight: 700; }
+.album-story__navigation button:disabled { color: var(--border); cursor: not-allowed; }
+.album-story__navigation span { color: var(--sub); white-space: nowrap; }
+.album-story__filename { color: var(--sub); font-size: var(--text-xs); overflow-wrap: anywhere; }
+.album-story__questions, .album-story__recording-list { display: grid; gap: var(--space-2); }
+.album-story__question { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); width: 100%; min-height: 54px; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); font-size: var(--text-sm); text-align: left; }
+.album-story__question.is-selected, .album-story__recording-option.is-selected { border-color: var(--primary); background: var(--primary-soft); }
+.album-story__question span { flex: none; color: var(--primary); font-weight: 700; }
+.album-story__recorder { display: grid; justify-items: center; gap: var(--space-3); text-align: center; }
+.album-story__timer { color: var(--primary); font-size: 32px; font-variant-numeric: tabular-nums; }
+.album-story__audio { display: block; width: 100%; min-width: 0; }
+.album-story__saved { display: grid; gap: var(--space-3); }
+.album-story__mini-photo { display: flex; align-items: center; gap: var(--space-3); min-width: 0; padding: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg); }
+.album-story__mini-photo .album-stage__image, .album-story__mini-photo .album-stage__image-fallback { width: 92px; height: 78px; flex: none; border-radius: var(--radius-sm); }
+.album-story__mini-photo span { min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+.album-story__checkbox { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); }
+.album-story__checkbox input { width: 20px; height: 20px; accent-color: var(--primary); }
+.album-story__feature { display: grid; grid-template-columns: 42px 1fr; align-items: start; gap: var(--space-3); }
+.album-story__feature-icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: var(--radius-sm); background: var(--primary-soft); color: var(--primary); font-size: var(--text-lg); }
+.album-story__feature div { min-width: 0; }
+.album-story__feature strong { display: block; margin-top: var(--space-2); color: var(--primary); font-size: var(--text-sm); }
+.album-story__feature .album-stage__subtle-button { grid-column: 2; justify-self: start; }
+.album-story__recording-option { display: grid; grid-template-columns: 22px 1fr; gap: var(--space-2); min-width: 0; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.album-story__recording-option input { width: 20px; height: 20px; accent-color: var(--primary); }
+.album-story__recording-option span { display: grid; min-width: 0; }
+.album-story__recording-option strong { overflow-wrap: anywhere; font-size: var(--text-sm); }
+.album-story__recording-option small { color: var(--sub); }
+.album-story__recording-option .album-story__audio { grid-column: 1 / -1; }
+.album-story__qr-demo { display: grid; justify-items: center; gap: var(--space-2); padding: var(--space-5); border: 1px dashed var(--border); border-radius: var(--radius-md); background: var(--bg); text-align: center; }
+.album-story__qr-demo > span { display: grid; place-items: center; width: 60px; height: 60px; border-radius: var(--radius-md); background: var(--primary-soft); color: var(--primary); font-size: 30px; }
+.album-story__qr-demo p { color: var(--sub); font-size: var(--text-sm); }
+.album-story__photo-tabs { display: flex; gap: var(--space-2); overflow-x: auto; padding-bottom: var(--space-1); }
+.album-story__photo-tabs button { flex: none; max-width: 170px; min-height: 40px; padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-full); color: var(--sub); font-size: var(--text-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.album-story__photo-tabs button.is-selected { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); font-weight: 700; }
+.album-story__video { display: block; width: 100%; max-height: 300px; border-radius: var(--radius-sm); background: var(--ink); }
+.album-story__ar-preview { display: grid; gap: var(--space-3); }
+@media (max-width: 360px) { .album-story__mini-photo .album-stage__image, .album-story__mini-photo .album-stage__image-fallback { width: 72px; height: 64px; } }

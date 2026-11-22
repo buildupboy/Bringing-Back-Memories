@@ -1,0 +1,10 @@
+// 상품 4종. /product/:type 의 type 값이며, 백엔드 projects.product_type 과 같은 문자열이다.
+// 가격·설명 등 바뀌는 정보는 API 에서 받는다. 여기엔 라우팅/라벨용 최소 정보만.
+export const PRODUCTS = [
+  { type: 'photo-album', name: '사진첩 복원' },
+  { type: 'recipe-book', name: '레시피북' },
+  { type: 'letter-book', name: '서간집' },
+  { type: 'nfc-keyring', name: 'NFC 키링' },
+];
+
+export const findProduct = (type) => PRODUCTS.find((p) => p.type === type);

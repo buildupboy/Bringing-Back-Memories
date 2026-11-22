@@ -1,0 +1,49 @@
+/* ★ 공용 파일 — 색·타이포·간격은 이 변수만 쓴다. 컴포넌트에 hex 를 직접 박지 마라.
+   새 토큰이 필요하면 팀에 먼저 말하고 추가한다. */
+:root {
+  /* color */
+  --bg: #FAF7F1;
+  --surface: #FFFFFF;
+  --ink: #231F1C;
+  --sub: #5F5751;
+  --border: #E6DDD1;
+  --primary: #A8502E;
+  --primary-soft: #F6E9E0;
+  --ok: #3F6B46;
+  --warn: #9A6B14;
+  --danger: #9E3A2E;
+  --on-primary: #FFFFFF;
+  --overlay: rgb(35 31 28 / 0.45);
+
+  /* typography */
+  --font-sans: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui,
+    'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  --font-serif: 'Noto Serif KR', 'Nanum Myeongjo', AppleMyungjo, serif;
+
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-md: 16px;
+  --text-lg: 20px;
+  --text-xl: 26px;
+
+  /* space · radius · shadow */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --radius-full: 999px;
+
+  --shadow-card: 0 1px 3px rgb(35 31 28 / 0.06);
+  --shadow-float: 0 6px 16px rgb(168 80 46 / 0.32);
+  --shadow-sheet: 0 -8px 28px rgb(35 31 28 / 0.14);
+
+  /* layout */
+  --app-max-width: 480px;
+  --nav-height: 64px;
+}

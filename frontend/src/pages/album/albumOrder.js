@@ -1,0 +1,46 @@
+import { getSelectedPhotos } from './albumDraft.js';
+import { ALBUM_SIZES } from './albumLayout.js';
+import { isRestorationRequested } from './albumRestoration.js';
+export { emptyAlbumApplication, validateAlbumApplication } from './albumApplication.js';
+
+const coverStyles = { classic: '클래식', modern: '모던', vintage: '빈티지' };
+
+export function getAlbumOrderSummary(draft) {
+  const photos = getSelectedPhotos(draft);
+  const ids = new Set(photos.map((photo) => photo.id));
+  const recordingIds = new Set(draft.recordings.map((recording) => recording.id));
+  const voiceCount = Object.entries(draft.qrLinks).filter(([photoId, recordingId]) => ids.has(photoId) && recordingIds.has(recordingId)).length;
+  const arCount = draft.arPhotoIds.filter((id) => ids.has(id) && draft.arVideos[id] && draft.arStatus[id] === 'demo-linked').length;
+  const restoreRequestCount = photos.filter((photo) => isRestorationRequested(draft, photo.id)).length;
+  const design = draft.albumDesign;
+  return {
+    title: design.cover.title.trim(),
+    mode: draft.mode === 'recurring' ? '차곡차곡 만드는 앨범' : draft.mode === 'once' ? '한 번에 만드는 앨범' : '미선택',
+    size: ALBUM_SIZES.find((item) => item.id === design.size)?.label || '미선택',
+    pageCount: design.pageCount,
+    photoCount: photos.length,
+    coverStyle: coverStyles[design.cover.style] || '미선택',
+    coverPhoto: photos.find((photo) => photo.id === design.cover.photoId) || null,
+    mailRequest: Number(draft.mailRequest.quantity) > 0 ? `${draft.mailRequest.quantity}장 접수 정보 입력 · 디지털 사진 미등록` : '접수 정보 없음',
+    restoreRequestCount,
+    voiceCount,
+    arCount,
+  };
+}
+
+// 상품 목록의 목업 시작가는 크기·페이지·옵션별 요금 정책이 아니므로 합산하지 않는다.
+export function getAlbumEstimate(summary) {
+  const items = [
+    { key: 'base', label: '앨범 기본 제작비', detail: `${summary.size} · 내지 ${summary.pageCount}페이지`, amount: null, status: '요금 미정' },
+    { key: 'pages', label: '페이지 추가 비용', detail: '기본 제공 페이지 수 미정', amount: null, status: '추후 안내' },
+    { key: 'restore', label: 'AI 사진 복원 비용', detail: `복원 요청 ${summary.restoreRequestCount}장`, amount: null, status: summary.restoreRequestCount ? '별도 산정' : '미적용' },
+    { key: 'manual', label: '수작업 추가 보정', detail: '전문가 검수 후 필요한 경우에만 별도 확인', amount: null, status: '필요시 확인' },
+    { key: 'voice', label: '목소리 QR 비용', detail: `연결 ${summary.voiceCount}건`, amount: null, status: summary.voiceCount ? '별도 산정' : '미적용' },
+    { key: 'ar', label: 'AR 비용', detail: `데모 연결 ${summary.arCount}건`, amount: null, status: summary.arCount ? '별도 산정' : '미적용' },
+    { key: 'delivery', label: '배송비', detail: '배송 정책 미정', amount: null, status: '추후 안내' },
+  ];
+  const knownSubtotal = items.reduce((sum, item) => sum + (item.amount || 0), 0);
+  const unknownItems = items.filter((item) => item.amount === null && item.status !== '미적용');
+  return { items, knownSubtotal, unknownItems, total: unknownItems.length ? null : knownSubtotal };
+}
+
