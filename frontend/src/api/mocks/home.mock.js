@@ -22,6 +22,7 @@ export const STORIES = [
   },
   {
     id: 'dad-twenties',
+    thumbnailUrl: '/media/story-dad-twenties.jpg',
     category: 'photo-album',
     title: '아빠의 20대를 처음 본 날',
     familyLabel: '이○○ 님 · 사진 86장 복원',
@@ -36,6 +37,7 @@ export const STORIES = [
   },
   {
     id: 'letters-214',
+    thumbnailUrl: '/media/story-letters-214.jpg',
     category: 'letter-book',
     title: '30년 동안 주고받은 편지 214통',
     familyLabel: '최○○ 님 부부',
@@ -50,6 +52,7 @@ export const STORIES = [
   },
   {
     id: 'mom-voice-keyring',
+    thumbnailUrl: '/media/story-mom-voice-keyring.jpg',
     category: 'nfc-keyring',
     title: '엄마 목소리를 키링에 담은 날',
     familyLabel: '박○○ 님 가족',
@@ -184,6 +187,7 @@ const SEASON_GUIDE = {
 const RECOMMENDATIONS = {
   'reco-wedding-1987': {
     id: 'reco-wedding-1987',
+    thumbnailUrl: '/media/reco-wedding-1987.jpg',
     productType: 'photo-album',
     title: '1987년 결혼식 사진 42장을 찾았어요',
     cardTitle: '결혼식 사진 42장 발견',
@@ -196,6 +200,7 @@ const RECOMMENDATIONS = {
   },
   'reco-letters-dad': {
     id: 'reco-letters-dad',
+    thumbnailUrl: '/media/reco-letters-dad.jpg',
     productType: 'letter-book',
     title: '아빠가 보낸 편지 23통을 찾았어요',
     cardTitle: '아빠가 보낸 편지 23통 발견',
@@ -208,6 +213,7 @@ const RECOMMENDATIONS = {
   },
   'reco-recipe-notes': {
     id: 'reco-recipe-notes',
+    thumbnailUrl: '/media/reco-recipe-notes.jpg',
     productType: 'recipe-book',
     title: '할머니 손글씨 메모 8장을 찾았어요',
     cardTitle: '할머니 손글씨 메모',
@@ -220,6 +226,7 @@ const RECOMMENDATIONS = {
   },
   'reco-voice-mom': {
     id: 'reco-voice-mom',
+    thumbnailUrl: '/media/reco-voice-mom.jpg',
     productType: 'nfc-keyring',
     title: '엄마 목소리 12분이 있어요',
     cardTitle: '엄마 목소리 12분',
@@ -291,7 +298,7 @@ export function getHome(state = 'B') {
   };
   const reco = (id) => {
     const r = RECOMMENDATIONS[id];
-    return { id: r.id, productType: r.productType, title: r.cardTitle, reason: r.reason, photoCount: r.photoCount, restoreCount: r.restoreCount };
+    return { id: r.id, productType: r.productType, title: r.cardTitle, reason: r.reason, photoCount: r.photoCount, restoreCount: r.restoreCount, thumbnailUrl: r.thumbnailUrl ?? null };
   };
 
   if (state === 'A') {

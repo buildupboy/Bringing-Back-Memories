@@ -8,7 +8,7 @@
 
 .home-top__logo {
   font-family: var(--font-serif);
-  font-size: var(--text-lg);
+  font-size: var(--text-xl);
   font-weight: 700;
   color: var(--primary);
   letter-spacing: 0.08em;
@@ -232,7 +232,7 @@
 
 .home-ed__head h2 {
   font-family: var(--font-serif);
-  font-size: 19px;
+  font-size: var(--text-md);
 }
 
 .home-ed__head em {
@@ -253,7 +253,8 @@
   align-items: center;
   gap: var(--space-3);
   width: 100%;
-  padding: 14px 0;
+  /* 오른쪽 글자·화살표가 구분선 끝에 닿지 않게 살짝 안으로 */
+  padding: 14px var(--space-1) 14px 0;
   border-bottom: 1px solid var(--border);
   text-align: left;
 }
@@ -286,16 +287,23 @@
 
 .home-ed__go {
   flex: none;
-  display: grid;
-  justify-items: end;
   font-size: 13px;
   font-weight: 700;
 }
 
-.home-ed__go i {
-  font-style: normal;
-  font-size: var(--text-xs);
+/* 마감이 있는 할 일 — 제목 바로 옆 작은 꼬리표 */
+.home-ed__due {
+  display: inline-block;
+  margin-left: var(--space-2);
+  padding: 0 6px;
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-full);
   color: var(--primary);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 18px;
+  vertical-align: 2px;
 }
 
 .home-ed__chev {

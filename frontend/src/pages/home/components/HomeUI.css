@@ -37,6 +37,14 @@
   opacity: 0.8;
 }
 
+.home-thumb__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 /* 하위 화면 공통 상단 */
 .home-sub__header {
   position: sticky;

@@ -95,15 +95,13 @@ export function TodoBox({ todos }) {
               <span className="home-ed__text">
                 <strong>
                   {t.kind} · {t.text}
+                  {t.dday != null && <i className="home-ed__due">D-{t.dday}</i>}
                 </strong>
                 <small>
                   {t.project} · {t.sub}
                 </small>
               </span>
-              <span className="home-ed__go">
-                {t.dday != null && <i>D-{t.dday}</i>}
-                확인하기 ›
-              </span>
+              <span className="home-ed__go">확인하기 ›</span>
             </Link>
           </li>
         ))}
@@ -164,7 +162,7 @@ export function DdayCard({ anniversary }) {
 function RecoFeature({ reco, eyebrow }) {
   return (
     <Link to={`/home/recommendations/${reco.id}`} className="home-ed__feature">
-      <Thumb tone="paper" className="home-ed__feature-img" />
+      <Thumb tone="paper" className="home-ed__feature-img" src={reco.thumbnailUrl} />
       <span className="home-ed__feature-text">
         {eyebrow && <small>{eyebrow}</small>}
         <strong>{reco.title}</strong>
@@ -199,7 +197,7 @@ export function RecoShowcase({ recos, photoCount, userName }) {
         {rest.slice(0, 5).map((r) => (
           <li key={r.id}>
             <Link to={`/home/recommendations/${r.id}`} className="home-rail__item">
-              <Thumb tone="paper" className="home-rail__thumb" />
+              <Thumb tone="paper" className="home-rail__thumb" src={r.thumbnailUrl} />
               <strong>{r.title}</strong>
               <small>{productLabel(r.productType)}</small>
             </Link>
@@ -288,7 +286,7 @@ export function StoryRail({ stories }) {
         {stories.slice(0, 10).map((s) => (
           <li key={s.id}>
             <Link to={`/home/stories/${s.id}`} className="home-rail__item">
-              <Thumb tone={s.tone} className="home-rail__thumb">
+              <Thumb tone={s.tone} className="home-rail__thumb" src={s.thumbnailUrl}>
                 <span className="home-rail__time">{formatDuration(s.durationSec)}</span>
               </Thumb>
               <span className="home-chip">{productLabel(s.category)}</span>

@@ -12,6 +12,7 @@ export default function StoryWatchPage() {
   const { data: story, isError } = useStory(storyId);
   const { data: stories = [] } = useStories();
   const videoRef = useRef(null);
+  const bgRef = useRef(null);
   const touchY = useRef(null);
   const [muted, setMuted] = useState(true);
   const [time, setTime] = useState(0);
@@ -62,16 +63,25 @@ export default function StoryWatchPage() {
       }}
     >
       {story?.videoUrl && !failed && (
-        <video
-          ref={videoRef}
-          className="story-watch__video"
-          src={story.videoUrl}
-          autoPlay
-          muted={muted}
-          playsInline
-          onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
-          onError={() => setFailed(true)}
-        />
+        <>
+          {/* 가로 영상이 잘리지 않게: 영상은 전체가 보이게 두고, 위아래 빈 곳은 같은 영상을 흐리게 깐다 */}
+          <video ref={bgRef} className="story-watch__video-bg" src={story.videoUrl} autoPlay muted playsInline aria-hidden="true" tabIndex={-1} />
+          <video
+            ref={videoRef}
+            className="story-watch__video"
+            src={story.videoUrl}
+            autoPlay
+            muted={muted}
+            playsInline
+            onTimeUpdate={(e) => {
+              const t = e.currentTarget.currentTime;
+              setTime(t);
+              const bg = bgRef.current;
+              if (bg && Math.abs(bg.currentTime - t) > 0.3) bg.currentTime = t;
+            }}
+            onError={() => setFailed(true)}
+          />
+        </>
       )}
 
       <div className="story-watch__top">

@@ -54,11 +54,11 @@ export function formatDurationKo(sec) {
   return m ? `${m}분${s ? ` ${s}초` : ''}` : `${s}초`;
 }
 
-// 사진 자리 (실제 이미지가 붙기 전 자리표시)
-export function Thumb({ tone = 'warm', className = '', children }) {
+// 사진 자리 — 이미지 주소가 있으면 사진을, 없으면 자리표시를 보여 준다
+export function Thumb({ tone = 'warm', className = '', src, children }) {
   return (
     <div className={`home-thumb home-thumb--${tone} ${className}`}>
-      <Icon name="image" size={18} className="home-thumb__icon" />
+      {src ? <img className="home-thumb__img" src={src} alt="" loading="lazy" /> : <Icon name="image" size={18} className="home-thumb__icon" />}
       {children}
     </div>
   );
