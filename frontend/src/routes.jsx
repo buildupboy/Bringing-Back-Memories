@@ -1,7 +1,9 @@
-// ★ 공용 파일 — 본인 라우트 줄만 추가하고 남의 줄은 건드리지 마라.
+﻿// ★ 공용 파일 — 본인 라우트 줄만 추가하고 남의 줄은 건드리지 마라.
 // ＋만들기 는 라우트가 아니다. AppLayout 의 바텀시트(pages/create/CreateSheet.jsx)다.
 import { createBrowserRouter } from 'react-router-dom';
 import AppLayout from './components/layout/AppLayout.jsx';
+import LetterBook, { DigitalBook } from './pages/memories/LetterBook.jsx';
+import NfcMaker, { MemoryPlayback } from './pages/memories/NfcMaker.jsx';
 
 import AnniversaryPage from './pages/anniversary/AnniversaryPage.jsx';
 import GatherPage from './pages/gather/GatherPage.jsx';
@@ -16,6 +18,10 @@ import RecordsLayout from './pages/records/RecordsLayout.jsx';
 import ShelfPage from './pages/records/ShelfPage.jsx';
 
 export const router = createBrowserRouter([
+  { path: '/make/letter-book', element: <LetterBook /> },
+  { path: '/make/nfc-keyring', element: <NfcMaker /> },
+  { path: '/digital-book/:id', element: <DigitalBook /> },
+  { path: '/memory/:token', element: <MemoryPlayback /> },
   {
     element: <AppLayout />,
     children: [
@@ -42,3 +48,5 @@ export const router = createBrowserRouter([
     ],
   },
 ]);
+
+
