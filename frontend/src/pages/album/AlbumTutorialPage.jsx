@@ -17,7 +17,7 @@ const SLIDES = [
   },
   {
     title: '목소리와 움직임까지 담아 둬요',
-    description: '목소리는 QR로, 추억 속 인물의 움직임은 AR로 연결해 더 생생하게 기억할 수 있어요.',
+    description: '목소리와 동영상을 QR로 연결해 더 생생하게 기억할 수 있어요.',
     art: 'voice',
   },
   {

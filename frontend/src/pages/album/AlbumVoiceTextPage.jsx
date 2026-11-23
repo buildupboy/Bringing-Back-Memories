@@ -11,11 +11,11 @@ export default function AlbumVoiceTextPage() {
   const recording = draft.recordings.find((item) => item.id === params.get('recording'));
   const photo = draft.photos.find((item) => item.id === recording?.photoId);
   if (!recording || !photo || !draft.selectedIds.includes(photo.id)) {
-    return <AlbumPage title="녹음을 찾을 수 없어요" onBack={() => navigate('/album/voice')}><SubtleButton onClick={() => navigate('/album/voice')}>녹음 화면으로 돌아가기</SubtleButton></AlbumPage>;
+    return <AlbumPage title="녹음을 찾을 수 없어요" onBack={() => navigate('/album/qr')}><SubtleButton onClick={() => navigate('/album/qr')}>목소리 QR 연결로 돌아가기</SubtleButton></AlbumPage>;
   }
   const transcript = draft.transcripts[recording.id] || {};
   return (
-    <AlbumPage title="녹음 내용 확인" intro="자동 음성 인식은 아직 연결되지 않았어요. 내용을 직접 적거나 예시 문장을 수정해 주세요." onBack={() => navigate(`/album/voice?photo=${encodeURIComponent(photo.id)}`)} footer={<AlbumButton onClick={() => navigate('/album/content')}>텍스트 저장하고 계속하기</AlbumButton>}>
+    <AlbumPage title="녹음 내용 확인" intro="자동 음성 인식은 아직 연결되지 않았어요. 내용을 직접 적거나 예시 문장을 수정해 주세요." onBack={() => navigate(`/album/voice?photo=${encodeURIComponent(photo.id)}`)} footer={<AlbumButton onClick={() => navigate(`/album/qr?photo=${encodeURIComponent(photo.id)}&recording=${encodeURIComponent(recording.id)}`)}>텍스트 저장하고 계속하기</AlbumButton>}>
       <div className="album-story__mini-photo"><PhotoImage photo={photo} /><span>{draft.photoInfo[photo.id]?.title || photo.name}</span></div>
       <section className="album-stage__section"><h2>원본 목소리 · {formatDuration(recording.duration)}</h2><audio controls src={recording.url} className="album-story__audio" aria-label="저장된 목소리 재생" /></section>
       <p className="album-flow__note">이 화면의 텍스트는 실제 STT 결과가 아니에요. 녹음 원본과 별도로 저장됩니다.</p>

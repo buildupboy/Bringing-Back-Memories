@@ -35,8 +35,8 @@ function FeatureSummary({ summary }) {
   return <section className="album-order__section"><h2>추가 기능</h2><DetailList rows={[
     ['AI 복원 요청', `${summary.restoreRequestCount}장 · 제작 신청 후 검토`],
     ['목소리 QR', `${summary.voiceCount}건 연결`],
-    ['AR 사진', `${summary.arCount}건 데모 연결`],
-  ]} /><p className="album-order__hint">현재 앨범에는 원본 사진을 사용해요. 실제 제작 신청 후에는 AI 복원과 전문가 검수를 거쳐 필요할 때 추가 보정합니다. 인쇄용 QR·AR 결과물도 아직 생성되지 않았어요.</p></section>;
+    ['동영상 QR', `${summary.videoQrCount}건 연결 예정`],
+  ]} /><p className="album-order__hint">현재 앨범에는 원본 사진을 사용해요. 실제 제작 신청 후에는 AI 복원과 전문가 검수를 거쳐 필요할 때 추가 보정합니다. 인쇄용 QR 코드도 아직 생성되지 않았어요.</p></section>;
 }
 
 function EstimateSummary({ estimate, compact = false }) {
@@ -68,7 +68,7 @@ function FinalPage() {
   return <AlbumPage title="제작할 사진첩을 확인해 주세요" intro="페이지와 추가 기능을 살펴보고, 필요한 곳을 수정할 수 있어요." onBack={() => navigate('/album/design/done')} footer={<AlbumButton onClick={() => navigate('/album/order/estimate')}>예상 견적 확인하기</AlbumButton>}>
     <AlbumSummary draft={draft} summary={summary} cover />
     <section className="album-order__section"><div className="album-order__section-heading"><h2>페이지 구성</h2><SubtleButton onClick={() => navigate(`/album/design/edit?page=${selectedPage?.number || 1}`)}>이 페이지 편집</SubtleButton></div>{selectedPage && <div className="album-editor__book"><AlbumPageCanvas page={selectedPage} draft={draft} /></div>}<p className="album-order__hint">선택한 내지 {selectedPage?.number || 1} / {pages.length}페이지</p><div className="album-order__page-list" aria-label="전체 페이지">{pages.map((page) => <button key={page.number} type="button" className={page.number === selectedPage?.number ? 'is-selected' : ''} onClick={() => setSelectedNumber(page.number)}><AlbumPageCanvas page={page} draft={draft} compact /><strong>{page.number}페이지</strong></button>)}</div></section>
-    <section className="album-order__section"><h2>제작 내용 수정</h2><div className="album-order__edit-list"><SubtleButton onClick={() => navigate('/album/design/spec')}>앨범 사양 수정</SubtleButton><SubtleButton onClick={() => navigate(`/album/design/edit?page=${selectedPage?.number || 1}`)}>페이지 구성 수정</SubtleButton><SubtleButton onClick={() => navigate('/album/design/cover')}>표지 디자인 수정</SubtleButton><SubtleButton onClick={() => navigate('/album/content')}>목소리 QR·AR 설정 수정</SubtleButton></div><p className="album-order__hint">수정한 뒤 앨범 구성과 표지를 다시 확정하면 이 화면에 최신 내용이 반영돼요.</p></section>
+    <section className="album-order__section"><h2>제작 내용 수정</h2><div className="album-order__edit-list"><SubtleButton onClick={() => navigate('/album/design/spec')}>앨범 사양 수정</SubtleButton><SubtleButton onClick={() => navigate(`/album/design/edit?page=${selectedPage?.number || 1}`)}>페이지 구성 수정</SubtleButton><SubtleButton onClick={() => navigate('/album/design/cover')}>표지 디자인 수정</SubtleButton><SubtleButton onClick={() => navigate('/album/content')}>목소리 QR·동영상 QR 설정 수정</SubtleButton></div><p className="album-order__hint">수정한 뒤 앨범 구성과 표지를 다시 확정하면 이 화면에 최신 내용이 반영돼요.</p></section>
     <FeatureSummary summary={summary} />
   </AlbumPage>;
 }
@@ -149,7 +149,7 @@ function ApplicationDonePage() {
   return <AlbumPage title="사진첩 제작 신청 준비가 완료됐어요" intro="우리의 추억을 한 권으로 만들 준비를 마쳤어요." onBack={() => navigate('/album/order/review')} footer={<div className="album-order__footer-actions"><SubtleButton onClick={() => navigate('/album/order/final')}>제작 내용 다시 보기</SubtleButton><AlbumButton onClick={() => navigate('/')}>홈으로 돌아가기</AlbumButton></div>}>
     <p className="album-flow__notice">현재는 데모 화면으로, 실제 제작 신청이 접수되거나 결제가 진행되지는 않았습니다.</p>
     <CoverPreview draft={draft} />
-    <div className="album-order__completion"><strong>{summary.title}</strong><span>{summary.size} · 내지 {summary.pageCount}페이지 · 사진 {summary.photoCount}장</span><span>복원 요청 {summary.restoreRequestCount}장 · 목소리 QR {summary.voiceCount}건 · AR 데모 {summary.arCount}건</span></div>
+    <div className="album-order__completion"><strong>{summary.title}</strong><span>{summary.size} · 내지 {summary.pageCount}페이지 · 사진 {summary.photoCount}장</span><span>복원 요청 {summary.restoreRequestCount}장 · 목소리 QR {summary.voiceCount}건 · 동영상 QR {summary.videoQrCount}건</span></div>
     <p className="album-order__hint">실제 서비스에서는 신청 후 사진 자료를 확인하고 AI 복원·전문가 검수와 필요한 추가 보정을 거쳐 최종 앨범 시안을 안내해요. 고객 확인 후 인쇄와 배송이 진행됩니다. 현재는 이 과정이 실행되지 않으며 입력 정보는 새로고침하면 사라질 수 있어요.</p>
   </AlbumPage>;
 }

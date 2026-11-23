@@ -4,7 +4,6 @@ import { AlbumButton, AlbumPage } from './AlbumUI.jsx';
 import { albumDraft } from './albumDraft.js';
 import { AlbumPhotoFocus, NoAlbumPhotos, useAlbumPhoto } from './AlbumStage3UI.jsx';
 import { SubtleButton } from './AlbumStage2UI.jsx';
-import { MEMORY_QUESTIONS } from './albumQuestions.js';
 
 export function formatDuration(seconds) {
   const safe = Math.max(0, Math.floor(seconds || 0));
@@ -13,7 +12,7 @@ export function formatDuration(seconds) {
 
 export default function AlbumVoicePage() {
   const navigate = useNavigate();
-  const { draft, photos, photo, index, selectPhoto, params } = useAlbumPhoto();
+  const { draft, photos, photo, index, selectPhoto } = useAlbumPhoto();
   const recorderRef = useRef(null);
   const streamRef = useRef(null);
   const timerRef = useRef(null);
@@ -26,8 +25,6 @@ export default function AlbumVoicePage() {
   const [error, setError] = useState('');
   const [previewUrl, setPreviewUrl] = useState('');
   const supported = typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined';
-  const questionId = params.get('question');
-  const question = MEMORY_QUESTIONS.find((item) => item.id === questionId);
 
   function stopTracks() {
     streamRef.current?.getTracks().forEach((track) => track.stop());
@@ -105,7 +102,7 @@ export default function AlbumVoicePage() {
 
   function saveRecording() {
     if (!blobRef.current || !photo) return;
-    const id = albumDraft.saveRecording(photo.id, blobRef.current, seconds, questionId);
+    const id = albumDraft.saveRecording(photo.id, blobRef.current, seconds);
     if (!id) { setError('녹음을 저장하지 못했어요. 다시 시도해 주세요.'); return; }
     discardTemporary();
     navigate(`/album/voice/text?photo=${encodeURIComponent(photo.id)}&recording=${encodeURIComponent(id)}`);
@@ -114,11 +111,11 @@ export default function AlbumVoicePage() {
   function changePhoto(id) { discardTemporary(); setError(''); selectPhoto(id); }
   const saved = draft.recordings.filter((item) => item.photoId === photo?.id);
   if (!photo) return <NoAlbumPhotos />;
+  const toQr = () => navigate(`/album/qr?photo=${encodeURIComponent(photo.id)}`);
 
   return (
-    <AlbumPage title="목소리로 추억 남기기" intro="사진에 담긴 기억을 목소리로 녹음해 보세요. 이 단계는 선택 사항이에요." onBeforeBack={discardTemporary} onBack={() => navigate(`/album/questions?photo=${encodeURIComponent(photo.id)}`)} topAction={<button type="button" className="album-flow__text-action" onClick={() => { discardTemporary(); navigate('/album/content'); }}>건너뛰기</button>} footer={<AlbumButton disabled={phase === 'requesting' || phase === 'recording' || phase === 'processing'} onClick={phase === 'ready' ? saveRecording : () => navigate('/album/content')}>{phase === 'ready' ? '녹음 저장하고 텍스트 확인' : '추억 콘텐츠 연결로 계속'}</AlbumButton>}>
+    <AlbumPage title="목소리로 추억 남기기" intro="사진에 담긴 기억을 목소리로 녹음해 보세요. 이 단계는 선택 사항이에요." onBeforeBack={discardTemporary} onBack={toQr} topAction={<button type="button" className="album-flow__text-action" onClick={() => { discardTemporary(); toQr(); }}>건너뛰기</button>} footer={<AlbumButton disabled={phase === 'requesting' || phase === 'recording' || phase === 'processing'} onClick={phase === 'ready' ? saveRecording : toQr}>{phase === 'ready' ? '녹음 저장하고 텍스트 확인' : '목소리 QR 연결로 돌아가기'}</AlbumButton>}>
       <AlbumPhotoFocus photo={photo} index={index} total={photos.length} onPrevious={() => changePhoto(photos[index - 1].id)} onNext={() => changePhoto(photos[index + 1].id)} />
-      {question && <p className="album-flow__note">선택한 질문: {question.text}</p>}
       <section className="album-story__recorder album-stage__card">
         <h2>녹음</h2>
         <strong className="album-story__timer">{formatDuration(seconds)}</strong>

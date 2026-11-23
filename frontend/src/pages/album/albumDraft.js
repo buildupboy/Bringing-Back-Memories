@@ -19,9 +19,9 @@ const initialState = {
   recordings: [],
   transcripts: {},
   qrLinks: {},
-  arPhotoIds: [],
-  arVideos: {},
-  arStatus: {},
+  videoQrPhotoIds: [],
+  videoQrVideos: {},
+  videoQrStatus: {},
   contentSkipped: false,
   contentComplete: false,
   restoration: { targetIds: [], options: ['color'], confirmed: false, skipped: false },
@@ -49,7 +49,7 @@ function albumOrderSignature(draft) {
     mailRequest: draft.mailRequest,
     photoInfo: draft.photoInfo, design: draft.albumDesign, qrLinks: draft.qrLinks,
     recordingIds: draft.recordings.map((recording) => recording.id),
-    arPhotoIds: draft.arPhotoIds, arVideoIds: Object.keys(draft.arVideos), arStatus: draft.arStatus,
+    videoQrPhotoIds: draft.videoQrPhotoIds, videoQrVideoIds: Object.keys(draft.videoQrVideos), videoQrStatus: draft.videoQrStatus,
     restorationTargets: draft.restoration.targetIds, restorationOptions: draft.restoration.options,
   });
 }
@@ -121,7 +121,7 @@ export const albumDraft = {
     const photo = state.photos.find((item) => item.id === id);
     if (photo?.url) URL.revokeObjectURL(photo.url);
     state.recordings.filter((item) => item.photoId === id).forEach((item) => URL.revokeObjectURL(item.url));
-    if (state.arVideos[id]?.url) URL.revokeObjectURL(state.arVideos[id].url);
+    if (state.videoQrVideos[id]?.url) URL.revokeObjectURL(state.videoQrVideos[id].url);
     change((current) => ({
       ...current,
       photos: current.photos.filter((item) => item.id !== id),
@@ -133,9 +133,9 @@ export const albumDraft = {
       recordings: current.recordings.filter((item) => item.photoId !== id),
       transcripts: Object.fromEntries(Object.entries(current.transcripts).filter(([recordingId]) => !current.recordings.some((item) => item.photoId === id && item.id === recordingId))),
       qrLinks: Object.fromEntries(Object.entries(current.qrLinks).filter(([photoId, recordingId]) => photoId !== id && !current.recordings.some((item) => item.photoId === id && item.id === recordingId))),
-      arPhotoIds: current.arPhotoIds.filter((photoId) => photoId !== id),
-      arVideos: Object.fromEntries(Object.entries(current.arVideos).filter(([photoId]) => photoId !== id)),
-      arStatus: Object.fromEntries(Object.entries(current.arStatus).filter(([photoId]) => photoId !== id)),
+      videoQrPhotoIds: current.videoQrPhotoIds.filter((photoId) => photoId !== id),
+      videoQrVideos: Object.fromEntries(Object.entries(current.videoQrVideos).filter(([photoId]) => photoId !== id)),
+      videoQrStatus: Object.fromEntries(Object.entries(current.videoQrStatus).filter(([photoId]) => photoId !== id)),
       selectionComplete: false,
       contentComplete: false,
       restoration: keepRestorationPhotos(current.restoration, current.selectedIds.filter((photoId) => photoId !== id)),
@@ -215,49 +215,49 @@ export const albumDraft = {
   removeQrLink(photoId) {
     change((current) => ({ ...current, qrLinks: Object.fromEntries(Object.entries(current.qrLinks).filter(([id]) => id !== photoId)), contentComplete: false }));
   },
-  setArPhotoIds(ids) {
+  setVideoQrPhotoIds(ids) {
     const nextIds = [...new Set(ids)].filter((id) => state.selectedIds.includes(id));
-    state.arPhotoIds.filter((id) => !nextIds.includes(id)).forEach((id) => {
-      if (state.arVideos[id]?.url) URL.revokeObjectURL(state.arVideos[id].url);
+    state.videoQrPhotoIds.filter((id) => !nextIds.includes(id)).forEach((id) => {
+      if (state.videoQrVideos[id]?.url) URL.revokeObjectURL(state.videoQrVideos[id].url);
     });
     change((current) => ({
       ...current,
-      arPhotoIds: nextIds,
-      arVideos: Object.fromEntries(Object.entries(current.arVideos).filter(([id]) => nextIds.includes(id))),
-      arStatus: Object.fromEntries(Object.entries(current.arStatus).filter(([id]) => nextIds.includes(id))),
+      videoQrPhotoIds: nextIds,
+      videoQrVideos: Object.fromEntries(Object.entries(current.videoQrVideos).filter(([id]) => nextIds.includes(id))),
+      videoQrStatus: Object.fromEntries(Object.entries(current.videoQrStatus).filter(([id]) => nextIds.includes(id))),
       contentSkipped: false,
       contentComplete: false,
     }));
   },
-  setArVideo(photoId, file) {
+  setVideoQrVideo(photoId, file) {
     if (!state.selectedIds.includes(photoId)) return;
     const video = { file, url: URL.createObjectURL(file), name: file.name, type: file.type };
-    if (state.arVideos[photoId]?.url) URL.revokeObjectURL(state.arVideos[photoId].url);
-    change((current) => ({ ...current, arVideos: { ...current.arVideos, [photoId]: video }, arStatus: { ...current.arStatus, [photoId]: 'video-added' }, contentSkipped: false, contentComplete: false }));
+    if (state.videoQrVideos[photoId]?.url) URL.revokeObjectURL(state.videoQrVideos[photoId].url);
+    change((current) => ({ ...current, videoQrVideos: { ...current.videoQrVideos, [photoId]: video }, videoQrStatus: { ...current.videoQrStatus, [photoId]: 'video-added' }, contentSkipped: false, contentComplete: false }));
   },
-  removeArVideo(photoId) {
-    if (state.arVideos[photoId]?.url) URL.revokeObjectURL(state.arVideos[photoId].url);
+  removeVideoQrVideo(photoId) {
+    if (state.videoQrVideos[photoId]?.url) URL.revokeObjectURL(state.videoQrVideos[photoId].url);
     change((current) => ({
       ...current,
-      arVideos: Object.fromEntries(Object.entries(current.arVideos).filter(([id]) => id !== photoId)),
-      arStatus: Object.fromEntries(Object.entries(current.arStatus).filter(([id]) => id !== photoId)),
+      videoQrVideos: Object.fromEntries(Object.entries(current.videoQrVideos).filter(([id]) => id !== photoId)),
+      videoQrStatus: Object.fromEntries(Object.entries(current.videoQrStatus).filter(([id]) => id !== photoId)),
       contentComplete: false,
     }));
   },
-  unlinkAr(photoId) {
-    if (state.arVideos[photoId]?.url) URL.revokeObjectURL(state.arVideos[photoId].url);
+  unlinkVideoQr(photoId) {
+    if (state.videoQrVideos[photoId]?.url) URL.revokeObjectURL(state.videoQrVideos[photoId].url);
     change((current) => ({
       ...current,
-      arPhotoIds: current.arPhotoIds.filter((id) => id !== photoId),
-      arVideos: Object.fromEntries(Object.entries(current.arVideos).filter(([id]) => id !== photoId)),
-      arStatus: Object.fromEntries(Object.entries(current.arStatus).filter(([id]) => id !== photoId)),
+      videoQrPhotoIds: current.videoQrPhotoIds.filter((id) => id !== photoId),
+      videoQrVideos: Object.fromEntries(Object.entries(current.videoQrVideos).filter(([id]) => id !== photoId)),
+      videoQrStatus: Object.fromEntries(Object.entries(current.videoQrStatus).filter(([id]) => id !== photoId)),
       contentComplete: false,
     }));
   },
-  confirmArDemo() {
+  confirmVideoQr() {
     change((current) => ({
       ...current,
-      arStatus: { ...current.arStatus, ...Object.fromEntries(current.arPhotoIds.filter((id) => current.arVideos[id]).map((id) => [id, 'demo-linked'])) },
+      videoQrStatus: { ...current.videoQrStatus, ...Object.fromEntries(current.videoQrPhotoIds.filter((id) => current.videoQrVideos[id]).map((id) => [id, 'linked'])) },
       contentSkipped: false,
       contentComplete: false,
     }));

@@ -13,7 +13,6 @@ import AlbumMailPage from './pages/album/AlbumMailPage.jsx';
 import AlbumSharedPage from './pages/album/AlbumSharedPage.jsx';
 import AlbumDuplicatesPage from './pages/album/AlbumDuplicatesPage.jsx';
 import AlbumPhotosPage from './pages/album/AlbumPhotosPage.jsx';
-import AlbumStoryPage from './pages/album/AlbumStoryPage.jsx';
 import AlbumQuestionsPage from './pages/album/AlbumQuestionsPage.jsx';
 import AlbumVoicePage from './pages/album/AlbumVoicePage.jsx';
 import AlbumVoiceTextPage from './pages/album/AlbumVoiceTextPage.jsx';
@@ -33,7 +32,7 @@ import ShelfPage from './pages/records/ShelfPage.jsx';
 const AlbumRestorePage = lazy(() => import('./pages/album/AlbumRestorePage.jsx'));
 const AlbumDesignPage = lazy(() => import('./pages/album/AlbumDesignPage.jsx'));
 const AlbumQrPage = lazy(() => import('./pages/album/AlbumQrPage.jsx'));
-const AlbumArPage = lazy(() => import('./pages/album/AlbumArPage.jsx'));
+const AlbumVideoQrPage = lazy(() => import('./pages/album/AlbumVideoQrPage.jsx'));
 const AlbumOrderPage = lazy(() => import('./pages/album/AlbumOrderPage.jsx'));
 
 function DeferredAlbumPage({ Page, step, preview }) {
@@ -60,16 +59,16 @@ export const router = createBrowserRouter([
       { path: '/album/shared/status', element: <AlbumSharedPage status /> },
       { path: '/album/duplicates', element: <AlbumDuplicatesPage /> },
       { path: '/album/photos', element: <AlbumPhotosPage /> },
-      { path: '/album/story', element: <AlbumStoryPage /> },
+      { path: '/album/story', element: <Navigate to="/album/content" replace /> },
       { path: '/album/questions', element: <AlbumQuestionsPage /> },
       { path: '/album/voice', element: <AlbumVoicePage /> },
       { path: '/album/voice/text', element: <AlbumVoiceTextPage /> },
       { path: '/album/content', element: <AlbumContentPage /> },
       { path: '/album/qr', element: <DeferredAlbumPage Page={AlbumQrPage} /> },
       { path: '/album/qr/preview', element: <DeferredAlbumPage Page={AlbumQrPage} preview /> },
-      { path: '/album/ar', element: <DeferredAlbumPage Page={AlbumArPage} /> },
-      { path: '/album/ar/video', element: <DeferredAlbumPage Page={AlbumArPage} step="video" /> },
-      { path: '/album/ar/preview', element: <DeferredAlbumPage Page={AlbumArPage} step="preview" /> },
+      { path: '/album/video-qr', element: <DeferredAlbumPage Page={AlbumVideoQrPage} /> },
+      { path: '/album/video-qr/video', element: <DeferredAlbumPage Page={AlbumVideoQrPage} step="video" /> },
+      { path: '/album/video-qr/preview', element: <DeferredAlbumPage Page={AlbumVideoQrPage} step="preview" /> },
       { path: '/album/restore', element: <DeferredAlbumPage Page={AlbumRestorePage} /> },
       { path: '/album/restore/select', element: <DeferredAlbumPage Page={AlbumRestorePage} step="select" /> },
       { path: '/album/restore/options', element: <DeferredAlbumPage Page={AlbumRestorePage} step="options" /> },
