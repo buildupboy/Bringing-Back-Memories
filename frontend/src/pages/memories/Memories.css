@@ -15,7 +15,7 @@
 .memory__cover { display:grid; place-items:center; min-height:300px; padding:24px; background:var(--primary-soft); border-radius:var(--radius-md); text-align:center; font:700 24px var(--font-serif); white-space:pre-wrap; } .memory__cover img { max-height:180px; max-width:100%; object-fit:contain; }
 .memory__footer { position:sticky; bottom:0; padding:12px 0; background:var(--bg); } .memory__footer > * { width:100%; }
 
-.memory__serif { font-family:'Nanum Pen Script',var(--font-serif); font-size:20px!important; }
+.memory__serif { font-family:'Nanum Pen Script',var(--font-serif); }
 .product-detail__action { position:sticky; bottom:calc(var(--nav-height) + env(safe-area-inset-bottom)); z-index:1; }
 .memory__cover small { display:block; font:400 12px var(--font-sans); }
 .memory button:disabled { opacity:.5; cursor:not-allowed; }
@@ -36,7 +36,15 @@
 .memory__keyring { display:grid; place-items:center; width:130px; height:130px; border:8px solid var(--primary); color:var(--ink); text-align:center; }
 .memory__keyring--라운드 { border-radius:50%; } .memory__keyring--스크웨어 { border-radius:20px; } .memory__keyring--하트 { border-radius:48% 48% 48% 12%; transform:rotate(-45deg); } .memory__keyring--하트 span { transform:rotate(45deg); }
 .memory__keyring--브라운 { background:var(--primary); color:var(--on-primary); } .memory__keyring--베이지 { background:var(--bg); } .memory__keyring--그린 { background:var(--ok); color:var(--on-primary); } .memory__keyring--핑크 { background:var(--primary-soft); }
-.memory__page--text-first .memory__page-heading { order:-2; }
+.memory__page--text-first .memory__page-heading { order:-3; }
+.memory__page--text-first .memory__page-story--before { order:-2; }
+.memory__story-editor { margin: 20px 0; padding: 18px; border: 1px solid #e8ddd0; border-radius: 12px; background: #fbf8f3; }
+.memory__story-editor summary { cursor: pointer; font-weight: 700; }
+.memory__story-editor summary span { color: #8b7e70; font-size: 0.8em; font-weight: 400; }
+.memory__story-editor > p { color: #756b61; font-size: 0.9em; line-height: 1.6; }
+.memory__story { margin: 18px 0; padding: 14px 18px; border-left: 2px solid #c9ad8b; background: #faf6ef; }
+.memory__story-label { margin: 0 0 8px; color: #8c7255; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.04em; }
+.memory__story .memory__pre, .memory__page-text .memory__pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .product-detail__hero .memory__keyring { display:grid; width:130px; height:130px; font:700 14px var(--font-sans); white-space:normal; }
 .product-detail__hero .memory__keyring--라운드 { border-radius:50%; }
 .product-detail__hero .memory__keyring--스크웨어 { border-radius:20px; }
@@ -68,3 +76,53 @@
 .memory__process-image { width:100%; max-height:380px; object-fit:contain; border-radius:var(--radius-md); background:var(--surface); }
 .memory__process-status { display:flex; gap:12px; align-items:flex-start; }
 .memory__process-status > span { display:grid; place-items:center; flex:none; width:32px; height:32px; border-radius:50%; background:var(--primary-soft); color:var(--primary); font-weight:700; }
+.product-detail__hero .memory__keyring--원형 { border-radius:50%; }
+.product-detail__hero .memory__keyring--사각형 { border-radius:20px; }
+.memory__keyring--크림 { background:var(--bg); color:var(--ink); }
+.memory__keyring--블랙 { background:var(--ink); color:var(--on-primary); }
+.memory__preview-pair { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); gap:var(--space-2); align-items:stretch; }
+.memory__preview-pair .memory__keyring-preview { min-height:200px; }
+.memory__preview-pair .memory__keyring { width:90px; height:90px; }
+.memory__preview-pair .memory__card { min-width:0; overflow-wrap:anywhere; }
+.memory__disabled-option { display:flex; align-items:center; gap:8px; margin-top:var(--space-2); color:var(--sub); font-size:var(--text-sm); }
+.memory__ocr .memory__secondary { width:100%; margin-top:var(--space-3); }
+@media (max-width:360px) { .memory__preview-pair { grid-template-columns:1fr; } }
+.memory__tutorial-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:var(--space-3); }
+.memory__tutorial-top .memory__tutorial-progress { margin:0 0 var(--space-2); }
+.memory__tutorial-skip { color:var(--sub); padding:var(--space-2); font-size:var(--text-sm); }
+.memory__tutorial-next { width:100%; margin-top:var(--space-5); }
+
+.memory__clip-toggle { display:flex; align-items:center; gap:var(--space-2); font-size:var(--text-sm); font-weight:700; }
+.memory__clip-toggle + p { margin:var(--space-2) 0; }
+.memory__crop { touch-action:none; user-select:none; }
+.memory__copy-row { display:flex; gap:var(--space-3); align-items:center; padding:var(--space-3) 0; border-bottom:1px solid var(--border); }
+.memory__copy-row > div { flex:1; min-width:0; overflow-wrap:anywhere; }
+.memory__copy-row a, .memory__copy-row button { color:var(--primary); padding:var(--space-2); }
+.memory__reader { display:grid; gap:var(--space-3); }
+.memory__recording { color:var(--danger)!important; font-weight:700; }
+.memory__recording span { display:inline-block; animation:memory-pulse 1.2s ease-in-out infinite; }
+@keyframes memory-pulse { 50% { opacity:.35; } }
+@media (prefers-reduced-motion:reduce) { .memory__recording span { animation:none; } }
+.classic-keyring { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:var(--space-2); width:112px; height:126px; border:4px solid var(--border); border-radius:23px; background:var(--ink); color:var(--on-primary); box-shadow:var(--shadow-card); }
+.classic-keyring__ring { position:absolute; top:-34px; left:50%; width:30px; height:34px; transform:translateX(-50%); border:4px solid var(--sub); border-radius:50%; }
+.classic-keyring__envelope { font-family:var(--font-serif); font-size:38px; line-height:1; }
+.classic-keyring__logo { font-family:var(--font-serif); font-size:14px; letter-spacing:.12em; }
+.product-detail__hero .classic-keyring, .memory__keyring-preview .classic-keyring { display:flex; width:112px; height:126px; border:4px solid var(--border); border-radius:23px; background:var(--ink); color:var(--on-primary); }
+.memory__cover--classic { min-height:0; width:100%; aspect-ratio:148/210; max-height:480px; display:flex; flex-direction:column; justify-content:center; gap:var(--space-4); border:1px solid var(--border); border-radius:4px var(--radius-md) var(--radius-md) 4px; background:var(--bg); }
+.memory__cover--classic .memory__cover-mark { font:700 10px var(--font-sans); letter-spacing:.16em; color:var(--primary); }
+.memory__cover--classic img { max-width:75%; max-height:42%; }
+.memory__cover--classic .memory__cover-title { font:700 var(--text-xl) var(--font-serif); }
+.memory__cover--classic .memory__cover-subtitle { font:400 var(--text-sm) var(--font-serif); color:var(--sub); }
+.memory__qr-note { border:1px dashed var(--border); border-radius:var(--radius-sm); padding:var(--space-3); color:var(--sub); font-size:var(--text-xs); }
+.memory__spec-list { display:grid; gap:var(--space-2); margin:var(--space-3) 0; }
+.memory__spec-list div { display:flex; justify-content:space-between; gap:var(--space-3); font-size:var(--text-sm); }
+.memory__spec-list dt { color:var(--sub); }
+.memory__spec-list dd { margin:0; text-align:right; }
+.memory__vendor-link { display:inline-block; margin-top:var(--space-2); color:var(--primary); font-size:var(--text-sm); text-decoration:underline; }
+.memory__cover--classic { width:min(100%,338px); max-height:none; justify-self:center; }
+.memory__letter-media { margin:var(--space-2) 0; overflow-wrap:anywhere; }
+.memory__letter-media .memory__media { display:block; margin-top:var(--space-2); }
+.memory__qr-note .memory__letter-media { margin-top:var(--space-2); }
+.memory__album-choice { display:flex; gap:var(--space-3); align-items:center; width:100%; }
+.memory__album-choice small { display:block; color:var(--sub); margin-top:var(--space-1); }
+.memory__album-icon { display:grid; place-items:center; flex:none; width:48px; height:48px; background:var(--primary-soft); border-radius:var(--radius-sm); color:var(--primary); font-size:24px; }

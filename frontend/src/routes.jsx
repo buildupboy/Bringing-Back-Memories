@@ -17,7 +17,14 @@ import ProjectDetailPage from './pages/records/ProjectDetailPage.jsx';
 import RecordsLayout from './pages/records/RecordsLayout.jsx';
 import ShelfPage from './pages/records/ShelfPage.jsx';
 
+// 개발 시연 모드: 제거할 때 이 라우트와 pages/memories/demo 폴더를 삭제한다.
+const demoRoutes = import.meta.env.DEV ? [{
+  path: '/demo/memories',
+  lazy: async () => { const { default: Component } = await import('./pages/memories/demo/DemoWalkthrough.jsx'); return { Component }; },
+}] : [];
+
 export const router = createBrowserRouter([
+  ...demoRoutes,
   { path: '/make/letter-book', element: <LetterBook /> },
   { path: '/make/nfc-keyring', element: <NfcMaker /> },
   { path: '/digital-book/:id', element: <DigitalBook /> },
