@@ -13,6 +13,12 @@ export const env = Object.freeze({
   port: Number(process.env.PORT) || 4000,
   supabaseUrl,
   supabaseServiceRoleKey: (process.env.SUPABASE_SERVICE_ROLE_KEY ?? '').trim(),
+  // AI(LLM) 키 — backend/.env 에만 둔다
+  anthropicApiKey: (process.env.ANTHROPIC_API_KEY ?? '').trim(),
+  anthropicModel: (process.env.ANTHROPIC_MODEL ?? '').trim() || 'claude-sonnet-5-5',
+  // 음성 인식(STT) 키 — backend/.env 에만 둔다
+  openaiApiKey: (process.env.OPENAI_API_KEY ?? '').trim(),
+  openaiTranscribeModel: (process.env.OPENAI_TRANSCRIBE_MODEL ?? '').trim() || 'whisper-1',
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
   isProd: process.env.NODE_ENV === 'production',
 });

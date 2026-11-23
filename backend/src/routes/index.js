@@ -11,6 +11,7 @@ import orderRoutes from './order.routes.js';
 import photoRoutes from './photo.routes.js';
 import productRoutes from './product.routes.js';
 import projectRoutes from './project.routes.js';
+import recipeRoutes from './recipe.routes.js';
 import shelfRoutes from './shelf.routes.js';
 
 const router = Router();
@@ -23,6 +24,7 @@ router.use('/auth', authRoutes);
 router.use('/home', homeRoutes);
 router.use('/products', productRoutes);
 router.use('/projects', projectRoutes);
+router.use('/recipes', recipeRoutes);
 router.use('/gather', gatherRoutes);
 router.use('/photos', photoRoutes);
 router.use('/orders', orderRoutes);
