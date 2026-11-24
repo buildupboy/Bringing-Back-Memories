@@ -60,3 +60,14 @@ export function uploadPhotoMedia(photoId, kind, file, { duration, questionKey } 
 export function removePhotoMedia(mediaId) {
   return client.delete(`/photos/media/${mediaId}`);
 }
+
+// DELETE /api/v1/photos/:photoId — 사진과 연결된 파일·미디어를 함께 삭제
+export function deleteAlbumPhoto(photoId) {
+  return client.delete(`/photos/${photoId}`);
+}
+
+// POST /api/v1/photos/albums/:projectId/restore-requests — { photoIds: 서버 사진 id[], options: ['color'|'scratch'|'face'|'resolution'] }
+// 복원 "요청"만 접수한다. 실제 복원과 전문가 검수는 제작 신청 이후에 진행된다.
+export function requestAlbumRestore(projectId, body) {
+  return client.post(`/photos/albums/${projectId}/restore-requests`, body);
+}

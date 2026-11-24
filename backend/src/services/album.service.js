@@ -125,6 +125,29 @@ export async function addMedia(user, photoId, kind, buffer, mime, meta) {
   }
 }
 
+const RESTORE_OPTIONS = new Set(['color', 'scratch', 'face', 'resolution']);
+
+// 복원 "요청"만 접수한다. 실제 AI 복원과 전문가 검수는 제작 신청 이후 운영 단계에서 진행된다.
+export async function requestRestore(user, projectId, body) {
+  await ownedProject(user.id, projectId);
+  const photoIds = [...new Set(Array.isArray(body.photoIds) ? body.photoIds.filter((id) => typeof id === 'string') : [])];
+  if (!photoIds.length) throw new AppError(400, 'PHOTOS_REQUIRED', '복원할 사진을 선택해 주세요.');
+  if (photoIds.length > 500) throw new AppError(400, 'TOO_MANY_PHOTOS', '한 번에 요청할 수 있는 사진은 500장까지예요.');
+  const options = (Array.isArray(body.options) ? body.options : []).filter((item) => RESTORE_OPTIONS.has(item));
+  const found = await repo.findPhotosInProject(projectId, photoIds);
+  if (found.length !== photoIds.length) throw new AppError(400, 'PHOTO_NOT_IN_ALBUM', '이 사진첩에 없는 사진이 포함돼 있어요.');
+  const job = await repo.replaceRestoreRequest(projectId, photoIds, { options });
+  return { jobId: job.id, requested: photoIds.length };
+}
+
+export async function deletePhoto(user, photoId) {
+  const photo = await ownedPhoto(user.id, photoId);
+  const media = await repo.listMediaPaths(photoId);
+  await repo.deletePhoto(photoId);
+  await repo.removeObject(photo.original_bucket, photo.original_path);
+  await Promise.all(media.map((item) => repo.removeObject(item.bucket, item.path)));
+}
+
 export async function removeMedia(user, mediaId) {
   const media = await repo.findOwnedMedia(user.id, mediaId);
   if (!media) throw new AppError(404, 'MEDIA_NOT_FOUND', '연결한 파일을 찾을 수 없어요.');

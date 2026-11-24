@@ -75,6 +75,33 @@ export async function findOwnedMedia(userId, mediaId) {
   return data;
 }
 
+// 사진 삭제: 연결된 photo_media 행은 cascade 로 지워지므로, 파일 경로는 먼저 읽어 둔다.
+export async function deletePhoto(photoId) {
+  check(await supabase.from('photos').delete().eq('id', photoId));
+}
+
+export async function listMediaPaths(photoId) {
+  return check(await supabase.from('photo_media').select('bucket, path').eq('photo_id', photoId));
+}
+
+export async function findPhotosInProject(projectId, photoIds) {
+  return check(await supabase.from('photos').select('id').eq('project_id', projectId).in('id', photoIds));
+}
+
+// 복원 요청: 같은 프로젝트의 아직 처리 전(queued) 요청은 새 요청으로 교체한다.
+export async function replaceRestoreRequest(projectId, photoIds, options) {
+  check(await supabase.from('processing_jobs').delete().eq('project_id', projectId).eq('job_type', 'restore').eq('status', 'queued'));
+  const job = check(await supabase.from('processing_jobs')
+    .insert({ project_id: projectId, job_type: 'restore', status: 'queued', options, total_count: photoIds.length }).select().single(), 'RESTORE_CREATE_FAILED');
+  try {
+    check(await supabase.from('restoration_results').insert(photoIds.map((photoId) => ({ job_id: job.id, photo_id: photoId, status: 'requested' }))));
+    return job;
+  } catch (error) {
+    await supabase.from('processing_jobs').delete().eq('id', job.id);
+    throw error;
+  }
+}
+
 export async function uploadObject(bucket, path, body, contentType) {
   const { error } = await supabase.storage.from(bucket).upload(path, body, { contentType, upsert: false });
   if (error) {

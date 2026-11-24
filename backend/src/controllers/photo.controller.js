@@ -66,6 +66,15 @@ export async function addMedia(req, res) {
   res.status(201).json(ok({ media }));
 }
 
+export async function requestRestore(req, res) {
+  res.status(201).json(ok(await albumService.requestRestore(req.user, id(req.params.projectId, '사진첩'), req.body ?? {})));
+}
+
+export async function deletePhoto(req, res) {
+  await albumService.deletePhoto(req.user, id(req.params.photoId, '사진'));
+  res.json(ok({ removed: true }));
+}
+
 export async function removeMedia(req, res) {
   await albumService.removeMedia(req.user, id(req.params.mediaId, '파일'));
   res.json(ok({ removed: true }));

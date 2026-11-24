@@ -28,6 +28,8 @@ function createInitialState() {
   pageHistory: emptyHistory(),
   lastPath: '',
   serverProjectId: null,
+  pendingServerDeletes: [],
+  serverRestoreSignature: '',
   albumId: globalThis.crypto?.randomUUID?.() || 'local-album',
   mode: null,
   recurring: { name: '', startDate: '', cycle: '매년', firstYear: String(year), notification: true },
@@ -136,6 +138,8 @@ async function readPhoto(file) {
 export const albumDraft = {
   snapshot: () => state,
   // 서버 저장 결과(서버 id)를 기록한다. 화면 데이터와 편집 상태는 건드리지 않는다.
+  clearServerDeletes(ids) { change((current) => ({ ...current, pendingServerDeletes: current.pendingServerDeletes.filter((id) => !ids.includes(id)) })); },
+  markRestoreSynced(signature) { change((current) => ({ ...current, serverRestoreSignature: signature })); },
   setServerProjectId(id) { change((current) => ({ ...current, serverProjectId: id })); },
   markPhotoSynced(photoId, serverId) {
     change((current) => ({ ...current, photos: current.photos.map((photo) => (photo.id === photoId ? { ...photo, serverId } : photo)) }));
@@ -199,6 +203,7 @@ export const albumDraft = {
     change((current) => ({
       ...current,
       photos: current.photos.filter((item) => item.id !== id),
+      pendingServerDeletes: photo?.serverId ? [...current.pendingServerDeletes, photo.serverId] : current.pendingServerDeletes,
       excludedIds: current.excludedIds.filter((item) => item !== id),
       selectedIds: current.selectedIds.filter((item) => item !== id),
       photoInfo: Object.fromEntries(Object.entries(current.photoInfo).filter(([photoId]) => photoId !== id)),

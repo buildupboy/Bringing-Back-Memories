@@ -23,7 +23,7 @@ export function cropStyle(crop) {
 }
 
 // onSlotSwap 을 넘기면 사진을 끌어 다른 칸(빈 칸 포함)과 교환·이동할 수 있다. (편집 화면에서만 사용)
-export default function AlbumPageCanvas({ page, draft, selectedSlot, onSlotClick, previewCrop, compact = false, onSlotSwap }) {
+export default function AlbumPageCanvas({ page, draft, selectedSlot, onSlotClick, previewCrop, compact = false, onSlotSwap, markSlot = null }) {
   const gesturesOn = Boolean(onSlotClick && onSlotSwap);
   const { bind, drag } = useSlotGestures({ enabled: gesturesOn, onSlotSwap });
   const dragPhoto = drag ? draft.photos.find((item) => item.id === page.slots[drag.from]?.photoId) : null;
@@ -36,8 +36,8 @@ export default function AlbumPageCanvas({ page, draft, selectedSlot, onSlotClick
             const caption = slot.photoId ? getAlbumCaption(draft, slot.photoId) : '';
             const crop = selectedSlot === index && previewCrop ? previewCrop : slot.crop;
             const Slot = onSlotClick ? 'button' : 'div';
-            return <Slot key={index} type={onSlotClick ? 'button' : undefined} className={`album-editor__slot${selectedSlot === index ? ' is-selected' : ''}${!slot.photoId ? ' is-empty' : ''}${gesturesOn && slot.photoId ? ' is-gesture' : ''}${drag?.from === index ? ' is-dragging' : ''}${drag?.over === index ? ' is-drop-target' : ''}`} {...bind(index, Boolean(slot.photoId))} onClick={onSlotClick ? () => onSlotClick(index) : undefined} aria-label={onSlotClick ? `${index + 1}번 위치, ${photo?.name || '빈 공간'}` : undefined}>
-              {slot.photoId ? <><div className="album-editor__slot-frame"><div className="album-editor__slot-image" style={cropStyle(crop)}><AlbumPhotoVisual photo={photo} draft={draft} /></div></div><span className="album-editor__slot-caption"><strong>{draft.photoInfo[slot.photoId]?.title || photo?.name || '사진'}</strong>{!compact && caption && <small>{caption}</small>}</span></> : <span className="album-editor__empty-label">빈 공간</span>}
+            return <Slot key={index} type={onSlotClick ? 'button' : undefined} className={`album-editor__slot${selectedSlot === index ? ' is-selected' : ''}${!slot.photoId ? ' is-empty' : ''}${gesturesOn && slot.photoId ? ' is-gesture' : ''}${markSlot === index ? ' is-source' : ''}${drag?.from === index ? ' is-dragging' : ''}${drag?.over === index ? ' is-drop-target' : ''}`} {...bind(index, Boolean(slot.photoId))} onClick={onSlotClick ? () => onSlotClick(index) : undefined} aria-label={onSlotClick ? `${index + 1}번 위치, ${photo?.name || '빈 공간'}` : undefined}>
+              {slot.photoId ? <><div className="album-editor__slot-frame"><div className="album-editor__slot-image" style={cropStyle(crop)}><AlbumPhotoVisual photo={photo} draft={draft} /></div></div><span className="album-editor__slot-caption"><strong>{draft.photoInfo[slot.photoId]?.title || photo?.name || '사진'}</strong>{!compact && caption && <small>{caption}</small>}</span></> : <span className="album-editor__empty-label">빈 공간</span>}{markSlot === index && <span className="album-editor__source-badge">옮길 사진</span>}
             </Slot>;
           })}
         </div>

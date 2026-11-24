@@ -23,10 +23,12 @@ const uploadLimit = rateLimit({ max: 300, windowMs: hour, name: '파일 업로�
 router.post('/albums', requireAuth, photoController.createAlbum);
 router.get('/albums/:projectId', requireAuth, photoController.getAlbum);
 router.post('/albums/:projectId/photos', requireAuth, uploadLimit, imageBody, photoController.uploadPhoto);
+router.post('/albums/:projectId/restore-requests', requireAuth, photoController.requestRestore);
 router.delete('/media/:mediaId', requireAuth, photoController.removeMedia);
 router.patch('/:photoId', requireAuth, photoController.updatePhoto);
+router.delete('/:photoId', requireAuth, photoController.deletePhoto);
 router.post('/:photoId/media', requireAuth, uploadLimit, mediaBody, photoController.addMedia);
 
-// TODO(photo): 복원 요청(processing_jobs job_type='restore') 접수·상태 조회
+// TODO(photo): 복원 요청 상태 조회(processing_jobs / restoration_results) — 실제 처리 결과는 운영 단계에서 갱신
 
 export default router;

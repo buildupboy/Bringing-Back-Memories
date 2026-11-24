@@ -83,16 +83,20 @@ export default function AlbumDesignEditPage() {
     setDestinationSlot(targetSlot);
   };
   const movePhoto = () => {
-    const result = albumDraft.moveAlbumPhoto(source, { pageIndex: destinationPage, slotIndex: destinationSlot });
+    const result = albumDraft.moveAlbumPhoto(source, { pageIndex: destinationPage ?? pageIndex, slotIndex: destinationSlot });
     setMessage(result.error || (result.swapped ? '두 페이지의 사진을 교환했어요.' : '사진을 옮겼어요.'));
     if (result.pages) {
       setSheet('');
       setDestinationPage(null);
       setDestinationSlot(null);
-      setParams({ page: String(destinationPage + 1) });
+      setParams({ page: String((destinationPage ?? pageIndex) + 1) });
     }
   };
   const selectedPhoto = draft.photos.find((photo) => photo.id === currentSlot?.photoId);
+  // 이동 시트: 아직 페이지를 고르지 않았다면 현재 페이지를 기본으로 보여 준다.
+  const moveTarget = { page: destinationPage ?? pageIndex };
+  const targetSlotPhoto = destinationSlot !== null ? pages[moveTarget.page]?.slots[destinationSlot]?.photoId : null;
+  const targetSlotName = targetSlotPhoto ? (draft.photoInfo[targetSlotPhoto]?.title || draft.photos.find((photo) => photo.id === targetSlotPhoto)?.name || '사진') : '';
   const history = draft.pageHistory;
   // 캔버스 제스처: 끌기·확대가 끝나면 저장하고, 칸 사이 교환은 같은 페이지 안에서 처리한다.
   const commitCrop = (next) => {
@@ -131,7 +135,23 @@ export default function AlbumDesignEditPage() {
       <div className="album-editor__sheet-body"><p className="album-stage__muted">이미 다른 칸에 있는 사진을 고르면 두 사진의 위치를 교환해요.</p><div className="album-editor__photo-list">{getSelectedPhotos(draft).map((photo) => { const placed = locatePhoto(pages, photo.id); return <button key={photo.id} type="button" className={replacementPhotoId === photo.id ? 'is-selected' : ''} disabled={photo.id === currentSlot?.photoId || !placed} onClick={() => setReplacementPhotoId(photo.id)}><span className="album-editor__photo-thumb"><AlbumPhotoVisual photo={photo} draft={draft} /></span><span><strong>{photo.name}</strong><small>{placed ? `${placed.pageIndex + 1}페이지 · ${placed.slotIndex + 1}번` : '미배치 · 자동 배치 필요'}</small></span></button>; })}</div><AlbumButton disabled={!replacementPhotoId} onClick={() => replacePhoto(replacementPhotoId)}>{currentSlot?.photoId ? '두 사진 교환하기' : '빈 칸에 사진 놓기'}</AlbumButton><SubtleButton onClick={() => setSheet('')}>닫기</SubtleButton></div>
     </BottomSheet>
     <BottomSheet open={sheet === 'move'} onClose={() => setSheet('')} title="다른 페이지로 이동">
-      <div className="album-editor__sheet-body"><p className="album-stage__muted">이동할 페이지와 칸을 선택해 주세요. 채워진 칸을 선택하면 사진을 교환해요.</p><div className="album-editor__destination-pages">{pages.map((item, index) => <button key={item.number} type="button" className={destinationPage === index ? 'is-selected' : ''} onClick={() => { setDestinationPage(index); setDestinationSlot(null); }}><AlbumPageCanvas page={item} draft={draft} compact /><strong>{item.number}페이지</strong><small>{item.slots.filter((slot) => slot.photoId).length} / {item.slots.length}장</small></button>)}</div>{destinationPage !== null && <div className="album-editor__destination-slots">{pages[destinationPage].slots.map((slot, index) => <button key={index} type="button" disabled={destinationPage === pageIndex && index === slotIndex} className={destinationSlot === index ? 'is-selected' : ''} onClick={() => chooseDestination(destinationPage, index)}>{index + 1}번 · {slot.photoId ? '사진 교환' : '빈 칸에 이동'}</button>)}</div>}<AlbumButton disabled={destinationSlot === null} onClick={movePhoto}>{destinationSlot !== null && pages[destinationPage]?.slots[destinationSlot]?.photoId ? '사진 교환하기' : '사진 이동하기'}</AlbumButton><SubtleButton onClick={() => setSheet('')}>닫기</SubtleButton></div>
+      <div className="album-editor__sheet-body">
+        <div className="album-editor__move-source">
+          <div className="album-editor__move-thumb"><AlbumPhotoVisual photo={selectedPhoto} draft={draft} /></div>
+          <div><small>옮길 사진</small><strong>{draft.photoInfo[selectedPhoto?.id]?.title || selectedPhoto?.name || '사진'}</strong><small>지금 {pageNumber}페이지 · {slotIndex + 1}번째 칸</small></div>
+        </div>
+        <section className="album-editor__move-step">
+          <h3><span>1</span>어느 페이지로 옮길까요?</h3>
+          <div className="album-editor__destination-pages">{pages.map((item, index) => <button key={item.number} type="button" className={moveTarget.page === index ? 'is-selected' : ''} onClick={() => { setDestinationPage(index); setDestinationSlot(null); }}><AlbumPageCanvas page={item} draft={draft} compact /><strong>{item.number}페이지{index === pageIndex ? ' (현재)' : ''}</strong><small>{item.slots.filter((slot) => slot.photoId).length} / {item.slots.length}장</small></button>)}</div>
+        </section>
+        <section className="album-editor__move-step">
+          <h3><span>2</span>{moveTarget.page + 1}페이지에서 놓을 칸을 눌러 주세요</h3>
+          <div className="album-editor__move-canvas"><AlbumPageCanvas page={pages[moveTarget.page]} draft={draft} selectedSlot={destinationSlot} markSlot={moveTarget.page === pageIndex ? slotIndex : null} onSlotClick={(index) => { if (moveTarget.page === pageIndex && index === slotIndex) return; chooseDestination(moveTarget.page, index); }} /></div>
+        </section>
+        <p className="album-editor__move-result" role="status">{destinationSlot === null ? '놓을 칸을 선택하면 어떻게 바뀌는지 알려 드려요.' : targetSlotPhoto ? `${destinationSlot + 1}번째 칸의 '${targetSlotName}' 사진과 서로 자리를 바꿔요.` : `${destinationSlot + 1}번째 빈 칸으로 사진을 옮겨요.`}</p>
+        <AlbumButton disabled={destinationSlot === null} onClick={movePhoto}>{targetSlotPhoto ? '서로 바꾸기' : '이 칸으로 옮기기'}</AlbumButton>
+        <SubtleButton onClick={() => setSheet('')}>닫기</SubtleButton>
+      </div>
     </BottomSheet>
   </>;
 }
