@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from './albumNavigate.js';
 import { AlbumButton, AlbumPage, showAlbumToast, useAlbumConfirm } from './AlbumUI.jsx';
 import { albumDraft, useAlbumDraft } from './albumDraft.js';
 import { EmptyPhotos, PhotoGrid, PhotoViewer, SubtleButton } from './AlbumStage2UI.jsx';
@@ -55,15 +55,15 @@ export default function AlbumUploadPage() {
           <SubtleButton disabled={busy} onClick={() => inputRef.current?.click()}>{busy ? '사진을 읽는 중...' : '＋ 사진 추가'}</SubtleButton>
           <SubtleButton onClick={() => navigate('/album/collect')}>다른 방법으로 모으기</SubtleButton>
         </div>
-        <p className="album-stage__muted">JPEG, PNG, WebP, GIF, AVIF 파일을 선택할 수 있어요. 사진은 현재 브라우저에만 임시 보관되며 새로고침하면 사라져요.</p>
+        <p className="album-stage__muted">JPEG, PNG, WebP, GIF, AVIF 파일을 선택할 수 있어요.</p>
         {message && <p className="album-flow__notice" role="status">{message}</p>}
         {errors.map((error, index) => <p key={`${error}-${index}`} className="album-stage__error" role="alert">{error}</p>)}
       </section>
       <section className="album-stage__section">
         <h2>모은 사진</h2>
         {photos.length ? <PhotoGrid photos={photos} onPreview={setPreview} onRemove={removePhoto} /> : <EmptyPhotos description="사진 추가를 누르면 실제 파일을 선택할 수 있어요." />}
-        {!photos.some((photo) => photo.source === 'demo') && <SubtleButton onClick={() => { albumDraft.addDemoPhotos(); setMessage('체험용 예시 사진 11장을 추가했어요. 실제 파일과 구분해 표시해요.'); }}>체험용 예시 사진 추가</SubtleButton>}
-        {photos.some((photo) => photo.source === 'demo') && <p className="album-stage__muted">체험용 예시 사진은 실제 업로드 파일이 아니에요.</p>}
+        {!photos.some((photo) => photo.source === 'demo') && <SubtleButton onClick={() => { albumDraft.addDemoPhotos(); setMessage('예시 사진 11장을 추가했어요. 직접 올린 사진과 구분해 표시해요.'); }}>예시 사진 추가</SubtleButton>}
+        {photos.some((photo) => photo.source === 'demo') && <p className="album-stage__muted">예시 사진은 직접 올린 사진이 아니에요.</p>}
       </section>
       <PhotoViewer photo={preview} onClose={() => setPreview(null)} />
       {confirmElement}

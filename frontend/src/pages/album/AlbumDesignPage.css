@@ -120,19 +120,6 @@
 .album-editor__destination-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .album-editor__destination-slots button:disabled { opacity: .4; }
 
-.album-editor__cover { width: min(78%, 310px); aspect-ratio: 3 / 4; margin: 0 auto; padding: 7%; border: 1px solid var(--border); border-radius: 5px; background: var(--bg); box-shadow: var(--shadow-card), 4px 5px 0 var(--border); }
-.album-editor__cover.is-modern { background: var(--surface); }
-.album-editor__cover.is-vintage { background: var(--primary-soft); }
-.album-editor__cover-inner { height: 100%; display: flex; flex-direction: column; align-items: center; gap: var(--space-3); text-align: center; }
-.album-editor__cover-brand { color: var(--primary); font-family: var(--font-serif); font-size: var(--text-xs); }
-.album-editor__cover h2 { max-width: 100%; overflow-wrap: anywhere; font-family: var(--font-serif); font-size: clamp(16px, 5vw, 22px); }
-.album-editor__cover.is-modern h2 { font-family: var(--font-sans); }
-.album-editor__cover-photo { width: 100%; min-height: 0; flex: 1; overflow: hidden; display: grid; place-items: center; border: 5px solid var(--surface); background: var(--surface); color: var(--sub); font-size: var(--text-sm); }
-.album-editor__cover.is-modern .album-editor__cover-photo { border-width: 0; }
-.album-editor__cover.is-vintage .album-editor__cover-photo { border-color: var(--border); }
-.album-editor__cover-photo img,
-.album-editor__cover-photo svg { width: 100%; height: 100%; display: block; object-fit: cover; }
-.album-editor__cover-inner > small { color: var(--sub); font-size: var(--text-xs); }
 .album-editor__cover-styles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .album-editor__cover-styles button { min-height: 88px; display: grid; justify-items: center; gap: 3px; font-size: var(--text-xs); }
 .album-editor__style-swatch { width: 42px; height: 28px; border: 1px solid var(--border); background: var(--bg); }
@@ -195,3 +182,58 @@
 .album-editor__slot.is-source { opacity: .55; }
 .album-editor__source-badge { position: absolute; top: 4px; left: 4px; padding: 2px 6px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 10px; }
 .album-editor__slot { position: relative; }
+
+/* 해상도 경고 · 사진 트레이 */
+.album-editor__quality-badge { position: absolute; right: 4px; top: 4px; padding: 2px 6px; border-radius: 999px; background: #b3261e; color: #fff; font-size: 10px; line-height: 1.4; pointer-events: none; }
+.album-editor__page.is-compact .album-editor__quality-badge { display: none; }
+.album-editor__quality-note { padding: var(--space-3); border-radius: var(--radius-sm); background: var(--bg); color: var(--sub); font-size: var(--text-sm); }
+.album-editor__quality-note.is-low { background: #fdecea; color: #8c1d18; }
+.album-editor__tray-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.album-editor__tray-head button { min-height: 36px; padding: 0 var(--space-3); border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-size: var(--text-sm); cursor: pointer; }
+.album-editor__tray-head button.is-selected { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+.album-editor__tray-strip { display: flex; gap: var(--space-2); overflow-x: auto; padding-bottom: var(--space-2); -webkit-overflow-scrolling: touch; }
+.album-editor__tray-item { flex: none; width: 72px; display: grid; gap: 4px; padding: 0; border: 0; background: none; text-align: center; cursor: grab; -webkit-user-select: none; user-select: none; touch-action: pan-x; }
+.album-editor__tray-thumb { display: block; width: 72px; height: 72px; overflow: hidden; border: 2px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); }
+.album-editor__tray-item.is-unused .album-editor__tray-thumb { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-soft); }
+.album-editor__tray-thumb img, .album-editor__tray-thumb svg, .album-editor__tray-thumb .album-stage__image { width: 100%; height: 100%; display: block; object-fit: cover; }
+.album-editor__tray-item small { color: var(--sub); font-size: 11px; }
+.album-editor__tray-item.is-unused small { color: var(--primary); font-weight: 700; }
+.album-editor__tray-item img { -webkit-user-drag: none; }
+
+
+/* 표지 꾸미기 */
+.album-editor__cover-styles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.album-editor__cover-styles button { min-height: 0; padding: var(--space-1); gap: 4px; }
+.album-editor__cover-styles .album-cover-thumb { width: 100%; }
+.album-editor__font-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+.album-editor__font-list button { min-height: 64px; display: grid; justify-items: center; align-content: center; gap: 2px; padding: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); cursor: pointer; }
+.album-editor__font-list button span { font-size: 18px; line-height: 1.2; }
+.album-editor__font-list button small { color: var(--sub); font-size: 11px; }
+.album-editor__font-list button.is-selected { border-color: var(--primary); background: var(--primary-soft); }
+.album-editor__size-toggle { grid-template-columns: repeat(3, 1fr); margin-top: var(--space-2); }
+
+/* 표지 꾸미기: 미리보기와 탭을 위에 고정해서, 아래 설정을 바꾸는 동안 표지가 계속 보이게 한다. */
+.album-cover-stage { position: sticky; top: 0; z-index: 6; display: grid; gap: var(--space-2); margin: calc(var(--space-5) * -1) calc(var(--space-4) * -1) 0; padding: var(--space-3) var(--space-4) var(--space-2); background: var(--surface); border-bottom: 1px solid var(--border); }
+.album-cover-stage .album-cover { width: min(100%, calc(32vh * 0.75), 240px); }
+.album-cover-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 3px; border-radius: var(--radius-md); background: var(--bg); }
+.album-cover-tabs button { min-width: 0; padding: 0 2px; white-space: nowrap; font-size: clamp(12px, 3.6vw, 16px); min-height: 40px; border: 0; border-radius: calc(var(--radius-md) - 2px); background: transparent; color: var(--sub); font: inherit; font-weight: 600; cursor: pointer; transition: background-color .15s ease, color .15s ease; }
+.album-cover-tabs button.is-selected { background: var(--surface); color: var(--primary); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+.album-cover-panel { display: grid; gap: var(--space-4); }
+
+/* 표지 추가 글상자 목록 */
+.album-cover-texts { display: grid; gap: var(--space-3); }
+.album-cover-texts__item { display: grid; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
+.album-cover-texts__item.is-selected { border-color: var(--primary); }
+.album-cover-texts__item label { display: grid; gap: var(--space-1); font-size: var(--text-sm); }
+.album-cover-texts__item input[type='text'], .album-cover-texts__item input:not([type]) { min-height: 44px; padding: 0 var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-sm); font: inherit; }
+.album-cover-texts__size { grid-template-columns: 1fr auto; }
+.album-cover-texts__size input { grid-column: 1 / -1; width: 100%; accent-color: var(--primary); }
+
+.album-cover-texts__font-details > summary { display: flex; justify-content: space-between; align-items: center; min-height: 40px; cursor: pointer; font-size: var(--text-sm); list-style: none; }
+.album-cover-texts__font-details > summary::-webkit-details-marker { display: none; }
+.album-cover-texts__font-details > summary::after { content: '▾'; margin-left: var(--space-2); color: var(--sub); }
+.album-cover-texts__font-details[open] > summary::after { content: '▴'; }
+.album-cover-texts__font-details > summary strong { margin-left: auto; color: var(--primary); font-weight: 600; }
+.album-cover-texts__font-details .album-cover-texts__fonts { margin-top: var(--space-2); }
+
+.album-cover-title-zoom { display: grid; gap: var(--space-1); margin-top: var(--space-3); font-size: var(--text-sm); }

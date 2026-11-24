@@ -198,3 +198,154 @@ export function useCropGestures({ crop, onChange, onCommit }) {
 
   return { ref, handlers };
 }
+
+// 사진 트레이에서 사진을 끌어 캔버스의 칸에 놓는다. (마우스는 바로, 터치는 길게 누른 뒤)
+export function useTrayDrag({ onDrop }) {
+  const [drag, setDrag] = useState(null);
+  const g = useRef({ mode: 'none', timer: null, suppressClick: false });
+  const dropRef = useRef(onDrop);
+  dropRef.current = onDrop;
+
+  useEffect(() => {
+    if (!drag) return undefined;
+    const stop = (event) => event.preventDefault();
+    document.addEventListener('touchmove', stop, { passive: false });
+    return () => document.removeEventListener('touchmove', stop);
+  }, [Boolean(drag)]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => clearTimeout(g.current.timer), []);
+
+  const slotUnder = (x, y) => {
+    const element = document.elementFromPoint(x, y)?.closest('[data-slot-index]');
+    return element ? Number(element.dataset.slotIndex) : null;
+  };
+  function reset() {
+    clearTimeout(g.current.timer);
+    const suppress = g.current.suppressClick;
+    g.current = { mode: 'none', timer: null, suppressClick: suppress };
+    setDrag(null);
+    if (suppress) setTimeout(() => { g.current.suppressClick = false; }, 60);
+  }
+
+  function bind(photoId) {
+    return {
+      onPointerDown(event) {
+        if (event.pointerType === 'mouse' && event.button !== 0) return;
+        event.currentTarget.setPointerCapture?.(event.pointerId);
+        clearTimeout(g.current.timer);
+        Object.assign(g.current, { mode: 'pending', photoId, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, lastX: event.clientX, lastY: event.clientY });
+        g.current.timer = setTimeout(() => {
+          if (g.current.mode !== 'pending') return;
+          g.current.mode = 'drag';
+          navigator.vibrate?.(10);
+          setDrag({ photoId, over: null, x: g.current.lastX, y: g.current.lastY });
+        }, LONG_PRESS_MS);
+      },
+      onPointerMove(event) {
+        const s = g.current;
+        if (event.pointerId !== s.pointerId) return;
+        s.lastX = event.clientX; s.lastY = event.clientY;
+        if (s.mode === 'pending' && Math.hypot(event.clientX - s.startX, event.clientY - s.startY) >= MOVE_THRESHOLD) {
+          clearTimeout(s.timer);
+          // 마우스는 바로 끌기. 터치는 가로로 움직이면 트레이 스크롤로 본다.
+          if (event.pointerType === 'mouse') s.mode = 'drag'; else { s.mode = 'none'; return; }
+        }
+        if (s.mode === 'drag') {
+          s.suppressClick = true;
+          setDrag({ photoId: s.photoId, over: slotUnder(event.clientX, event.clientY), x: event.clientX, y: event.clientY });
+        }
+      },
+      onPointerUp(event) {
+        const s = g.current;
+        if (event.pointerId !== s.pointerId) return;
+        if (s.mode === 'drag') {
+          const over = slotUnder(event.clientX, event.clientY);
+          if (over !== null) dropRef.current(s.photoId, over);
+        }
+        reset();
+      },
+      onPointerCancel() { reset(); },
+      onDragStart(event) { event.preventDefault(); },
+      onClickCapture(event) {
+        if (g.current.suppressClick) { g.current.suppressClick = false; event.stopPropagation(); event.preventDefault(); }
+      },
+    };
+  }
+  return { bind, drag };
+}
+
+// 표지 사진 제스처.
+//  - 꾹 누른 채(0.35초) 끌기: 표지 안에서 사진 영역의 위치를 옮긴다. (표지 밖으로는 나가지 않는다)
+//  - 바로 끌기·두 손가락·휠: 사진 속에서 보이는 부분과 확대를 바꾼다. (useCropGestures)
+export function useCoverGestures({ crop, offset, onCropChange, onCropCommit, onOffsetChange, onOffsetCommit }) {
+  const cropGestures = useCropGestures({ crop, onChange: onCropChange, onCommit: onCropCommit });
+  const [moving, setMoving] = useState(false);
+  const state = useRef({ mode: 'idle', timer: null });
+  const pointerIds = useRef(new Set());
+  const latest = useRef({ offset, onOffsetChange, onOffsetCommit });
+  latest.current = { offset, onOffsetChange, onOffsetCommit };
+
+  useEffect(() => () => clearTimeout(state.current.timer), []);
+
+  function release(event) {
+    pointerIds.current.delete(event.pointerId);
+    const g = state.current;
+    clearTimeout(g.timer);
+    if (g.mode === 'move') {
+      if (g.changed) latest.current.onOffsetCommit(g.offset);
+      setMoving(false);
+    }
+    if (!pointerIds.current.size) state.current = { mode: 'idle', timer: null };
+  }
+
+  const handlers = {
+    ...cropGestures.handlers,
+    onPointerDown(event) {
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      pointerIds.current.add(event.pointerId);
+      cropGestures.handlers.onPointerDown(event);
+      const g = state.current;
+      clearTimeout(g.timer);
+      if (pointerIds.current.size > 1) { g.mode = 'crop'; return; } // 두 손가락은 확대
+      Object.assign(g, { mode: 'pending', startX: event.clientX, startY: event.clientY, lastX: event.clientX, lastY: event.clientY, offset: latest.current.offset, changed: false });
+      g.timer = setTimeout(() => {
+        if (g.mode !== 'pending') return;
+        g.mode = 'move';
+        setMoving(true);
+        navigator.vibrate?.(10);
+      }, LONG_PRESS_MS);
+    },
+    onPointerMove(event) {
+      const g = state.current;
+      if (g.mode === 'pending') {
+        if (Math.hypot(event.clientX - g.startX, event.clientY - g.startY) < MOVE_THRESHOLD) return;
+        clearTimeout(g.timer); // 꾹 누르기 전에 움직였으면 사진 속 보이는 부분 조정
+        g.mode = 'crop';
+      }
+      if (g.mode !== 'move') { cropGestures.handlers.onPointerMove(event); return; }
+      const cover = event.currentTarget.closest('.album-cover')?.getBoundingClientRect();
+      const wrap = event.currentTarget.closest('.album-cover__photo-wrap')?.getBoundingClientRect();
+      if (!cover || !wrap || !cover.width) return;
+      // 사진 영역이 표지 밖으로 나가지 않도록 이동량(px)을 제한한 뒤, 표지 너비 대비 %로 바꿔 더한다.
+      const dx = Math.min(cover.right - wrap.right, Math.max(cover.left - wrap.left, event.clientX - g.lastX));
+      const dy = Math.min(cover.bottom - wrap.bottom, Math.max(cover.top - wrap.top, event.clientY - g.lastY));
+      g.lastX = event.clientX; g.lastY = event.clientY;
+      if (!dx && !dy) return;
+      g.offset = {
+        x: Math.round((g.offset.x + (dx / cover.width) * 100) * 100) / 100,
+        y: Math.round((g.offset.y + (dy / cover.width) * 100) * 100) / 100,
+      };
+      g.changed = true;
+      latest.current.onOffsetChange(g.offset);
+    },
+    onPointerUp(event) {
+      cropGestures.handlers.onPointerUp(event);
+      release(event);
+    },
+    onPointerCancel(event) {
+      cropGestures.handlers.onPointerCancel(event);
+      release(event);
+    },
+  };
+
+  return { ref: cropGestures.ref, handlers, moving };
+}

@@ -1,13 +1,16 @@
-import { useSearchParams, useNavigate } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
+import { useNavigate } from './albumNavigate.js';
 import { AlbumPage } from './AlbumUI.jsx';
 import { getSelectedPhotos, useAlbumDraft } from './albumDraft.js';
 import { PhotoImage, SubtleButton } from './AlbumStage2UI.jsx';
 import './AlbumStage3.css';
 
-export function useAlbumPhoto() {
+// only: 사진 id 배열을 주면 그 사진들만 다룬다. (목소리 QR 을 달기로 고른 사진만 보여 줄 때)
+export function useAlbumPhoto({ only } = {}) {
   const draft = useAlbumDraft();
-  const photos = getSelectedPhotos(draft);
   const [params, setParams] = useSearchParams();
+  const allPhotos = getSelectedPhotos(draft);
+  const photos = only ? allPhotos.filter((photo) => only.includes(photo.id)) : allPhotos;
   const requested = params.get('photo');
   const index = Math.max(0, photos.findIndex((photo) => photo.id === requested));
   const photo = photos[index] || null;
@@ -18,7 +21,7 @@ export function useAlbumPhoto() {
       next.delete('recording');
       next.delete('question');
       return next;
-    });
+    }, { replace: true }); // 다음·이전 사진 이동은 뒤로 가기 기록에 쌓지 않는다.
   }
   return { draft, photos, photo, index, selectPhoto, params };
 }

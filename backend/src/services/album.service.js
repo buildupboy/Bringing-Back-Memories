@@ -50,6 +50,19 @@ export async function getAlbum(user, projectId) {
   return { project, photos: await Promise.all(photos.map(withUrls)) };
 }
 
+// 새로 시작할 때 서버에 남은 작성 중 사진첩을 정리한다. 작성 중(draft)인 사진첩만 지울 수 있다.
+export async function deleteAlbum(user, projectId) {
+  const project = await ownedProject(user.id, projectId);
+  if (project.status !== 'draft') throw new AppError(409, 'ALBUM_NOT_DRAFT', '이미 진행 중인 사진첩은 지울 수 없어요.');
+  const photos = await repo.listPhotos(projectId);
+  await repo.deleteProject(projectId);
+  const objects = photos.flatMap((photo) => [
+    { bucket: photo.original_bucket, path: photo.original_path },
+    ...(photo.photo_media || []).map((item) => ({ bucket: item.bucket, path: item.path })),
+  ]);
+  await Promise.allSettled(objects.map((item) => repo.removeObject(item.bucket, item.path))); // 파일 정리는 실패해도 사진첩 삭제는 유지한다.
+}
+
 export async function uploadPhoto(user, projectId, buffer, mime, meta) {
   const type = baseMime(mime);
   const ext = IMAGE_EXT[type];

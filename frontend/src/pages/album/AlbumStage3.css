@@ -39,3 +39,19 @@
 .album-story__video { display: block; width: 100%; max-height: 300px; border-radius: var(--radius-sm); background: var(--ink); }
 .album-story__ar-preview { display: grid; gap: var(--space-3); }
 @media (max-width: 360px) { .album-story__mini-photo .album-stage__image, .album-story__mini-photo .album-stage__image-fallback { width: 72px; height: 64px; } }
+
+/* 사진 정보 접이식: 누를 수 있는 줄처럼 보이게 한다. */
+.album-story__info { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); overflow: hidden; }
+.album-story__info > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 56px; padding: var(--space-3) var(--space-4); cursor: pointer; }
+.album-story__info > summary::-webkit-details-marker { display: none; }
+.album-story__info-title { display: grid; gap: 2px; }
+.album-story__info-title strong { font-size: var(--text-md, 16px); }
+.album-story__info-title small { color: var(--sub); font-size: var(--text-sm); }
+.album-story__info-chevron { flex: none; width: 10px; height: 10px; border-right: 2px solid var(--primary); border-bottom: 2px solid var(--primary); transform: rotate(45deg); transition: transform .15s ease; margin-right: 4px; }
+.album-story__info[open] > summary { border-bottom: 1px solid var(--border); background: var(--primary-soft); }
+.album-story__info[open] .album-story__info-chevron { transform: rotate(-135deg); }
+.album-story__info > :not(summary) { margin-left: var(--space-4); margin-right: var(--space-4); }
+.album-story__info > label:first-of-type { margin-top: var(--space-4); }
+.album-story__info > p:last-child { margin-bottom: var(--space-4); }
+.album-story__info > label { margin-bottom: var(--space-3); }
+.album-story__info > p { margin-top: 0; }

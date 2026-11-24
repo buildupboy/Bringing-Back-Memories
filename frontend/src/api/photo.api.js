@@ -19,6 +19,11 @@ export function createAlbum(body) {
   return client.post('/photos/albums', body);
 }
 
+// DELETE /api/v1/photos/albums/:projectId — 작성 중인 사진첩과 올린 파일을 모두 삭제 (draft 상태만)
+export function deleteAlbum(projectId) {
+  return client.delete(`/photos/albums/${projectId}`);
+}
+
 // GET /api/v1/photos/albums/:projectId — { project, photos[] } (각 사진에 임시 열람 url 과 media[] 포함)
 export function fetchAlbum(projectId) {
   return client.get(`/photos/albums/${projectId}`);

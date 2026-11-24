@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from './albumNavigate.js';
 import { AlbumButton, AlbumPage } from './AlbumUI.jsx';
 import { albumDraft, useAlbumDraft } from './albumDraft.js';
 
@@ -27,7 +27,7 @@ export default function AlbumRecurringPage() {
         <label className="album-recurring__field">첫 번째 기록 연도<input required type="number" min="1900" max={currentYear + 5} value={form.firstYear} onChange={(event) => update('firstYear', event.target.value)} /></label>
         <label className="album-recurring__switch-row"><span><strong>사진 추가 알림</strong><small>사진을 꾸준히 모을 수 있도록 알려드려요.</small></span><input type="checkbox" checked={form.notification} onChange={(event) => update('notification', event.target.checked)} /><span className="album-recurring__switch" aria-hidden="true" /></label>
       </form>
-      <p className="album-flow__note">설정은 현재 브라우저에서만 유지돼요. 실제 알림 발송과 정기 제작은 아직 연결되지 않았어요.</p>
+      <p className="album-flow__note">정기 앨범은 준비 중이에요. 설정은 저장해 둘 수 있어요.</p>
     </AlbumPage>
   );
 }

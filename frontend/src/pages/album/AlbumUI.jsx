@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
+import { markBackNavigation, useNavigate } from './albumNavigate.js';
 import { albumDraft, useAlbumDraft } from './albumDraft.js';
 import './AlbumFlow.css';
 
@@ -11,12 +12,22 @@ export const ALBUM_STAGES = [
   { label: '제작 신청', prefixes: ['/album/order'] },
 ];
 
+// 앞 단계를 마치지 않고 주소로 바로 들어온 경우를 막는다. 막힌 화면은 어디로 가면 되는지 알려 준다.
+const startsWith = (pathname, prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`);
+export function getAlbumGate(pathname, draft) {
+  const needsPhotos = ['/album/content', '/album/voice', '/album/qr', '/album/video-qr', '/album/restore', '/album/design'].some((prefix) => startsWith(pathname, prefix));
+  if (needsPhotos && !draft.selectionComplete) return { title: '앨범에 담을 사진을 먼저 골라 주세요', message: '사진을 고르고 선택을 마치면 이 단계로 올 수 있어요.', to: '/album/photos', action: '사진 고르러 가기' };
+  if (startsWith(pathname, '/album/design') && !draft.restoration.confirmed) return { title: '사진 복원 요청을 먼저 정리해 주세요', message: '복원할 사진을 고르거나 건너뛰면 앨범 꾸미기를 시작할 수 있어요.', to: '/album/restore', action: '복원 단계로 가기' };
+  return null;
+}
+
 export function getAlbumStage(pathname) {
   const index = ALBUM_STAGES.findIndex((stage) => stage.prefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)));
   return index < 0 ? null : { index, total: ALBUM_STAGES.length, label: ALBUM_STAGES[index].label };
 }
 
 const visitedAlbumEntries = new Map();
+
 
 // ── 토스트: 어느 화면에서든 showAlbumToast('문구') 로 짧은 안내를 띄운다.
 let toast = null;
@@ -76,21 +87,29 @@ export function AlbumPage({ title, intro, children, footer, onBack, onBeforeBack
 
   useEffect(() => {
     const index = window.history.state?.idx;
-    if (Number.isInteger(index)) visitedAlbumEntries.set(index, location.key);
+    if (Number.isInteger(index)) {
+      visitedAlbumEntries.set(index, location.key);
+    }
   }, [location.key]);
 
+  // 뒤로 가기: 이번 접속에서 바로 앞에 본 사진첩 화면이 있으면 그 화면으로(다른 화면에서 들어온 경우도 그대로 반영),
+  // 없으면(새로고침·이어서 만들기 직후 등) 화면마다 정해 둔 이전 단계로 간다. 정해 둔 단계로 갈 때는 기록을 바꿔치기해서 갇히지 않게 한다.
   function goBack() {
     onBeforeBack?.();
     const index = window.history.state?.idx;
-    if (!preferOnBack && Number.isInteger(index) && visitedAlbumEntries.has(index - 1)) {
+    const hasPrevious = Number.isInteger(index) && visitedAlbumEntries.has(index - 1) && !location.state?.resumed;
+    if (!preferOnBack && hasPrevious) {
       navigate(-1);
       return;
     }
+    markBackNavigation();
     if (onBack) onBack();
     else navigate('/album/method', { replace: true });
   }
 
   if (!ready) return <section className="album-flow"><div role="status" className="album-flow__loading">작업 내용을 불러오는 중이에요.</div></section>;
+
+  const gate = getAlbumGate(location.pathname, draft);
 
   return (
     <section className="album-flow">
@@ -103,10 +122,12 @@ export function AlbumPage({ title, intro, children, footer, onBack, onBeforeBack
       </header>
       {stage && <div className="album-flow__progress" role="progressbar" aria-valuemin="1" aria-valuemax={stage.total} aria-valuenow={stage.index + 1} aria-label={`제작 진행 ${stage.index + 1}단계 / ${stage.total}단계 ${stage.label}`}><div className="album-flow__progress-bar">{Array.from({ length: stage.total }, (_, index) => <span key={index} className={index <= stage.index ? 'is-done' : ''} />)}</div><small>{stage.index + 1}/{stage.total} · {stage.label}</small></div>}
       <div className="album-flow__body">
-        {title && <div className="album-flow__heading"><h1>{title}</h1>{intro && <p>{intro}</p>}</div>}
-        {children}
+        {gate ? <div className="album-flow__heading"><h1>{gate.title}</h1><p>{gate.message}</p></div> : <>
+          {title && <div className="album-flow__heading"><h1>{title}</h1>{intro && <p>{intro}</p>}</div>}
+          {children}
+        </>}
       </div>
-      {footer && <div className="album-flow__footer">{footer}</div>}
+      {gate ? <div className="album-flow__footer"><AlbumButton onClick={() => navigate(gate.to, { replace: true })}>{gate.action}</AlbumButton></div> : footer && <div className="album-flow__footer">{footer}</div>}
       <AlbumToaster />
     </section>
   );

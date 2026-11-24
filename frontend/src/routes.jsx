@@ -13,8 +13,8 @@ import AlbumMailPage from './pages/album/AlbumMailPage.jsx';
 import AlbumSharedPage from './pages/album/AlbumSharedPage.jsx';
 import AlbumDuplicatesPage from './pages/album/AlbumDuplicatesPage.jsx';
 import AlbumPhotosPage from './pages/album/AlbumPhotosPage.jsx';
-import AlbumQuestionsPage from './pages/album/AlbumQuestionsPage.jsx';
 import AlbumVoicePage from './pages/album/AlbumVoicePage.jsx';
+import AlbumVoiceSelectPage from './pages/album/AlbumVoiceSelectPage.jsx';
 import AlbumVoiceTextPage from './pages/album/AlbumVoiceTextPage.jsx';
 import AlbumContentPage from './pages/album/AlbumContentPage.jsx';
 import AnniversaryPage from './pages/anniversary/AnniversaryPage.jsx';
@@ -60,7 +60,8 @@ export const router = createBrowserRouter([
       { path: '/album/duplicates', element: <AlbumDuplicatesPage /> },
       { path: '/album/photos', element: <AlbumPhotosPage /> },
       { path: '/album/story', element: <Navigate to="/album/content" replace /> },
-      { path: '/album/questions', element: <AlbumQuestionsPage /> },
+      { path: '/album/questions', element: <Navigate to="/album/voice" replace /> }, // 예전 주소: 질문은 녹음 화면으로 합쳐졌다
+      { path: '/album/voice/select', element: <AlbumVoiceSelectPage /> },
       { path: '/album/voice', element: <AlbumVoicePage /> },
       { path: '/album/voice/text', element: <AlbumVoiceTextPage /> },
       { path: '/album/content', element: <AlbumContentPage /> },

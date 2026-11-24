@@ -1,6 +1,7 @@
 import { getFinalPhotoVersion } from './albumRestoration.js';
 import { PhotoImage } from './AlbumStage2UI.jsx';
 import { useSlotGestures } from './albumGestures.js';
+import { getSlotQuality } from './albumQuality.js';
 
 export function AlbumPhotoVisual({ photo, draft }) {
   if (!photo) return <span className="album-editor__missing">사진을 찾을 수 없어요</span>;
@@ -23,8 +24,8 @@ export function cropStyle(crop) {
 }
 
 // onSlotSwap 을 넘기면 사진을 끌어 다른 칸(빈 칸 포함)과 교환·이동할 수 있다. (편집 화면에서만 사용)
-export default function AlbumPageCanvas({ page, draft, selectedSlot, onSlotClick, previewCrop, compact = false, onSlotSwap, markSlot = null }) {
-  const gesturesOn = Boolean(onSlotClick && onSlotSwap);
+export default function AlbumPageCanvas({ page, draft, selectedSlot, onSlotClick, previewCrop, compact = false, onSlotSwap, markSlot = null, dropSlot = null, showQuality = false }) {
+  const gesturesOn = Boolean(onSlotSwap);
   const { bind, drag } = useSlotGestures({ enabled: gesturesOn, onSlotSwap });
   const dragPhoto = drag ? draft.photos.find((item) => item.id === page.slots[drag.from]?.photoId) : null;
   return (
@@ -36,8 +37,8 @@ export default function AlbumPageCanvas({ page, draft, selectedSlot, onSlotClick
             const caption = slot.photoId ? getAlbumCaption(draft, slot.photoId) : '';
             const crop = selectedSlot === index && previewCrop ? previewCrop : slot.crop;
             const Slot = onSlotClick ? 'button' : 'div';
-            return <Slot key={index} type={onSlotClick ? 'button' : undefined} className={`album-editor__slot${selectedSlot === index ? ' is-selected' : ''}${!slot.photoId ? ' is-empty' : ''}${gesturesOn && slot.photoId ? ' is-gesture' : ''}${markSlot === index ? ' is-source' : ''}${drag?.from === index ? ' is-dragging' : ''}${drag?.over === index ? ' is-drop-target' : ''}`} {...bind(index, Boolean(slot.photoId))} onClick={onSlotClick ? () => onSlotClick(index) : undefined} aria-label={onSlotClick ? `${index + 1}번 위치, ${photo?.name || '빈 공간'}` : undefined}>
-              {slot.photoId ? <><div className="album-editor__slot-frame"><div className="album-editor__slot-image" style={cropStyle(crop)}><AlbumPhotoVisual photo={photo} draft={draft} /></div></div><span className="album-editor__slot-caption"><strong>{draft.photoInfo[slot.photoId]?.title || photo?.name || '사진'}</strong>{!compact && caption && <small>{caption}</small>}</span></> : <span className="album-editor__empty-label">빈 공간</span>}{markSlot === index && <span className="album-editor__source-badge">옮길 사진</span>}
+            return <Slot key={index} type={onSlotClick ? 'button' : undefined} className={`album-editor__slot${selectedSlot === index ? ' is-selected' : ''}${!slot.photoId ? ' is-empty' : ''}${gesturesOn && slot.photoId ? ' is-gesture' : ''}${markSlot === index ? ' is-source' : ''}${dropSlot === index ? ' is-drop-target' : ''}${drag?.from === index ? ' is-dragging' : ''}${drag?.over === index ? ' is-drop-target' : ''}`} {...bind(index, Boolean(slot.photoId))} onClick={onSlotClick ? () => onSlotClick(index) : undefined} aria-label={onSlotClick ? `${index + 1}번 위치, ${photo?.name || '빈 공간'}` : undefined}>
+              {slot.photoId ? <><div className="album-editor__slot-frame"><div className="album-editor__slot-image" style={cropStyle(crop)}><AlbumPhotoVisual photo={photo} draft={draft} /></div></div><span className="album-editor__slot-caption"><strong>{draft.photoInfo[slot.photoId]?.title || photo?.name || '사진'}</strong>{!compact && caption && <small>{caption}</small>}</span></> : <span className="album-editor__empty-label">빈 공간</span>}{markSlot === index && <span className="album-editor__source-badge">옮길 사진</span>}{showQuality && slot.photoId && getSlotQuality(photo, { layout: page.layout, size: draft.albumDesign.size, crop }).level === 'low' && <span className="album-editor__quality-badge" title="인쇄하면 흐리게 보일 수 있어요">⚠ 해상도 낮음</span>}
             </Slot>;
           })}
         </div>

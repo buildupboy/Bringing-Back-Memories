@@ -31,6 +31,11 @@ export async function findOwnedProject(userId, projectId) {
   return data;
 }
 
+// 사진첩 삭제: photo_albums·photos·photo_media·project_members 등은 cascade 로 함께 지워진다. (주문이 있으면 FK 로 막힌다)
+export async function deleteProject(projectId) {
+  check(await supabase.from('projects').delete().eq('id', projectId), 'PROJECT_DELETE_FAILED');
+}
+
 export async function findOwnerMemberId(projectId, userId) {
   const data = check(await supabase.from('project_members').select('id')
     .eq('project_id', projectId).eq('user_id', userId).eq('role', 'owner').maybeSingle());

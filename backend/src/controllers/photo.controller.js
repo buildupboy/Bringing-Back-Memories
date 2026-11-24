@@ -42,6 +42,11 @@ export async function createAlbum(req, res) {
   res.status(201).json(ok(await albumService.createAlbum(req.user, req.body ?? {})));
 }
 
+export async function deleteAlbum(req, res) {
+  await albumService.deleteAlbum(req.user, id(req.params.projectId, '사진첩'));
+  res.json(ok({ removed: true }));
+}
+
 export async function getAlbum(req, res) {
   res.json(ok(await albumService.getAlbum(req.user, id(req.params.projectId, '사진첩'))));
 }

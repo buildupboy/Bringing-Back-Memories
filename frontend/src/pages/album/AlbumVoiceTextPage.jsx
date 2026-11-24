@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
+import { useNavigate } from './albumNavigate.js';
 import { transcribeRecording } from '../../api/photo.api.js';
 import { AlbumButton, AlbumPage } from './AlbumUI.jsx';
 import { albumDraft, useAlbumDraft } from './albumDraft.js';

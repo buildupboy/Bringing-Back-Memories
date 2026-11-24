@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react';
-import { changePageLayout, changeSlotCrop, createAlbumPages, getAlbumCoverage, getMinimumAlbumPages, moveAlbumPhoto, replaceAlbumPhoto } from './albumLayout.js';
+import { changePageLayout, changeSlotCrop, createAlbumPages, getAlbumCoverage, getMinimumAlbumPages, moveAlbumPhoto, removeAlbumPhoto, replaceAlbumPhoto } from './albumLayout.js';
 import { emptyAlbumApplication, validateAlbumApplication } from './albumApplication.js';
 import { clearSavedDraft, loadSavedDraft, saveDraft } from './albumStorage.js';
+import { defaultCoverCrop, sanitizeCoverField, withCoverDefaults } from './albumCover.js';
 
 const year = new Date().getFullYear();
 const HISTORY_LIMIT = 30;
@@ -46,6 +47,7 @@ function createInitialState() {
   recordings: [],
   transcripts: {},
   qrLinks: {},
+  voiceQrPhotoIds: [], // 목소리 QR 을 달기로 고른 사진
   videoQrPhotoIds: [],
   videoQrVideos: {},
   videoQrStatus: {},
@@ -213,6 +215,7 @@ export const albumDraft = {
       recordings: current.recordings.filter((item) => item.photoId !== id),
       transcripts: Object.fromEntries(Object.entries(current.transcripts).filter(([recordingId]) => !current.recordings.some((item) => item.photoId === id && item.id === recordingId))),
       qrLinks: Object.fromEntries(Object.entries(current.qrLinks).filter(([photoId, recordingId]) => photoId !== id && !current.recordings.some((item) => item.photoId === id && item.id === recordingId))),
+      voiceQrPhotoIds: current.voiceQrPhotoIds.filter((photoId) => photoId !== id),
       videoQrPhotoIds: current.videoQrPhotoIds.filter((photoId) => photoId !== id),
       videoQrVideos: Object.fromEntries(Object.entries(current.videoQrVideos).filter(([photoId]) => photoId !== id)),
       videoQrStatus: Object.fromEntries(Object.entries(current.videoQrStatus).filter(([photoId]) => photoId !== id)),
@@ -298,6 +301,10 @@ export const albumDraft = {
   },
   removeQrLink(photoId) {
     change((current) => ({ ...current, qrLinks: Object.fromEntries(Object.entries(current.qrLinks).filter(([id]) => id !== photoId)), contentComplete: false }));
+  },
+  setVoiceQrPhotoIds(ids) {
+    const nextIds = [...new Set(ids)].filter((id) => state.selectedIds.includes(id));
+    change((current) => ({ ...current, voiceQrPhotoIds: nextIds, contentComplete: false }));
   },
   setVideoQrPhotoIds(ids) {
     const nextIds = [...new Set(ids)].filter((id) => state.selectedIds.includes(id));
@@ -399,7 +406,13 @@ export const albumDraft = {
     if (result.pages) change((current) => applyPages(current, result.pages));
     return result;
   },
+  removeAlbumPhoto(source) {
+    const result = removeAlbumPhoto(state.albumDesign.pages, source);
+    if (result.pages) change((current) => applyPages(current, result.pages));
+    return result;
+  },
   replaceAlbumPhoto(source, photoId) {
+    if (!state.selectedIds.includes(photoId)) return { error: '앨범에 담은 사진만 넣을 수 있어요.' };
     const result = replaceAlbumPhoto(state.albumDesign.pages, source, photoId);
     if (result.pages) change((current) => applyPages(current, result.pages));
     return result;
@@ -443,10 +456,17 @@ export const albumDraft = {
     return { ok: true };
   },
   setAlbumCover(field, value) {
-    if (!['style', 'title', 'photoId'].includes(field)) return;
-    if (field === 'style' && !['classic', 'modern', 'vintage'].includes(value)) return;
-    if (field === 'photoId' && value && !getSelectedPhotos(state).some((photo) => photo.id === value)) return;
-    change((current) => ({ ...current, albumDesign: { ...current.albumDesign, cover: { ...current.albumDesign.cover, [field]: value }, coverComplete: false } }));
+    if (!['style', 'title', 'photoId', 'font', 'titleSize', 'photoSize', 'photoWidth', 'photoHeight', 'photoOffset', 'titleOffset', 'titleZoom', 'titleBox', 'texts', 'crop'].includes(field)) return;
+    let next = value;
+    if (field === 'title') next = String(value ?? '').slice(0, 60);
+    else if (field === 'photoId') { if (value && !getSelectedPhotos(state).some((photo) => photo.id === value)) return; }
+    else { next = sanitizeCoverField(field, value); if (next === null) return; }
+    change((current) => {
+      const cover = withCoverDefaults(current.albumDesign.cover);
+      // 표지 사진을 바꾸면 이전 사진에 맞춘 확대·위치는 처음 상태로 돌린다.
+      const updated = field === 'photoId' && value !== cover.photoId ? { ...cover, photoId: value, crop: { ...defaultCoverCrop } } : { ...cover, [field]: next };
+      return { ...current, albumDesign: { ...current.albumDesign, cover: updated, coverComplete: false } };
+    });
   },
   completeAlbumCover() {
     if (!state.albumDesign.confirmed) return { error: '앨범 페이지 구성을 먼저 확정해 주세요.' };
@@ -473,7 +493,7 @@ export const albumDraft = {
   },
   submitApplicationDemo() {
     const application = state.application;
-    if (application.submitted) return { error: '이 데모 신청은 이미 완료했어요.' };
+    if (application.submitted) return { error: '이미 제작 신청을 완료했어요.' };
     if (Object.keys(validateAlbumApplication(application.values)).length) return { error: '신청 정보를 다시 확인해 주세요.' };
     if (!state.albumDesign.coverComplete || application.reviewedRevision !== application.revision || application.reviewedAlbumSignature !== albumOrderSignature(state)) return { error: '변경된 제작 내용과 신청 정보를 다시 확인해 주세요.' };
     change((current) => ({ ...current, application: { ...current.application, submitted: true } }));

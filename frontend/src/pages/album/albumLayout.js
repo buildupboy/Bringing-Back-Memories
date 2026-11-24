@@ -98,7 +98,21 @@ export function replaceAlbumPhoto(pages, source, newPhotoId) {
   if (target) return pages[source.pageIndex]?.slots[source.slotIndex]?.photoId
     ? moveAlbumPhoto(pages, source, target)
     : moveAlbumPhoto(pages, target, source);
-  return { error: '이 사진은 현재 페이지에 배치되어 있지 않아요. 사진 목록이 바뀌었다면 자동 배치를 다시 실행해 주세요.' };
+  // 아직 어느 칸에도 없는 사진(트레이에 있는 사진)이면 선택한 칸에 넣는다. 칸에 있던 사진은 트레이로 돌아간다.
+  if (!pages[source.pageIndex]?.slots[source.slotIndex]) return { error: '사진을 넣을 칸을 먼저 선택해 주세요.' };
+  const next = pages.map((page, pageIndex) => (pageIndex === source.pageIndex
+    ? { ...page, slots: page.slots.map((slot, slotIndex) => (slotIndex === source.slotIndex ? { photoId: newPhotoId, crop: { scale: 1, x: 50, y: 50, fit: 'cover' } } : slot)) }
+    : page));
+  return { pages: next, placed: true };
+}
+
+// 칸에서 사진을 빼서 트레이로 돌려보낸다. (사진 자체는 앨범에 남는다)
+export function removeAlbumPhoto(pages, source) {
+  const slot = pages[source.pageIndex]?.slots[source.slotIndex];
+  if (!slot?.photoId) return { error: '뺄 사진이 없어요.' };
+  return { pages: pages.map((page, pageIndex) => (pageIndex === source.pageIndex
+    ? { ...page, slots: page.slots.map((item, slotIndex) => (slotIndex === source.slotIndex ? emptySlot() : item)) }
+    : page)) };
 }
 
 export function changeSlotCrop(pages, pageIndex, slotIndex, crop) {

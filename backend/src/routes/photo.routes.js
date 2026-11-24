@@ -22,6 +22,7 @@ const uploadLimit = rateLimit({ max: 300, windowMs: hour, name: '파일 업로�
 
 router.post('/albums', requireAuth, photoController.createAlbum);
 router.get('/albums/:projectId', requireAuth, photoController.getAlbum);
+router.delete('/albums/:projectId', requireAuth, photoController.deleteAlbum);
 router.post('/albums/:projectId/photos', requireAuth, uploadLimit, imageBody, photoController.uploadPhoto);
 router.post('/albums/:projectId/restore-requests', requireAuth, photoController.requestRestore);
 router.delete('/media/:mediaId', requireAuth, photoController.removeMedia);

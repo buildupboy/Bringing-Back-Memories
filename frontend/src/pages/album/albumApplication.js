@@ -17,7 +17,7 @@ export function validateAlbumApplication(values) {
   if (values.applicantPhone?.trim() && !phone.test(values.applicantPhone.trim())) errors.applicantPhone = '연락처 형식을 확인해 주세요. 예: 010-1234-5678';
   if (values.recipientPhone?.trim() && !phone.test(values.recipientPhone.trim())) errors.recipientPhone = '연락처 형식을 확인해 주세요. 예: 010-1234-5678';
   if (values.postcode?.trim() && !/^\d{5}$/.test(values.postcode.trim())) errors.postcode = '우편번호 5자리를 입력해 주세요.';
-  if (!values.demoNoticeAccepted) errors.demoNoticeAccepted = '데모용 개인정보 안내를 확인해 주세요.';
-  if (!values.costReviewed) errors.costReviewed = '제작 내용과 요금 미정 안내를 확인해 주세요.';
+  if (!values.demoNoticeAccepted) errors.demoNoticeAccepted = '개인정보 사용 안내를 확인해 주세요.';
+  if (!values.costReviewed) errors.costReviewed = '제작 내용과 요금 안내를 확인해 주세요.';
   return errors;
 }
