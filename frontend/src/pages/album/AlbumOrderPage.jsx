@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlbumButton, AlbumPage } from './AlbumUI.jsx';
+import { AlbumButton, AlbumPage, showAlbumToast } from './AlbumUI.jsx';
+import { syncAlbum } from './albumSync.js';
 import { albumDraft, isAlbumApplicationCurrent, useAlbumDraft } from './albumDraft.js';
 import { getAlbumEstimate, getAlbumOrderSummary, validateAlbumApplication } from './albumOrder.js';
 import { SubtleButton } from './AlbumStage2UI.jsx';
@@ -124,6 +125,7 @@ function ApplicationReviewPage() {
   const submit = () => {
     const result = albumDraft.submitApplicationDemo();
     if (result.error) { setError(result.error); return; }
+    syncAlbum().then((saved) => { if (saved?.failed?.length) showAlbumToast('일부 파일을 서버에 저장하지 못했어요. 이 기기에는 보관돼 있어요.'); });
     navigate('/album/order/done');
   };
   return <AlbumPage title="신청 내용을 확인해 주세요" intro="실제 접수·결제 없이 데모 완료 화면으로 이동합니다." onBack={() => navigate('/album/order/form')} footer={<div className="album-order__footer-actions"><SubtleButton onClick={() => navigate('/album/order/form')}>수정하기</SubtleButton><AlbumButton disabled={draft.application.submitted} onClick={submit}>제작 신청 완료하기</AlbumButton></div>}>

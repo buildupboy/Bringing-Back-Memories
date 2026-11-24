@@ -1,12 +1,78 @@
-import { useEffect } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { albumDraft, useAlbumDraft } from './albumDraft.js';
 import './AlbumFlow.css';
 
+export const ALBUM_STAGES = [
+  { label: '사진 모으기', prefixes: ['/album/collect', '/album/upload', '/album/mail', '/album/shared', '/album/duplicates', '/album/photos', '/album/recurring'] },
+  { label: '추억 담기', prefixes: ['/album/content', '/album/questions', '/album/voice', '/album/qr', '/album/video-qr'] },
+  { label: '사진 복원', prefixes: ['/album/restore'] },
+  { label: '앨범 꾸미기', prefixes: ['/album/design'] },
+  { label: '제작 신청', prefixes: ['/album/order'] },
+];
+
+export function getAlbumStage(pathname) {
+  const index = ALBUM_STAGES.findIndex((stage) => stage.prefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)));
+  return index < 0 ? null : { index, total: ALBUM_STAGES.length, label: ALBUM_STAGES[index].label };
+}
+
 const visitedAlbumEntries = new Map();
+
+// ── 토스트: 어느 화면에서든 showAlbumToast('문구') 로 짧은 안내를 띄운다.
+let toast = null;
+let toastTimer = null;
+const toastListeners = new Set();
+export function showAlbumToast(message) {
+  toast = { id: Date.now(), message };
+  toastListeners.forEach((listener) => listener());
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toast = null; toastListeners.forEach((listener) => listener()); }, 2400);
+}
+function AlbumToaster() {
+  const current = useSyncExternalStore((listener) => { toastListeners.add(listener); return () => toastListeners.delete(listener); }, () => toast, () => null);
+  return <div className="album-toast-region" aria-live="polite">{current && <div key={current.id} className="album-toast">{current.message}</div>}</div>;
+}
+
+// ── 확인 시트: 되돌릴 수 없는 동작(삭제·해제) 전에 한 번 더 묻는다.
+export function AlbumConfirm({ title, description, confirmLabel = '확인', danger = false, onConfirm, onCancel }) {
+  useEffect(() => {
+    const onKey = (event) => { if (event.key === 'Escape') onCancel(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onCancel]);
+  return (
+    <div className="album-confirm" role="presentation" onClick={onCancel}>
+      <div className="album-confirm__sheet" role="dialog" aria-modal="true" aria-label={title} onClick={(event) => event.stopPropagation()}>
+        <strong>{title}</strong>
+        {description && <p>{description}</p>}
+        <div className="album-confirm__actions">
+          <button type="button" onClick={onCancel}>취소</button>
+          <button type="button" className={danger ? 'is-danger' : 'is-primary'} onClick={onConfirm}>{confirmLabel}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// const [confirmElement, askConfirm] = useAlbumConfirm();  →  askConfirm({ title, description, confirmLabel, danger, onConfirm })
+export function useAlbumConfirm() {
+  const [request, setRequest] = useState(null);
+  const close = () => setRequest(null);
+  const element = request ? <AlbumConfirm {...request} onCancel={close} onConfirm={() => { close(); request.onConfirm(); }} /> : null;
+  return [element, setRequest];
+}
 
 export function AlbumPage({ title, intro, children, footer, onBack, onBeforeBack, preferOnBack = false, topAction }) {
   const navigate = useNavigate();
   const location = useLocation();
+  const draft = useAlbumDraft();
+  const stage = getAlbumStage(location.pathname);
+  const ready = draft.ready;
+  const resumePath = `${location.pathname}${location.search}`;
+
+  useEffect(() => {
+    if (ready && stage) albumDraft.setLastPath(resumePath);
+  }, [ready, stage, resumePath]);
 
   useEffect(() => {
     const index = window.history.state?.idx;
@@ -24,6 +90,8 @@ export function AlbumPage({ title, intro, children, footer, onBack, onBeforeBack
     else navigate('/album/method', { replace: true });
   }
 
+  if (!ready) return <section className="album-flow"><div role="status" className="album-flow__loading">작업 내용을 불러오는 중이에요.</div></section>;
+
   return (
     <section className="album-flow">
       <header className="album-flow__header">
@@ -33,11 +101,13 @@ export function AlbumPage({ title, intro, children, footer, onBack, onBeforeBack
         <span className="album-flow__brand">RE · 사진첩</span>
         <span className="album-flow__header-action">{topAction}</span>
       </header>
+      {stage && <div className="album-flow__progress" role="progressbar" aria-valuemin="1" aria-valuemax={stage.total} aria-valuenow={stage.index + 1} aria-label={`제작 진행 ${stage.index + 1}단계 / ${stage.total}단계 ${stage.label}`}><div className="album-flow__progress-bar">{Array.from({ length: stage.total }, (_, index) => <span key={index} className={index <= stage.index ? 'is-done' : ''} />)}</div><small>{stage.index + 1}/{stage.total} · {stage.label}</small></div>}
       <div className="album-flow__body">
         {title && <div className="album-flow__heading"><h1>{title}</h1>{intro && <p>{intro}</p>}</div>}
         {children}
       </div>
       {footer && <div className="album-flow__footer">{footer}</div>}
+      <AlbumToaster />
     </section>
   );
 }

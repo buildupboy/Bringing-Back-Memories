@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { AlbumButton, AlbumPage } from './AlbumUI.jsx';
+import { AlbumButton, AlbumPage, showAlbumToast, useAlbumConfirm } from './AlbumUI.jsx';
 import { albumDraft, getSelectedPhotos, useAlbumDraft } from './albumDraft.js';
 import { NoAlbumPhotos } from './AlbumStage3UI.jsx';
 import { PhotoGrid, PhotoImage, PhotoViewer, SubtleButton } from './AlbumStage2UI.jsx';
@@ -14,6 +14,7 @@ export default function AlbumQrPage({ preview = false }) {
   const [photoId, setPhotoId] = useState(() => params.get('photo') || photos[0]?.id || '');
   const [recordingId, setRecordingId] = useState(() => params.get('recording') || draft.qrLinks[params.get('photo') || photos[0]?.id] || draft.recordings[0]?.id || '');
   const [viewPhoto, setViewPhoto] = useState(null);
+  const [confirmElement, askConfirm] = useAlbumConfirm();
   if (!photos.length) return <NoAlbumPhotos />;
 
   if (preview) {
@@ -29,15 +30,16 @@ export default function AlbumQrPage({ preview = false }) {
   const photo = photos.find((item) => item.id === photoId) || photos[0];
   const recording = draft.recordings.find((item) => item.id === recordingId);
   function choosePhoto(id) { setPhotoId(id); setRecordingId(draft.qrLinks[id] || draft.recordings[0]?.id || ''); }
-  function connect() { if (!photo || !recording) return; albumDraft.setQrLink(photo.id, recording.id); navigate(`/album/qr/preview?photo=${encodeURIComponent(photo.id)}`); }
+  function connect() { if (!photo || !recording) return; albumDraft.setQrLink(photo.id, recording.id); showAlbumToast('목소리를 사진에 연결했어요.'); navigate(`/album/qr/preview?photo=${encodeURIComponent(photo.id)}`); }
 
   return (
     <AlbumPage title="목소리를 사진에 연결하기" intro="앨범에 담을 사진 한 장과 저장된 녹음을 선택해 주세요." onBack={() => navigate(`/album/questions?photo=${encodeURIComponent(photo.id)}`)} footer={<AlbumButton disabled={!photo || !recording} onClick={connect}>목소리 연결 미리보기</AlbumButton>}>
       <section className="album-stage__section"><h2>연결할 사진</h2><PhotoGrid photos={photos} selectedIds={[photo.id]} onToggle={choosePhoto} onPreview={setViewPhoto} /></section>
       <section className="album-stage__section"><h2>녹음된 목소리</h2>{draft.recordings.length ? <div className="album-story__recording-list">{draft.recordings.map((item) => { const sourcePhoto = draft.photos.find((candidate) => candidate.id === item.photoId); return <label key={item.id} className={`album-story__recording-option${recordingId === item.id ? ' is-selected' : ''}`}><input type="radio" name="qr-recording" checked={recordingId === item.id} onChange={() => setRecordingId(item.id)} /><span><strong>{draft.photoInfo[sourcePhoto?.id]?.title || sourcePhoto?.name || '녹음'}</strong><small>{formatDuration(item.duration)}</small></span><audio controls src={item.url} className="album-story__audio" aria-label={`${sourcePhoto?.name || '녹음'} 재생`} /></label>; })}</div> : <div className="album-flow__note">저장된 녹음이 없어요. 먼저 목소리를 남겨 주세요.</div>}<SubtleButton onClick={() => navigate(`/album/voice?photo=${encodeURIComponent(photo.id)}`)}>이 사진에 목소리 녹음하기</SubtleButton></section>
-      {draft.qrLinks[photo.id] && <SubtleButton onClick={() => albumDraft.removeQrLink(photo.id)}>이 사진의 기존 연결 해제</SubtleButton>}
+      {draft.qrLinks[photo.id] && <SubtleButton onClick={() => askConfirm({ title: '목소리 연결을 해제할까요?', description: '녹음 파일은 그대로 남고, 이 사진과의 연결만 해제돼요.', confirmLabel: '해제하기', danger: true, onConfirm: () => { albumDraft.removeQrLink(photo.id); showAlbumToast('목소리 연결을 해제했어요.'); } })}>이 사진의 기존 연결 해제</SubtleButton>}
       <p className="album-flow__note">지금은 사진과 음성의 연결 정보만 브라우저에 저장해요. 스캔 가능한 실제 QR은 생성되지 않습니다.</p>
       <PhotoViewer photo={viewPhoto} onClose={() => setViewPhoto(null)} />
+      {confirmElement}
     </AlbumPage>
   );
 }

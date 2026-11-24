@@ -12,3 +12,51 @@ export function transcribeRecording(blob) {
 export function createMemoryQuestions(info) {
   return client.post('/photos/questions', info, { timeout: 30_000 });
 }
+
+// ── 사진첩 저장 (로그인 필요) ─────────────────────────────────────────────────
+// POST /api/v1/photos/albums — { title, albumType: 'once' | 'recurring', intakeType, restoreScope } → { project, memberId }
+export function createAlbum(body) {
+  return client.post('/photos/albums', body);
+}
+
+// GET /api/v1/photos/albums/:projectId — { project, photos[] } (각 사진에 임시 열람 url 과 media[] 포함)
+export function fetchAlbum(projectId) {
+  return client.get(`/photos/albums/${projectId}`);
+}
+
+// POST /api/v1/photos/albums/:projectId/photos — 사진 파일 원본 업로드 → { photo }
+export function uploadAlbumPhoto(projectId, file, { width, height } = {}) {
+  return client.post(`/photos/albums/${projectId}/photos`, file, {
+    headers: {
+      'Content-Type': file.type,
+      'x-file-name': encodeURIComponent(file.name),
+      ...(width ? { 'x-width': width } : {}),
+      ...(height ? { 'x-height': height } : {}),
+    },
+    timeout: 60_000,
+  });
+}
+
+// PATCH /api/v1/photos/:photoId — { title, takenOn('YYYY-MM-DD'), place, people, selectionStatus, sortOrder }
+export function updateAlbumPhoto(photoId, patch) {
+  return client.patch(`/photos/${photoId}`, patch);
+}
+
+// POST /api/v1/photos/:photoId/media — kind: 'voice' | 'video'. 동영상은 사진당 1개(다시 올리면 교체)
+export function uploadPhotoMedia(photoId, kind, file, { duration, questionKey } = {}) {
+  return client.post(`/photos/${photoId}/media`, file, {
+    headers: {
+      'Content-Type': file.type,
+      'x-media-kind': kind,
+      'x-file-name': encodeURIComponent(file.name || `${kind}`),
+      ...(duration != null ? { 'x-duration': duration } : {}),
+      ...(questionKey ? { 'x-question-key': encodeURIComponent(questionKey) } : {}),
+    },
+    timeout: 120_000,
+  });
+}
+
+// DELETE /api/v1/photos/media/:mediaId
+export function removePhotoMedia(mediaId) {
+  return client.delete(`/photos/media/${mediaId}`);
+}

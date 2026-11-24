@@ -191,3 +191,65 @@
   .album-tutorial__art { max-width: 290px; }
   .album-flow__body { gap: var(--space-4); }
 }
+
+/* 진행 표시 */
+.album-flow__progress { padding: var(--space-3) var(--space-4) 0; display: grid; gap: 6px; }
+.album-flow__progress-bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.album-flow__progress-bar span { height: 4px; border-radius: 999px; background: var(--border); transition: background .25s ease; }
+.album-flow__progress-bar span.is-done { background: var(--primary); }
+.album-flow__progress small { color: var(--sub); font-size: 12px; }
+.album-flow__loading { padding: var(--space-6) var(--space-4); color: var(--sub); text-align: center; }
+
+/* 이어서 만들기 */
+.album-resume { display: grid; gap: var(--space-2); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--primary-soft); }
+.album-resume small { color: var(--sub); }
+.album-resume__warn { color: var(--ink); }
+.album-resume__actions { display: flex; gap: var(--space-2); margin-top: var(--space-1); }
+.album-resume__actions button { flex: 1; min-height: 44px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.album-resume__actions button.is-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+.album-resume__actions button.is-danger { color: #b3261e; border-color: #b3261e; }
+
+/* 토스트 */
+.album-toast-region { position: fixed; left: 0; right: 0; bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 84px); display: grid; justify-items: center; pointer-events: none; z-index: 30; padding: 0 var(--space-4); }
+.album-toast { max-width: 420px; padding: 12px 18px; border-radius: 999px; background: var(--ink); color: #fff; font-size: var(--text-sm); box-shadow: 0 6px 18px rgba(0, 0, 0, .18); animation: album-toast-in .2s ease-out; }
+@keyframes album-toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* 확인 시트 */
+.album-confirm { position: fixed; inset: 0; z-index: 40; display: flex; align-items: flex-end; justify-content: center; background: rgba(0, 0, 0, .38); animation: album-fade-in .18s ease-out; }
+.album-confirm__sheet { width: 100%; max-width: 480px; display: grid; gap: var(--space-2); padding: var(--space-5) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom)); border-radius: var(--radius-lg, 20px) var(--radius-lg, 20px) 0 0; background: var(--surface); animation: album-sheet-up .22s ease-out; }
+.album-confirm__sheet strong { font-size: var(--text-lg); }
+.album-confirm__sheet p { color: var(--sub); font-size: var(--text-sm); }
+.album-confirm__actions { display: flex; gap: var(--space-2); margin-top: var(--space-2); }
+.album-confirm__actions button { flex: 1; min-height: 48px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.album-confirm__actions .is-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+.album-confirm__actions .is-danger { background: #b3261e; border-color: #b3261e; color: #fff; }
+@keyframes album-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes album-sheet-up { from { transform: translateY(24px); opacity: .6; } to { transform: none; opacity: 1; } }
+
+/* 화면 전환 · 터치 반응 · 접근성 */
+.album-flow__body { animation: album-page-in .22s ease-out; }
+@keyframes album-page-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+.album-flow__primary,
+.album-stage__subtle-button,
+.album-method__card,
+.album-collect__card,
+.album-story__question,
+.album-stage__tile { transition: transform .12s ease, opacity .12s ease, background-color .15s ease, border-color .15s ease; }
+.album-method__card:active,
+.album-collect__card:active,
+.album-story__question:active,
+.album-stage__tile:active { transform: scale(.985); }
+.album-flow__primary:active,
+.album-stage__subtle-button:active { transform: scale(.98); }
+.album-stage__subtle-button { min-height: 44px; }
+
+.album-flow button:focus-visible,
+.album-flow input:focus-visible,
+.album-flow textarea:focus-visible,
+.album-confirm button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .album-flow__body, .album-toast, .album-confirm, .album-confirm__sheet { animation: none; }
+  .album-flow button, .album-method__card, .album-collect__card { transition: none; }
+}

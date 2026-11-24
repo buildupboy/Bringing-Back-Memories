@@ -15,6 +15,18 @@ router.post('/transcribe', requireAuth, rateLimit({ max: 30, windowMs: hour, nam
 // POST /api/v1/photos/questions — { title, date, place, people } → { questions: string[] }
 router.post('/questions', requireAuth, rateLimit({ max: 60, windowMs: hour, name: '질문 생성' }), photoController.createQuestions);
 
-// TODO(photo): 사진 업로드(Storage) 및 복원 요청/상태 조회 — 팀 스키마(photos, processing_jobs 등) 기준으로 추가 예정
+// ── 사진첩 저장 (모두 로그인 필요, 본인 사진첩만 접근) ─────────────────────────
+const imageBody = express.raw({ type: 'image/*', limit: '20mb' });
+const mediaBody = express.raw({ type: ['audio/*', 'video/*'], limit: '100mb' });
+const uploadLimit = rateLimit({ max: 300, windowMs: hour, name: '파일 업로드' });
+
+router.post('/albums', requireAuth, photoController.createAlbum);
+router.get('/albums/:projectId', requireAuth, photoController.getAlbum);
+router.post('/albums/:projectId/photos', requireAuth, uploadLimit, imageBody, photoController.uploadPhoto);
+router.delete('/media/:mediaId', requireAuth, photoController.removeMedia);
+router.patch('/:photoId', requireAuth, photoController.updatePhoto);
+router.post('/:photoId/media', requireAuth, uploadLimit, mediaBody, photoController.addMedia);
+
+// TODO(photo): 복원 요청(processing_jobs job_type='restore') 접수·상태 조회
 
 export default router;

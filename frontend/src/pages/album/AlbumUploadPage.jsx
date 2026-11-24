@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlbumButton, AlbumPage } from './AlbumUI.jsx';
+import { AlbumButton, AlbumPage, showAlbumToast, useAlbumConfirm } from './AlbumUI.jsx';
 import { albumDraft, useAlbumDraft } from './albumDraft.js';
 import { EmptyPhotos, PhotoGrid, PhotoViewer, SubtleButton } from './AlbumStage2UI.jsx';
 
@@ -12,6 +12,7 @@ export default function AlbumUploadPage() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [errors, setErrors] = useState([]);
+  const [confirmElement, askConfirm] = useAlbumConfirm();
 
   async function addFiles(event) {
     const files = Array.from(event.target.files || []);
@@ -22,6 +23,7 @@ export default function AlbumUploadPage() {
     try {
       const result = await albumDraft.addFiles(files);
       setErrors(result.errors);
+      if (result.added) showAlbumToast(`${result.added}장을 추가했어요.`);
       setMessage(result.added ? `${result.added}장을 추가했어요.${result.repeated ? ` 같은 파일로 보이는 ${result.repeated}장은 중복 확인에서 정리할 수 있어요.` : ''}` : '추가된 사진이 없어요.');
     } catch {
       setErrors(['사진을 처리하지 못했어요. 다시 선택해 주세요.']);
@@ -31,9 +33,17 @@ export default function AlbumUploadPage() {
   }
 
   function removePhoto(id) {
-    if (preview?.id === id) setPreview(null);
-    albumDraft.removePhoto(id);
-    setMessage('사진을 목록에서 제거했어요.');
+    const target = photos.find((photo) => photo.id === id);
+    askConfirm({
+      title: '이 사진을 제거할까요?',
+      description: `${target?.name || '사진'}과 연결된 사진 정보·녹음·동영상 연결도 함께 지워져요.`,
+      confirmLabel: '제거하기', danger: true,
+      onConfirm: () => {
+        if (preview?.id === id) setPreview(null);
+        albumDraft.removePhoto(id);
+        showAlbumToast('사진을 제거했어요.');
+      },
+    });
   }
 
   return (
@@ -56,6 +66,7 @@ export default function AlbumUploadPage() {
         {photos.some((photo) => photo.source === 'demo') && <p className="album-stage__muted">체험용 예시 사진은 실제 업로드 파일이 아니에요.</p>}
       </section>
       <PhotoViewer photo={preview} onClose={() => setPreview(null)} />
+      {confirmElement}
     </AlbumPage>
   );
 }

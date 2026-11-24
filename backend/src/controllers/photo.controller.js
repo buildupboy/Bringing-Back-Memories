@@ -1,5 +1,6 @@
 // controller: 입력 검증 후 service 를 부르고 ok() 로 응답한다.
 import * as aiService from '../services/ai.service.js';
+import * as albumService from '../services/album.service.js';
 import { AppError } from '../utils/AppError.js';
 import { ok } from '../utils/response.js';
 
@@ -23,4 +24,49 @@ export async function createQuestions(req, res) {
   };
   const questions = await aiService.generateMemoryQuestions(info);
   res.json(ok({ questions }));
+}
+
+// ── 사진첩 저장 ───────────────────────────────────────────────────────────────
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function id(value, label) {
+  if (!UUID.test(value)) throw new AppError(400, 'INVALID_ID', `${label} 값이 올바르지 않아요.`);
+  return value;
+}
+const header = (req, name) => {
+  const value = req.headers[name];
+  if (!value) return undefined;
+  try { return decodeURIComponent(String(value)); } catch { return String(value); }
+};
+
+export async function createAlbum(req, res) {
+  res.status(201).json(ok(await albumService.createAlbum(req.user, req.body ?? {})));
+}
+
+export async function getAlbum(req, res) {
+  res.json(ok(await albumService.getAlbum(req.user, id(req.params.projectId, '사진첩'))));
+}
+
+// 본문은 이미지 원본. 파일명은 x-file-name(encodeURIComponent), 크기는 x-width / x-height 헤더
+export async function uploadPhoto(req, res) {
+  const photo = await albumService.uploadPhoto(req.user, id(req.params.projectId, '사진첩'), req.body, req.headers['content-type'], {
+    fileName: header(req, 'x-file-name'), width: req.headers['x-width'], height: req.headers['x-height'],
+  });
+  res.status(201).json(ok({ photo }));
+}
+
+export async function updatePhoto(req, res) {
+  res.json(ok({ photo: await albumService.updatePhoto(req.user, id(req.params.photoId, '사진'), req.body ?? {}) }));
+}
+
+// 본문은 파일 원본. x-media-kind: voice | video, x-duration, x-question-key, x-file-name
+export async function addMedia(req, res) {
+  const media = await albumService.addMedia(req.user, id(req.params.photoId, '사진'), req.headers['x-media-kind'], req.body, req.headers['content-type'], {
+    fileName: header(req, 'x-file-name'), duration: req.headers['x-duration'], questionKey: header(req, 'x-question-key'),
+  });
+  res.status(201).json(ok({ media }));
+}
+
+export async function removeMedia(req, res) {
+  await albumService.removeMedia(req.user, id(req.params.mediaId, '파일'));
+  res.json(ok({ removed: true }));
 }

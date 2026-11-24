@@ -1,9 +1,14 @@
 import { useSyncExternalStore } from 'react';
 import { changePageLayout, changeSlotCrop, createAlbumPages, getAlbumCoverage, getMinimumAlbumPages, moveAlbumPhoto, replaceAlbumPhoto } from './albumLayout.js';
 import { emptyAlbumApplication, validateAlbumApplication } from './albumApplication.js';
+import { clearSavedDraft, loadSavedDraft, saveDraft } from './albumStorage.js';
 
 const year = new Date().getFullYear();
-const initialState = {
+function createInitialState() {
+  return {
+  ready: false,
+  lastPath: '',
+  serverProjectId: null,
   albumId: globalThis.crypto?.randomUUID?.() || 'local-album',
   mode: null,
   recurring: { name: '', startDate: '', cycle: '매년', firstYear: String(year), notification: true },
@@ -28,17 +33,33 @@ const initialState = {
   restoration: { targetIds: [], options: ['color'], confirmed: false, skipped: false },
   albumDesign: { size: 'square', pageCount: 1, pageCountCustomized: false, pages: [], generatedSpec: null, confirmed: false, cover: { style: 'classic', title: '우리 가족의 사진첩', photoId: null }, coverComplete: false },
   application: { values: { ...emptyAlbumApplication }, revision: 0, reviewedRevision: null, reviewedAlbumSignature: null, submitted: false },
-};
+  };
+}
 
-let state = initialState;
+let state = createInitialState();
 const listeners = new Set();
 const subscribe = (listener) => { listeners.add(listener); return () => listeners.delete(listener); };
 const getSnapshot = () => state;
 
+let saveTimer = null;
+function scheduleSave() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    if (state.photos.length) saveDraft(state); else clearSavedDraft();
+  }, 500);
+}
+
 function change(update) {
   state = update(state);
   listeners.forEach((listener) => listener());
+  if (state.ready) scheduleSave();
 }
+
+// 앱을 열 때 저장해 둔 작업을 불러온다. 끝나기 전에는 state.ready 가 false 라서 화면은 대기 상태로 둔다.
+loadSavedDraft().then((saved) => {
+  state = { ...createInitialState(), ...(saved || {}), ready: true };
+  listeners.forEach((listener) => listener());
+});
 
 function makeId() {
   return globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`;
@@ -94,6 +115,31 @@ async function readPhoto(file) {
 }
 
 export const albumDraft = {
+  snapshot: () => state,
+  // 서버 저장 결과(서버 id)를 기록한다. 화면 데이터와 편집 상태는 건드리지 않는다.
+  setServerProjectId(id) { change((current) => ({ ...current, serverProjectId: id })); },
+  markPhotoSynced(photoId, serverId) {
+    change((current) => ({ ...current, photos: current.photos.map((photo) => (photo.id === photoId ? { ...photo, serverId } : photo)) }));
+  },
+  markRecordingSynced(recordingId, serverId) {
+    change((current) => ({ ...current, recordings: current.recordings.map((item) => (item.id === recordingId ? { ...item, serverId } : item)) }));
+  },
+  markVideoSynced(photoId, serverId) {
+    change((current) => (current.videoQrVideos[photoId] ? { ...current, videoQrVideos: { ...current.videoQrVideos, [photoId]: { ...current.videoQrVideos[photoId], serverId } } } : current));
+  },
+  setLastPath(path) {
+    if (state.lastPath === path) return;
+    change((current) => ({ ...current, lastPath: path }));
+  },
+  reset() {
+    state.photos.forEach((photo) => { if (photo.source !== 'demo' && photo.url) URL.revokeObjectURL(photo.url); });
+    state.recordings.forEach((item) => URL.revokeObjectURL(item.url));
+    Object.values(state.videoQrVideos).forEach((video) => URL.revokeObjectURL(video.url));
+    clearTimeout(saveTimer);
+    clearSavedDraft();
+    state = { ...createInitialState(), ready: true };
+    listeners.forEach((listener) => listener());
+  },
   setMode(mode) { change((current) => ({ ...current, mode })); },
   setRecurring(field, value) {
     change((current) => ({ ...current, recurring: { ...current.recurring, [field]: value } }));

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AlbumButton, AlbumPage } from './AlbumUI.jsx';
+import { syncAlbum } from './albumSync.js';
 import { albumDraft, useAlbumDraft } from './albumDraft.js';
 import { EmptyPhotos, PhotoGrid, PhotoViewer, SubtleButton } from './AlbumStage2UI.jsx';
 
@@ -16,7 +17,7 @@ export default function AlbumPhotosPage() {
   }
 
   return (
-    <AlbumPage title="앨범에 담을 사진 고르기" intro="모은 사진 가운데 실제 앨범에 담을 사진을 선택해 주세요." onBack={() => navigate('/album/duplicates')} footer={<AlbumButton disabled={!selectedIds.length} onClick={() => { albumDraft.completeSelection(); navigate('/album/content'); }}>선택 완료 · {selectedIds.length}장</AlbumButton>}>
+    <AlbumPage title="앨범에 담을 사진 고르기" intro="모은 사진 가운데 실제 앨범에 담을 사진을 선택해 주세요." onBack={() => navigate('/album/duplicates')} footer={<AlbumButton disabled={!selectedIds.length} onClick={() => { albumDraft.completeSelection(); syncAlbum(); navigate('/album/content'); }}>선택 완료 · {selectedIds.length}장</AlbumButton>}>
       <div className="album-stage__summary"><span>전체 {photos.length}장 · 중복 제외 {excludedIds.length}장</span><strong>{selectedIds.length}장 선택</strong></div>
       <div className="album-stage__actions"><SubtleButton disabled={!available.length || allSelected} onClick={() => albumDraft.setSelectedIds(available.map((photo) => photo.id))}>전체 선택</SubtleButton><SubtleButton disabled={!selectedIds.length} onClick={() => albumDraft.setSelectedIds([])}>전체 해제</SubtleButton></div>
       {available.length ? <PhotoGrid photos={available} selectedIds={selectedIds} onToggle={toggle} onPreview={setPreview} /> : <EmptyPhotos title="선택할 사진이 없어요" description="사진을 추가하거나 중복 사진 선택을 바꿔 주세요." />}
