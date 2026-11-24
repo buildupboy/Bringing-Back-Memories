@@ -1,5 +1,6 @@
 import { getFinalPhotoVersion } from './albumRestoration.js';
 import { PhotoImage } from './AlbumStage2UI.jsx';
+import { useSlotGestures } from './albumGestures.js';
 
 export function AlbumPhotoVisual({ photo, draft }) {
   if (!photo) return <span className="album-editor__missing">사진을 찾을 수 없어요</span>;
@@ -14,7 +15,18 @@ export function getAlbumCaption(draft, photoId) {
   return voiceCaption ? draft.transcripts[voiceCaption.id].text : info.title || '';
 }
 
-export default function AlbumPageCanvas({ page, draft, selectedSlot, onSlotClick, previewCrop, compact = false }) {
+// 칸 안에서 사진이 보이는 방식. 확대·위치(x, y)와 맞춤(꽉 채우기/전체 보이기)을 CSS 값으로 바꾼다.
+export function cropStyle(crop) {
+  const x = crop?.x ?? 50;
+  const y = crop?.y ?? 50;
+  return { transform: `scale(${crop?.scale || 1})`, transformOrigin: `${x}% ${y}%`, '--fit': crop?.fit === 'contain' ? 'contain' : 'cover', '--pos': `${x}% ${y}%` };
+}
+
+// onSlotSwap 을 넘기면 사진을 끌어 다른 칸(빈 칸 포함)과 교환·이동할 수 있다. (편집 화면에서만 사용)
+export default function AlbumPageCanvas({ page, draft, selectedSlot, onSlotClick, previewCrop, compact = false, onSlotSwap }) {
+  const gesturesOn = Boolean(onSlotClick && onSlotSwap);
+  const { bind, drag } = useSlotGestures({ enabled: gesturesOn, onSlotSwap });
+  const dragPhoto = drag ? draft.photos.find((item) => item.id === page.slots[drag.from]?.photoId) : null;
   return (
     <div className={`album-editor__page is-${page.layout} is-${draft.albumDesign.size}${compact ? ' is-compact' : ''}`} aria-label={`내지 ${page.number}페이지`}>
       <div className="album-editor__page-inner">
@@ -24,13 +36,14 @@ export default function AlbumPageCanvas({ page, draft, selectedSlot, onSlotClick
             const caption = slot.photoId ? getAlbumCaption(draft, slot.photoId) : '';
             const crop = selectedSlot === index && previewCrop ? previewCrop : slot.crop;
             const Slot = onSlotClick ? 'button' : 'div';
-            return <Slot key={index} type={onSlotClick ? 'button' : undefined} className={`album-editor__slot${selectedSlot === index ? ' is-selected' : ''}${!slot.photoId ? ' is-empty' : ''}`} onClick={onSlotClick ? () => onSlotClick(index) : undefined} aria-label={onSlotClick ? `${index + 1}번 위치, ${photo?.name || '빈 공간'}` : undefined}>
-              {slot.photoId ? <><div className="album-editor__slot-frame"><div className="album-editor__slot-image" style={{ transform: `scale(${crop?.scale || 1})`, transformOrigin: `${crop?.x ?? 50}% ${crop?.y ?? 50}%` }}><AlbumPhotoVisual photo={photo} draft={draft} /></div></div><span className="album-editor__slot-caption"><strong>{draft.photoInfo[slot.photoId]?.title || photo?.name || '사진'}</strong>{!compact && caption && <small>{caption}</small>}</span></> : <span className="album-editor__empty-label">빈 공간</span>}
+            return <Slot key={index} type={onSlotClick ? 'button' : undefined} className={`album-editor__slot${selectedSlot === index ? ' is-selected' : ''}${!slot.photoId ? ' is-empty' : ''}${gesturesOn && slot.photoId ? ' is-gesture' : ''}${drag?.from === index ? ' is-dragging' : ''}${drag?.over === index ? ' is-drop-target' : ''}`} {...bind(index, Boolean(slot.photoId))} onClick={onSlotClick ? () => onSlotClick(index) : undefined} aria-label={onSlotClick ? `${index + 1}번 위치, ${photo?.name || '빈 공간'}` : undefined}>
+              {slot.photoId ? <><div className="album-editor__slot-frame"><div className="album-editor__slot-image" style={cropStyle(crop)}><AlbumPhotoVisual photo={photo} draft={draft} /></div></div><span className="album-editor__slot-caption"><strong>{draft.photoInfo[slot.photoId]?.title || photo?.name || '사진'}</strong>{!compact && caption && <small>{caption}</small>}</span></> : <span className="album-editor__empty-label">빈 공간</span>}
             </Slot>;
           })}
         </div>
         <span className="album-editor__page-number">{page.number}</span>
       </div>
+      {drag && <div className="album-editor__ghost" style={{ left: drag.x, top: drag.y }} aria-hidden="true"><AlbumPhotoVisual photo={dragPhoto} draft={draft} /></div>}
     </div>
   );
 }

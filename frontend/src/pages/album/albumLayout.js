@@ -11,7 +11,7 @@ export const ALBUM_LAYOUTS = [
   { id: 'four', label: '사진 4장 그리드', capacity: 4 },
 ];
 
-export const emptySlot = () => ({ photoId: null, crop: { scale: 1, x: 50, y: 50 } });
+export const emptySlot = () => ({ photoId: null, crop: { scale: 1, x: 50, y: 50, fit: 'cover' } });
 
 // 실제 인쇄 최소 규격은 아직 정해지지 않았다. 이 값은 사진 배치에만 필요한 페이지 수다.
 export const getMinimumAlbumPages = (photoCount) => Math.max(1, Math.ceil(photoCount / 4));
@@ -108,6 +108,7 @@ export function changeSlotCrop(pages, pageIndex, slotIndex, crop) {
     scale: Math.min(2, Math.max(1, Number(crop.scale) || 1)),
     x: Math.min(100, Math.max(0, Number(crop.x) || 0)),
     y: Math.min(100, Math.max(0, Number(crop.y) || 0)),
+    fit: crop.fit === 'contain' ? 'contain' : 'cover',
   };
   return { pages: pages.map((page, index) => index === pageIndex ? { ...page, slots: page.slots.map((item, position) => position === slotIndex ? { ...item, crop: safe } : item) } : page) };
 }

@@ -4,9 +4,28 @@ import { emptyAlbumApplication, validateAlbumApplication } from './albumApplicat
 import { clearSavedDraft, loadSavedDraft, saveDraft } from './albumStorage.js';
 
 const year = new Date().getFullYear();
+const HISTORY_LIMIT = 30;
+function emptyHistory() { return { past: [], future: [] }; }
+
+// 페이지 구성을 바꿀 때마다 이전 구성을 기록한다. (되돌리기/다시 실행용)
+function applyPages(current, pages) {
+  return {
+    ...current,
+    albumDesign: { ...current.albumDesign, pages, confirmed: false, coverComplete: false },
+    pageHistory: { past: [...current.pageHistory.past, current.albumDesign.pages].slice(-HISTORY_LIMIT), future: [] },
+  };
+}
+
+// 기록 속 구성이 지금 앨범의 사진과 맞는지 확인한다. (사진이 제거된 뒤 되돌리면 없는 사진이 들어올 수 있다)
+function isUsableLayout(pages, selectedIds) {
+  const coverage = getAlbumCoverage(pages, selectedIds);
+  return !coverage.extra.length && !coverage.duplicates.length;
+}
+
 function createInitialState() {
   return {
   ready: false,
+  pageHistory: emptyHistory(),
   lastPath: '',
   serverProjectId: null,
   albumId: globalThis.crypto?.randomUUID?.() || 'local-album',
@@ -361,29 +380,53 @@ export const albumDraft = {
         ...current.albumDesign, pages, confirmed: false, coverComplete: false,
         cover: { ...current.albumDesign.cover, photoId: photos.some((photo) => photo.id === current.albumDesign.cover.photoId) ? current.albumDesign.cover.photoId : photos[0].id },
         generatedSpec: { size: current.albumDesign.size, pageCount: current.albumDesign.pageCount, photoIds: photos.map((photo) => photo.id) },
-      } }));
+      }, pageHistory: emptyHistory() }));
       return { ok: true };
     } catch (error) { return { error: error.message || '자동 배치를 완료하지 못했어요.' }; }
   },
   setAlbumPageLayout(pageIndex, layout) {
     const result = changePageLayout(state.albumDesign.pages, pageIndex, layout);
-    if (result.pages) change((current) => ({ ...current, albumDesign: { ...current.albumDesign, pages: result.pages, confirmed: false, coverComplete: false } }));
+    if (result.pages) change((current) => applyPages(current, result.pages));
     return result;
   },
   moveAlbumPhoto(source, destination) {
     const result = moveAlbumPhoto(state.albumDesign.pages, source, destination);
-    if (result.pages) change((current) => ({ ...current, albumDesign: { ...current.albumDesign, pages: result.pages, confirmed: false, coverComplete: false } }));
+    if (result.pages) change((current) => applyPages(current, result.pages));
     return result;
   },
   replaceAlbumPhoto(source, photoId) {
     const result = replaceAlbumPhoto(state.albumDesign.pages, source, photoId);
-    if (result.pages) change((current) => ({ ...current, albumDesign: { ...current.albumDesign, pages: result.pages, confirmed: false, coverComplete: false } }));
+    if (result.pages) change((current) => applyPages(current, result.pages));
     return result;
   },
   setAlbumCrop(pageIndex, slotIndex, crop) {
     const result = changeSlotCrop(state.albumDesign.pages, pageIndex, slotIndex, crop);
-    if (result.pages) change((current) => ({ ...current, albumDesign: { ...current.albumDesign, pages: result.pages, confirmed: false, coverComplete: false } }));
+    if (result.pages) change((current) => applyPages(current, result.pages));
     return result;
+  },
+  undoAlbumEdit() {
+    const { past, future } = state.pageHistory;
+    if (!past.length) return { error: '되돌릴 편집이 없어요.' };
+    const previous = past[past.length - 1];
+    if (!isUsableLayout(previous, state.selectedIds)) { change((current) => ({ ...current, pageHistory: emptyHistory() })); return { error: '사진 목록이 바뀌어 이전 편집으로 돌아갈 수 없어요.' }; }
+    change((current) => ({
+      ...current,
+      albumDesign: { ...current.albumDesign, pages: previous, confirmed: false, coverComplete: false },
+      pageHistory: { past: past.slice(0, -1), future: [current.albumDesign.pages, ...future].slice(0, HISTORY_LIMIT) },
+    }));
+    return { ok: true };
+  },
+  redoAlbumEdit() {
+    const { past, future } = state.pageHistory;
+    if (!future.length) return { error: '다시 실행할 편집이 없어요.' };
+    const next = future[0];
+    if (!isUsableLayout(next, state.selectedIds)) { change((current) => ({ ...current, pageHistory: emptyHistory() })); return { error: '사진 목록이 바뀌어 다시 실행할 수 없어요.' }; }
+    change((current) => ({
+      ...current,
+      albumDesign: { ...current.albumDesign, pages: next, confirmed: false, coverComplete: false },
+      pageHistory: { past: [...past, current.albumDesign.pages].slice(-HISTORY_LIMIT), future: future.slice(1) },
+    }));
+    return { ok: true };
   },
   confirmAlbumLayout() {
     const design = state.albumDesign;

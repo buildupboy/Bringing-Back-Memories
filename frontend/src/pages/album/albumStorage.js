@@ -30,7 +30,7 @@ async function run(mode, action) {
 const withoutKey = (object, key) => { const { [key]: omitted, ...rest } = object; return rest; };
 
 export function toStorable(state) {
-  const { ready, ...rest } = state;
+  const { ready, pageHistory, ...rest } = state;
   return {
     ...rest,
     photos: state.photos.map((photo) => (photo.source === 'demo' ? photo : withoutKey(photo, 'url'))),

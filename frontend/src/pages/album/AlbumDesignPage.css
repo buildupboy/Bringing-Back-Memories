@@ -144,3 +144,38 @@
   .album-editor__page-choices button { font-size: var(--text-xs); }
   .album-editor__book { padding: var(--space-2); }
 }
+
+/* 편집 제스처 */
+.album-editor__slot { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.album-editor__slot.is-gesture { touch-action: none; cursor: grab; }
+.album-editor__slot.is-dragging { opacity: .45; }
+.album-editor__slot.is-drop-target { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+.album-editor__ghost { position: fixed; z-index: 50; width: 84px; height: 84px; margin: -42px 0 0 -42px; overflow: hidden; border: 2px solid var(--primary); border-radius: var(--radius-sm); background: var(--surface); box-shadow: 0 8px 20px rgba(0, 0, 0, .25); pointer-events: none; transform: scale(1.04); }
+.album-editor__ghost img, .album-editor__ghost svg, .album-editor__ghost .album-stage__image { width: 100%; height: 100%; display: block; object-fit: cover; }
+.album-editor__history { display: flex; gap: var(--space-2); }
+.album-editor__history button { flex: 1; min-height: 44px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.album-editor__history button:disabled { opacity: .4; cursor: default; }
+.album-editor__gesture-hint { color: var(--sub); font-size: var(--text-sm); }
+
+.album-editor__slot img { -webkit-user-drag: none; user-select: none; }
+
+/* 사진 맞춤 · 크롭 조정 */
+.album-editor__slot-image > img,
+.album-editor__slot-image > svg,
+.album-editor__slot-image .album-stage__image { object-fit: var(--fit, cover); object-position: var(--pos, 50% 50%); }
+.album-editor__ghost .album-stage__image { object-fit: cover; object-position: 50% 50%; }
+.album-editor__slot.is-gesture { touch-action: auto; cursor: grab; }
+.album-editor__fit-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+.album-editor__fit-toggle button { min-height: 44px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.album-editor__fit-toggle button.is-selected { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+.album-editor__crop-wrap { display: grid; justify-items: center; }
+.album-editor__crop-stage { position: relative; display: flex; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; }
+.album-editor__crop-stage:active { cursor: grabbing; }
+.album-editor__crop-stage .album-editor__slot-frame { flex: 1; border-radius: 0; }
+.album-editor__crop-details { display: grid; gap: var(--space-3); }
+.album-editor__crop-details summary { min-height: 48px; display: flex; align-items: center; justify-content: space-between; padding: 0 var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font-weight: 600; cursor: pointer; list-style: none; transition: background-color .15s ease; }
+.album-editor__crop-details summary::-webkit-details-marker { display: none; }
+.album-editor__crop-details summary::after { content: ''; width: 8px; height: 8px; border-right: 2px solid var(--sub); border-bottom: 2px solid var(--sub); transform: rotate(45deg) translateY(-2px); transition: transform .2s ease; }
+.album-editor__crop-details[open] summary::after { transform: rotate(-135deg) translateY(-2px); }
+.album-editor__crop-details summary:active { background: var(--primary-soft); }
+.album-editor__crop-details summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
