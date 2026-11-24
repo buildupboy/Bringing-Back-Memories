@@ -19,7 +19,7 @@
 .album-stage__tile-info span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .album-stage__tile-info button { color: var(--primary); white-space: nowrap; }
 .album-stage__empty { display: grid; justify-items: center; gap: var(--space-2); padding: var(--space-6) var(--space-4); border: 1px dashed var(--border); border-radius: var(--radius-md); color: var(--sub); text-align: center; }
-.album-stage__empty span { font-size: 36px; color: var(--primary); }
+.album-stage__empty span { display: grid; color: var(--primary); }
 .album-stage__empty strong { color: var(--ink); }
 .album-stage__empty p { font-size: var(--text-sm); }
 .album-stage__viewer { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: var(--space-4); background: var(--overlay); }

@@ -1,11 +1,9 @@
 import { getFinalPhotoVersion } from './albumRestoration.js';
 import { PhotoImage } from './AlbumStage2UI.jsx';
-import AlbumRestoreDemoArt from './AlbumRestoreDemoArt.jsx';
 
 export function AlbumPhotoVisual({ photo, draft }) {
   if (!photo) return <span className="album-editor__missing">사진을 찾을 수 없어요</span>;
   const final = getFinalPhotoVersion(draft, photo.id);
-  if (photo.source === 'demo' && photo.kind === 'restore') return <AlbumRestoreDemoArt version={final.version} />;
   if (final.version === 'restored' && final.asset?.url) return <img src={final.asset.url} alt={photo.name} />;
   return <PhotoImage key={photo.id} photo={photo} />;
 }
@@ -13,7 +11,7 @@ export function AlbumPhotoVisual({ photo, draft }) {
 export function getAlbumCaption(draft, photoId) {
   const info = draft.photoInfo[photoId] || {};
   const voiceCaption = draft.recordings.find((recording) => recording.photoId === photoId && draft.transcripts[recording.id]?.useAsCaption && draft.transcripts[recording.id]?.text);
-  return voiceCaption ? draft.transcripts[voiceCaption.id].text : info.story || '';
+  return voiceCaption ? draft.transcripts[voiceCaption.id].text : info.title || '';
 }
 
 export default function AlbumPageCanvas({ page, draft, selectedSlot, onSlotClick, previewCrop, compact = false }) {

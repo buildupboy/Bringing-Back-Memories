@@ -1,5 +1,4 @@
 import { useNavigate } from 'react-router-dom';
-import AlbumArt from './AlbumArt.jsx';
 import { AlbumButton, AlbumPage } from './AlbumUI.jsx';
 import { useAlbumDraft } from './albumDraft.js';
 
@@ -18,7 +17,7 @@ export default function AlbumCollectPage() {
       <div className="album-collect__list">
         {OPTIONS.map((option) => (
             <button key={option.id} type="button" className="album-collect__card" onClick={() => navigate(option.to)}>
-              <AlbumArt kind={option.id} className="album-collect__art" />
+              <img src={`/demo/art/collect-${option.id}.jpg`} alt="" className="album-collect__art" />
               <span className="album-collect__copy"><strong>{option.title}</strong><small>{option.description}</small></span>
               <span className="album-method__chevron" aria-hidden="true">›</span>
             </button>

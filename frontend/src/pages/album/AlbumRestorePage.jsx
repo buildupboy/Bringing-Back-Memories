@@ -46,7 +46,9 @@ function RestoreOptions() {
 function RestoreExamples() {
   const navigate = useNavigate();
   return <AlbumPage title="복원 전후 사례" intro="복원된 결과가 어떤 모습인지 참고할 수 있는 공간이에요." onBack={() => navigate('/album/content')} footer={<AlbumButton onClick={() => navigate('/album/restore/select')}>AI 복원을 요청할 사진 선택하기</AlbumButton>}>
-    <section className="album-stage__card"><h2>복원 사례 · 참고용 이미지</h2><p>같은 사진의 복원 전후임을 확인할 수 있는 사례 이미지를 준비 중이에요. 현재 비교할 수 있는 검증된 이미지 쌍이 없어 임의의 전후 화면은 표시하지 않아요.</p></section>
+    <section className="album-stage__card"><h2>복원 사례 · 참고용</h2><p>다른 사진을 복원한 예시예요. 아래 사진은 앨범에 담은 사진이 아니며, 제작 신청 후 AI 복원과 전문가 검수를 거쳐 비슷하게 보정돼요.</p>
+      {[['before.jpg', 'after.jpg'], ['before2.jpg', 'after2.jpg']].map(([before, after]) => <div key={before} className="album-restore__pair"><figure><img src={`/demo/restore/${before}`} alt="복원 전" /><figcaption>복원 전</figcaption></figure><figure><img src={`/demo/restore/${after}`} alt="복원 후" /><figcaption>복원 후</figcaption></figure></div>)}
+    </section>
     <p className="album-flow__note">여기에 올린 사진은 복원되지 않았어요. 복원 요청과 별개로 원본 그대로 앨범에 배치됩니다.</p>
   </AlbumPage>;
 }

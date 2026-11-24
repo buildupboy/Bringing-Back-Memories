@@ -15,6 +15,7 @@ const initialState = {
   mailRequest: { name: '', contact: '', quantity: '', note: '' },
   photoInfo: {},
   questionChoices: {},
+  aiQuestions: {},
   answers: {},
   recordings: [],
   transcripts: {},
@@ -109,12 +110,20 @@ export const albumDraft = {
   },
   addDemoPhotos() {
     if (state.photos.some((photo) => photo.source === 'demo')) return;
+    const base = '/demo';
     const samples = [
-      { name: '가족 모임 · 보관본', participant: '엄마', kind: 'album', duplicateKey: 'demo:family' },
-      { name: '가족 모임 · 같은 사진', participant: '아빠', kind: 'album', duplicateKey: 'demo:family' },
-      { name: '여행 사진', participant: '동생', kind: 'gather', duplicateKey: 'demo:trip' },
-      { name: '오래된 추억', participant: '나', kind: 'restore', duplicateKey: 'demo:memory' },
-    ].map((photo) => ({ ...photo, id: makeId(), source: 'demo', method: 'demo', width: 360, height: 260 }));
+      { file: 'photos/01-family-dinner.jpg', name: '명절 가족 식사', participant: '엄마', duplicateKey: 'demo:family-dinner' },
+      { file: 'photos/01-family-dinner-copy.jpg', name: '명절 가족 식사 (같은 사진)', participant: '아빠', duplicateKey: 'demo:family-dinner' },
+      { file: 'photos/02-beach-trip.jpg', name: '여름 바닷가 여행', participant: '동생', duplicateKey: 'demo:beach' },
+      { file: 'photos/03-grandparents.jpg', name: '할머니·할아버지 댁', participant: '나', duplicateKey: 'demo:grandparents' },
+      { file: 'photos/04-birthday.jpg', name: '생일 파티', participant: '엄마', duplicateKey: 'demo:birthday' },
+      { file: 'photos/05-park.jpg', name: '공원 나들이', participant: '아빠', duplicateKey: 'demo:park' },
+      { file: 'photos/06-school-entrance.jpg', name: '입학식', participant: '엄마', duplicateKey: 'demo:school' },
+      { file: 'photos/07-old-wedding.jpg', name: '부모님 결혼식', participant: '나', duplicateKey: 'demo:wedding' },
+      { file: 'photos/08-family-portrait.jpg', name: '가족사진', participant: '나', duplicateKey: 'demo:portrait' },
+      { file: 'restore/before.jpg', name: '오래된 사진 1', participant: '할머니', duplicateKey: 'demo:old-1' },
+      { file: 'restore/before2.jpg', name: '오래된 사진 2', participant: '할머니', duplicateKey: 'demo:old-2' },
+    ].map(({ file, ...photo }) => ({ ...photo, id: makeId(), url: `${base}/${file}`, source: 'demo', method: 'demo', width: 1448, height: 1086 }));
     change((current) => ({ ...current, photos: [...current.photos, ...samples], selectionComplete: false }));
   },
   removePhoto(id) {
@@ -129,6 +138,7 @@ export const albumDraft = {
       selectedIds: current.selectedIds.filter((item) => item !== id),
       photoInfo: Object.fromEntries(Object.entries(current.photoInfo).filter(([photoId]) => photoId !== id)),
       questionChoices: Object.fromEntries(Object.entries(current.questionChoices).filter(([photoId]) => photoId !== id)),
+      aiQuestions: Object.fromEntries(Object.entries(current.aiQuestions).filter(([photoId]) => photoId !== id)),
       answers: Object.fromEntries(Object.entries(current.answers).filter(([photoId]) => photoId !== id)),
       recordings: current.recordings.filter((item) => item.photoId !== id),
       transcripts: Object.fromEntries(Object.entries(current.transcripts).filter(([recordingId]) => !current.recordings.some((item) => item.photoId === id && item.id === recordingId))),
@@ -180,6 +190,10 @@ export const albumDraft = {
   setPhotoInfo(photoId, field, value) {
     if (!state.photos.some((photo) => photo.id === photoId)) return;
     change((current) => ({ ...current, photoInfo: { ...current.photoInfo, [photoId]: { ...current.photoInfo[photoId], [field]: value } } }));
+  },
+  setAiQuestions(photoId, questions) {
+    if (!state.photos.some((photo) => photo.id === photoId)) return;
+    change((current) => ({ ...current, aiQuestions: { ...current.aiQuestions, [photoId]: questions.map((text, index) => ({ id: `ai-${index + 1}`, text })) } }));
   },
   chooseQuestion(photoId, questionId) {
     change((current) => ({ ...current, questionChoices: { ...current.questionChoices, [photoId]: questionId } }));

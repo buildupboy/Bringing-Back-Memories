@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import AlbumArt from './AlbumArt.jsx';
+import { EmptyPhotoIcon } from './AlbumIcons.jsx';
 import './AlbumStage2.css';
 
 export function PhotoImage({ photo }) {
@@ -47,7 +48,7 @@ export function PhotoViewer({ photo, onClose }) {
 }
 
 export function EmptyPhotos({ title = '아직 모은 사진이 없어요', description = '사진을 추가하면 이곳에서 확인할 수 있어요.' }) {
-  return <div className="album-stage__empty"><span aria-hidden="true">▧</span><strong>{title}</strong><p>{description}</p></div>;
+  return <div className="album-stage__empty"><span aria-hidden="true"><EmptyPhotoIcon /></span><strong>{title}</strong><p>{description}</p></div>;
 }
 
 export function SubtleButton({ children, ...props }) {

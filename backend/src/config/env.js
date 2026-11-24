@@ -13,6 +13,9 @@ export const env = Object.freeze({
   port: Number(process.env.PORT) || 4000,
   supabaseUrl,
   supabaseServiceRoleKey: (process.env.SUPABASE_SERVICE_ROLE_KEY ?? '').trim(),
+  // 사진첩 AI 기능(질문 생성·음성 인식). 키가 비어 있으면 해당 API 가 503 을 돌려준다.
+  anthropicApiKey: (process.env.ANTHROPIC_API_KEY ?? '').trim(),
+  openaiApiKey: (process.env.OPENAI_API_KEY ?? '').trim(),
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
   isProd: process.env.NODE_ENV === 'production',
 });

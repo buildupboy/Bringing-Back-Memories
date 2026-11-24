@@ -101,7 +101,7 @@
   margin: auto auto 0;
 }
 
-.album-tutorial__art svg { display: block; width: 100%; height: auto; }
+.album-tutorial__art img { display: block; width: 100%; height: auto; border-radius: var(--radius-md); }
 
 .album-tutorial__copy {
   display: flex;
@@ -156,7 +156,7 @@
 .album-method__chevron { color: var(--primary); font-size: 26px; line-height: 1; }
 
 .album-collect__card.is-selected { border-color: var(--primary); background: var(--primary-soft); }
-.album-collect__art { width: 78px; height: 78px; flex: none; border-radius: var(--radius-sm); }
+.album-collect__art { width: 78px; height: 78px; flex: none; border-radius: var(--radius-sm); object-fit: cover; }
 .album-collect__check { width: 21px; height: 21px; flex: none; display: grid; place-items: center; border: 1.5px solid var(--border); border-radius: var(--radius-full); color: var(--on-primary); font-size: var(--text-sm); font-weight: 700; }
 .album-collect__card.is-selected .album-collect__check { border-color: var(--primary); background: var(--primary); }
 
