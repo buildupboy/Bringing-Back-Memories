@@ -15,6 +15,8 @@ import AlbumDuplicatesPage from './pages/album/AlbumDuplicatesPage.jsx';
 import AlbumPhotosPage from './pages/album/AlbumPhotosPage.jsx';
 import AlbumVoicePage from './pages/album/AlbumVoicePage.jsx';
 import AlbumVoiceSelectPage from './pages/album/AlbumVoiceSelectPage.jsx';
+import AlbumJoinPage from './pages/album/AlbumJoinPage.jsx';
+import AlbumLoginPage from './pages/album/AlbumLoginPage.jsx';
 import AlbumVoiceTextPage from './pages/album/AlbumVoiceTextPage.jsx';
 import AlbumContentPage from './pages/album/AlbumContentPage.jsx';
 import AnniversaryPage from './pages/anniversary/AnniversaryPage.jsx';
@@ -45,6 +47,8 @@ export const router = createBrowserRouter([
     children: [
       { path: '/', element: <HomePage /> },
       { path: '/product/:type', element: <ProductPage /> },
+      { path: '/album/login', element: <AlbumLoginPage /> }, // 사진첩용 로그인·가입 (앱 공통 로그인이 생기기 전까지)
+      { path: '/join/:token', element: <AlbumJoinPage /> }, // 가족 초대 주소(로그인 없이 사진 올리기)
       { path: '/album/start', element: <AlbumStartPage /> },
       { path: '/album/tutorial', element: <AlbumTutorialPage /> },
       { path: '/album/method', element: <AlbumMethodPage /> },

@@ -84,3 +84,27 @@ export async function removeMedia(req, res) {
   await albumService.removeMedia(req.user, id(req.params.mediaId, '파일'));
   res.json(ok({ removed: true }));
 }
+
+// ── 가족 초대 ────────────────────────────────────────────────────────────────
+export async function createInvite(req, res) {
+  res.status(201).json(ok(await albumService.createInvite(req.user, id(req.params.projectId, '사진첩'))));
+}
+
+export async function getContributors(req, res) {
+  res.json(ok(await albumService.getContributors(req.user, id(req.params.projectId, '사진첩'))));
+}
+
+// 로그인 없이 호출한다. 토큰이 열쇠다.
+export async function getInviteInfo(req, res) {
+  res.json(ok(await albumService.getInviteInfo(req.params.token)));
+}
+
+// 본문은 이미지 원본. 이름은 x-guest-name(encodeURIComponent), 이어서 올릴 때는 x-member-id
+export async function guestUpload(req, res) {
+  const memberId = req.headers['x-member-id'] ? id(String(req.headers['x-member-id']), '참여자') : undefined;
+  const result = await albumService.guestUpload(req.params.token, req.body, req.headers['content-type'], {
+    fileName: header(req, 'x-file-name'), width: req.headers['x-width'], height: req.headers['x-height'],
+    guestName: header(req, 'x-guest-name'), memberId,
+  });
+  res.status(201).json(ok(result));
+}

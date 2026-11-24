@@ -10,6 +10,13 @@ function check({ data, error }, code = 'DB_ERROR') {
   return data;
 }
 
+// 앱에서 새로 가입한 사용자는 public.users 행이 아직 없을 수 있다. (projects.user_id 가 이 표를 참조한다) 없으면 만든다.
+export async function ensureAppUser(userId, email) {
+  const { data, error } = await supabase.from('users').select('id').eq('id', userId).maybeSingle();
+  if (error) check({ error }, 'DB_ERROR');
+  if (!data) check(await supabase.from('users').insert({ id: userId, email }), 'USER_CREATE_FAILED');
+}
+
 export async function createAlbumProject({ userId, title, albumType, intakeType, restoreScope, displayName }) {
   const project = check(await supabase.from('projects')
     .insert({ user_id: userId, product_type: 'photobook', title, status: 'draft' }).select().single(), 'PROJECT_CREATE_FAILED');
@@ -122,4 +129,53 @@ export async function removeObject(bucket, path) {
 export async function signedUrl(bucket, path, seconds = 3600) {
   const { data } = await supabase.storage.from(bucket).createSignedUrl(path, seconds);
   return data?.signedUrl ?? null;
+}
+
+// ── 가족 초대(로그인 없이 사진 올리기) ───────────────────────────────────────
+// invite_links: 초대 주소 하나. 토큰 원문은 저장하지 않고 해시만 저장한다.
+export async function revokeActiveInvites(projectId) {
+  check(await supabase.from('invite_links').update({ status: 'revoked', revoked_at: new Date().toISOString() })
+    .eq('project_id', projectId).eq('purpose', 'collect').eq('status', 'active'));
+}
+
+export async function insertInvite(row) {
+  return check(await supabase.from('invite_links').insert(row).select().single(), 'INVITE_CREATE_FAILED');
+}
+
+export async function findInviteByHash(tokenHash) {
+  return check(await supabase.from('invite_links').select('*, projects(id, title, user_id)')
+    .eq('token_hash', tokenHash).eq('purpose', 'collect').maybeSingle());
+}
+
+export async function findActiveInvite(projectId) {
+  return check(await supabase.from('invite_links').select('id, status, expires_at, max_uploads, created_at')
+    .eq('project_id', projectId).eq('purpose', 'collect').eq('status', 'active')
+    .order('created_at', { ascending: false }).limit(1).maybeSingle());
+}
+
+// project_members: 로그인하지 않은 참여자는 user_id 가 비어 있는 contributor 로 만든다.
+export async function insertGuestMember({ projectId, inviteLinkId, displayName }) {
+  return check(await supabase.from('project_members').insert({
+    project_id: projectId, invite_link_id: inviteLinkId, display_name: displayName, role: 'contributor', invite_status: 'joined', joined_at: new Date().toISOString(),
+  }).select().single(), 'MEMBER_CREATE_FAILED');
+}
+
+export async function findGuestMember(memberId, inviteLinkId) {
+  return check(await supabase.from('project_members').select('*')
+    .eq('id', memberId).eq('invite_link_id', inviteLinkId).eq('role', 'contributor').maybeSingle());
+}
+
+export async function countMemberPhotos(memberId) {
+  const { count, error } = await supabase.from('photos').select('id', { count: 'exact', head: true }).eq('uploaded_by_member_id', memberId);
+  check({ data: null, error });
+  return count ?? 0;
+}
+
+export async function setMemberPhotoCount(memberId, count) {
+  check(await supabase.from('project_members').update({ photo_count: count }).eq('id', memberId));
+}
+
+export async function listContributors(projectId) {
+  return check(await supabase.from('project_members').select('id, display_name, photo_count, joined_at')
+    .eq('project_id', projectId).eq('role', 'contributor').order('joined_at'));
 }

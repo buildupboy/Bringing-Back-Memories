@@ -1,5 +1,5 @@
 // 사진첩 저장 로직. 모든 함수는 로그인 사용자의 소유 여부를 먼저 확인한다.
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import * as repo from '../repositories/album.repository.js';
 import { AppError } from '../utils/AppError.js';
 
@@ -39,6 +39,7 @@ export async function createAlbum(user, body) {
   const intakeType = body.intakeType === 'pickup' ? 'pickup' : 'mobile';
   const restoreScope = ['none', 'basic', 'expert'].includes(body.restoreScope) ? body.restoreScope : 'basic';
   const title = text(body.title, 60) || '우리 가족의 사진첩';
+  await repo.ensureAppUser(user.id, user.email);
   return repo.createAlbumProject({
     userId: user.id, title, albumType, intakeType, restoreScope, displayName: text(body.displayName, 30) || '나',
   });
@@ -166,4 +167,82 @@ export async function removeMedia(user, mediaId) {
   if (!media) throw new AppError(404, 'MEDIA_NOT_FOUND', '연결한 파일을 찾을 수 없어요.');
   await repo.deletePhotoMedia(mediaId);
   await repo.removeObject(media.bucket, media.path);
+}
+
+// ── 가족 초대: 로그인 없이 이름만 쓰고 사진을 올린다 ─────────────────────────
+const INVITE_DAYS = 7; // 초대 주소 유효 기간
+const INVITE_MAX_PER_PERSON = 50; // 참여자 1명당 올릴 수 있는 사진 수
+const hashToken = (token) => createHash('sha256').update(String(token)).digest('hex');
+
+export async function createInvite(user, projectId) {
+  await ownedProject(user.id, projectId);
+  await repo.revokeActiveInvites(projectId); // 새 주소를 만들면 이전 주소는 쓸 수 없다.
+  const token = randomBytes(32).toString('base64url');
+  const expiresAt = new Date(Date.now() + INVITE_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  await repo.insertInvite({
+    project_id: projectId, purpose: 'collect', token_hash: hashToken(token), created_by: user.id,
+    status: 'active', expires_at: expiresAt, max_uploads: INVITE_MAX_PER_PERSON,
+  });
+  return { token, expiresAt, maxPerPerson: INVITE_MAX_PER_PERSON };
+}
+
+// 토큰으로 유효한 초대를 찾는다. 없는 주소는 404, 취소·만료된 주소는 410 으로 안내한다.
+async function activeInvite(token) {
+  const valid = typeof token === 'string' && token.length >= 20 && token.length <= 100;
+  const invite = valid ? await repo.findInviteByHash(hashToken(token)) : null;
+  if (!invite || !invite.projects) throw new AppError(404, 'INVITE_NOT_FOUND', '초대 주소를 찾을 수 없어요.');
+  if (invite.status !== 'active' || invite.revoked_at || new Date(invite.expires_at) <= new Date()) {
+    throw new AppError(410, 'INVITE_EXPIRED', '초대 주소가 만료되었거나 취소되었어요. 초대한 사람에게 새 주소를 받아 주세요.');
+  }
+  return invite;
+}
+
+export async function getInviteInfo(token) {
+  const invite = await activeInvite(token);
+  return { albumTitle: invite.projects.title, expiresAt: invite.expires_at, maxPerPerson: invite.max_uploads ?? INVITE_MAX_PER_PERSON };
+}
+
+export async function guestUpload(token, buffer, mime, meta) {
+  const invite = await activeInvite(token);
+  const type = baseMime(mime);
+  const ext = IMAGE_EXT[type];
+  if (!ext) throw new AppError(400, 'UNSUPPORTED_IMAGE', '지원하지 않는 이미지 형식이에요.');
+  if (!Buffer.isBuffer(buffer) || !buffer.length) throw new AppError(400, 'EMPTY_FILE', '빈 파일은 올릴 수 없어요.');
+
+  let member = meta.memberId ? await repo.findGuestMember(meta.memberId, invite.id) : null;
+  if (meta.memberId && !member) throw new AppError(403, 'MEMBER_NOT_FOUND', '참여 정보를 찾을 수 없어요. 처음부터 다시 시도해 주세요.');
+  if (!member) {
+    const name = text(meta.guestName, 20);
+    if (!name) throw new AppError(400, 'NAME_REQUIRED', '이름을 입력해 주세요.');
+    member = await repo.insertGuestMember({ projectId: invite.project_id, inviteLinkId: invite.id, displayName: name });
+  }
+  const limit = invite.max_uploads ?? INVITE_MAX_PER_PERSON;
+  const count = await repo.countMemberPhotos(member.id);
+  if (count >= limit) throw new AppError(409, 'UPLOAD_LIMIT', `사진은 한 사람당 ${limit}장까지 올릴 수 있어요.`);
+
+  const path = `${invite.projects.user_id}/${invite.project_id}/${randomUUID()}.${ext}`;
+  await repo.uploadObject('album-photos', path, buffer, type);
+  try {
+    await repo.insertPhoto({
+      project_id: invite.project_id, uploaded_by_member_id: member.id, contributor_name: member.display_name,
+      original_bucket: 'album-photos', original_path: path,
+      file_name: text(meta.fileName, 200) || `photo.${ext}`, mime_type: type, file_size: buffer.length,
+      width: intOrNull(meta.width), height: intOrNull(meta.height),
+      sha256: createHash('sha256').update(buffer).digest('hex'), source_method: 'shared', origin: 'upload', category: 'family',
+    });
+  } catch (error) {
+    await repo.removeObject('album-photos', path);
+    throw error;
+  }
+  const total = await repo.countMemberPhotos(member.id); // 동시에 여러 장이 올라와도 실제 개수로 맞춘다.
+  await repo.setMemberPhotoCount(member.id, total);
+  return { memberId: member.id, name: member.display_name, count: total, limit, remaining: Math.max(0, limit - total) };
+}
+
+// 내 사진첩의 수집 현황: 초대 주소 상태와 참여자별 사진 수
+export async function getContributors(user, projectId) {
+  await ownedProject(user.id, projectId);
+  const [members, invite] = await Promise.all([repo.listContributors(projectId), repo.findActiveInvite(projectId)]);
+  const active = invite && new Date(invite.expires_at) > new Date() ? { expiresAt: invite.expires_at, maxPerPerson: invite.max_uploads } : null;
+  return { contributors: members.map((item) => ({ id: item.id, name: item.display_name, photoCount: item.photo_count })), invite: active };
 }

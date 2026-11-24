@@ -3,6 +3,7 @@ import { changePageLayout, changeSlotCrop, createAlbumPages, getAlbumCoverage, g
 import { emptyAlbumApplication, validateAlbumApplication } from './albumApplication.js';
 import { clearSavedDraft, loadSavedDraft, saveDraft } from './albumStorage.js';
 import { defaultCoverCrop, sanitizeCoverField, withCoverDefaults } from './albumCover.js';
+import { computeSimilarHash } from './albumSimilarity.js';
 
 const year = new Date().getFullYear();
 const HISTORY_LIMIT = 30;
@@ -38,7 +39,8 @@ function createInitialState() {
   excludedIds: [],
   selectedIds: [],
   selectionComplete: false,
-  inviteCode: '',
+  inviteCode: '', // 가족 초대 주소의 토큰 (서버가 발급, 원문은 만들 때만 알 수 있어 이 기기에만 보관)
+  inviteExpiresAt: '',
   mailRequest: { name: '', contact: '', quantity: '', note: '' },
   photoInfo: {},
   questionChoices: {},
@@ -130,8 +132,9 @@ async function readPhoto(file) {
     } catch { /* 미리보기는 기존 이미지 로딩에 맡긴다. */ }
   }
   const url = URL.createObjectURL(file);
+  const similarHash = await computeSimilarHash(file);
   return {
-    id: makeId(), file, url, name: file.name, source: 'local', method: 'upload', participant: '나', ...dimensions,
+    id: makeId(), file, url, name: file.name, similarHash, source: 'local', method: 'upload', participant: '나', ...dimensions,
     duplicateKey: hash ? `sha256:${hash}` : `metadata:${file.name}:${file.size}:${file.lastModified}:${file.type}`,
     duplicateType: hash ? 'same-file' : 'possible-file',
   };
@@ -225,6 +228,32 @@ export const albumDraft = {
       albumDesign: { ...recommendPages(current.albumDesign, current.selectedIds.filter((photoId) => photoId !== id).length), confirmed: false, coverComplete: false, cover: { ...current.albumDesign.cover, photoId: current.albumDesign.cover.photoId === id ? null : current.albumDesign.cover.photoId } },
     }));
   },
+  // 예전에 올린 사진처럼 비슷한 사진 지문이 없는 사진에 지문을 채운다. (사진 목록 자체는 바꾸지 않는다)
+  setSimilarHashes(hashes) {
+    if (!Object.keys(hashes).length) return;
+    change((current) => ({ ...current, photos: current.photos.map((photo) => (hashes[photo.id] ? { ...photo, similarHash: hashes[photo.id] } : photo)) }));
+  },
+  // 비슷한 사진 그룹에서 남길 사진(keeperKey 의 사진)만 두고, 같은 그룹의 다른 사진(같은 파일 복사본 포함)은 앨범에서 뺀다.
+  keepSimilar(memberKeys, keeperKey) {
+    change((current) => {
+      const groupIds = current.photos.filter((photo) => memberKeys.includes(photo.duplicateKey) && photo.duplicateKey !== keeperKey).map((photo) => photo.id);
+      const keeperIds = current.photos.filter((photo) => photo.duplicateKey === keeperKey).map((photo) => photo.id);
+      const excludedIds = [...current.excludedIds.filter((id) => !groupIds.includes(id) && !keeperIds.includes(id)), ...groupIds, ...current.excludedIds.filter((id) => keeperIds.includes(id))];
+      const selectedIds = current.selectedIds.filter((id) => !excludedIds.includes(id));
+      return {
+        ...current, excludedIds, selectedIds, selectionComplete: false, contentComplete: false,
+        restoration: keepRestorationPhotos(current.restoration, selectedIds),
+        albumDesign: { ...recommendPages(current.albumDesign, selectedIds.length), confirmed: false, coverComplete: false, cover: { ...current.albumDesign.cover, photoId: excludedIds.includes(current.albumDesign.cover.photoId) ? null : current.albumDesign.cover.photoId } },
+      };
+    });
+  },
+  // 비슷한 사진 그룹을 모두 남기기로 하면, 이전에 뺐던 사진을 다시 앨범 후보로 돌려놓는다.
+  keepAllSimilar(memberKeys) {
+    change((current) => {
+      const ids = current.photos.filter((photo) => memberKeys.includes(photo.duplicateKey)).map((photo) => photo.id);
+      return { ...current, excludedIds: current.excludedIds.filter((id) => !ids.includes(id)), selectionComplete: false, contentComplete: false };
+    });
+  },
   keepDuplicate(groupKey, keeperId) {
     change((current) => {
       const groupIds = current.photos.filter((photo) => photo.duplicateKey === groupKey).map((photo) => photo.id);
@@ -253,9 +282,18 @@ export const albumDraft = {
     if (!state.selectedIds.length) return;
     change((current) => ({ ...current, selectionComplete: true }));
   },
-  createInvite() {
-    const code = makeId().slice(0, 8);
-    change((current) => ({ ...current, inviteCode: code }));
+  setInvite(token, expiresAt) {
+    change((current) => ({ ...current, inviteCode: token, inviteExpiresAt: expiresAt }));
+  },
+  // 가족이 올린 사진을 내 사진 목록에 넣는다. (서버에 이미 있는 사진이라 다시 올리지 않는다)
+  addServerPhotos(list) {
+    if (!list.length) return;
+    const added = list.map((item) => ({
+      id: makeId(), file: item.file, url: URL.createObjectURL(item.file), name: item.name, source: 'local', method: 'shared',
+      participant: item.participant, serverId: item.serverId, width: item.width, height: item.height,
+      duplicateKey: item.duplicateKey, duplicateType: 'same-file', similarHash: null,
+    }));
+    change((current) => ({ ...current, photos: [...current.photos, ...added], selectionComplete: false }));
   },
   setMailRequest(field, value) {
     change((current) => ({ ...current, mailRequest: { ...current.mailRequest, [field]: value } }));

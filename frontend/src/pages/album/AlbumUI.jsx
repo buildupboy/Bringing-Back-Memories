@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useLocation } from 'react-router-dom';
 import { markBackNavigation, useNavigate } from './albumNavigate.js';
 import { albumDraft, useAlbumDraft } from './albumDraft.js';
+import { useAlbumSession } from './albumSession.js';
 import './AlbumFlow.css';
 
 export const ALBUM_STAGES = [
@@ -14,7 +15,9 @@ export const ALBUM_STAGES = [
 
 // 앞 단계를 마치지 않고 주소로 바로 들어온 경우를 막는다. 막힌 화면은 어디로 가면 되는지 알려 준다.
 const startsWith = (pathname, prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`);
-export function getAlbumGate(pathname, draft) {
+export function getAlbumGate(pathname, draft, loggedIn = true, resumePath = pathname) {
+  // 사진첩 제작 단계는 로그인해야 쓸 수 있다. (누가 만든 사진첩인지 DB 에 저장되어야 하기 때문)
+  if (getAlbumStage(pathname) && !loggedIn) return { title: '로그인이 필요해요', message: '로그인하면 만든 사진첩이 내 계정에 저장돼요.', to: `/album/login?next=${encodeURIComponent(resumePath)}`, action: '로그인하기' };
   const needsPhotos = ['/album/content', '/album/voice', '/album/qr', '/album/video-qr', '/album/restore', '/album/design'].some((prefix) => startsWith(pathname, prefix));
   if (needsPhotos && !draft.selectionComplete) return { title: '앨범에 담을 사진을 먼저 골라 주세요', message: '사진을 고르고 선택을 마치면 이 단계로 올 수 있어요.', to: '/album/photos', action: '사진 고르러 가기' };
   if (startsWith(pathname, '/album/design') && !draft.restoration.confirmed) return { title: '사진 복원 요청을 먼저 정리해 주세요', message: '복원할 사진을 고르거나 건너뛰면 앨범 꾸미기를 시작할 수 있어요.', to: '/album/restore', action: '복원 단계로 가기' };
@@ -78,7 +81,8 @@ export function AlbumPage({ title, intro, children, footer, onBack, onBeforeBack
   const location = useLocation();
   const draft = useAlbumDraft();
   const stage = getAlbumStage(location.pathname);
-  const ready = draft.ready;
+  const { session, ready: sessionReady } = useAlbumSession();
+  const ready = draft.ready && sessionReady;
   const resumePath = `${location.pathname}${location.search}`;
 
   useEffect(() => {
@@ -109,7 +113,7 @@ export function AlbumPage({ title, intro, children, footer, onBack, onBeforeBack
 
   if (!ready) return <section className="album-flow"><div role="status" className="album-flow__loading">작업 내용을 불러오는 중이에요.</div></section>;
 
-  const gate = getAlbumGate(location.pathname, draft);
+  const gate = getAlbumGate(location.pathname, draft, Boolean(session), resumePath);
 
   return (
     <section className="album-flow">

@@ -253,3 +253,4 @@
   .album-flow__body, .album-toast, .album-confirm, .album-confirm__sheet { animation: none; }
   .album-flow button, .album-method__card, .album-collect__card { transition: none; }
 }
+.album-resume__link { justify-self: start; min-height: 40px; padding: 0 var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--primary); font: inherit; font-weight: 700; cursor: pointer; }

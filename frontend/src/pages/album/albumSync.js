@@ -2,7 +2,7 @@
 // - 로그인하지 않았거나 서버에 닿지 않으면 조용히 건너뛴다. 화면 작업은 항상 이 기기에 먼저 저장된다.
 // - 한 번에 하나만 실행하고, 이미 올린 파일(serverId 가 있는 것)은 다시 올리지 않는다.
 // - 체험용 예시 사진(파일 없음)은 올리지 않는다.
-import { createAlbum, deleteAlbumPhoto, requestAlbumRestore, updateAlbumPhoto, uploadAlbumPhoto, uploadPhotoMedia } from '../../api/photo.api.js';
+import { createAlbum, deleteAlbumPhoto, fetchAlbum, requestAlbumRestore, updateAlbumPhoto, uploadAlbumPhoto, uploadPhotoMedia } from '../../api/photo.api.js';
 import { supabase } from '../../lib/supabase.js';
 import { albumDraft } from './albumDraft.js';
 
@@ -20,21 +20,49 @@ function getState() {
   return albumDraft.snapshot();
 }
 
+// 서버에 내 사진첩이 아직 없으면 만들고 id 를 돌려준다. 로그인하지 않았으면 null.
+export async function ensureServerAlbum() {
+  if (!(await isLoggedIn())) return null;
+  const draft = getState();
+  if (draft.serverProjectId) return draft.serverProjectId;
+  const created = await createAlbum({
+    title: draft.albumDesign.cover.title,
+    albumType: draft.mode === 'recurring' ? 'recurring' : 'once',
+    restoreScope: draft.restoration.targetIds.length ? 'basic' : 'none',
+  });
+  albumDraft.setServerProjectId(created.project.id);
+  return created.project.id;
+}
+
+// 가족이 초대 주소로 올린 사진을 내 사진 목록에 가져온다. 이미 가져온 사진은 건너뛴다. 가져온 장수를 돌려준다.
+export async function importFamilyPhotos() {
+  const projectId = getState().serverProjectId;
+  if (!projectId || !(await isLoggedIn())) return 0;
+  const { photos } = await fetchAlbum(projectId);
+  const known = new Set(getState().photos.map((photo) => photo.serverId).filter(Boolean));
+  const fresh = photos.filter((photo) => photo.source_method === 'shared' && !known.has(photo.id));
+  const loaded = [];
+  for (const photo of fresh) {
+    try {
+      const response = await fetch(photo.url);
+      if (!response.ok) continue;
+      const blob = await response.blob();
+      loaded.push({
+        serverId: photo.id, name: photo.title || photo.file_name, participant: photo.contributor_name || '가족', duplicateKey: photo.sha256 ? `sha256:${photo.sha256}` : `server:${photo.id}`,
+        file: new File([blob], photo.file_name, { type: photo.mime_type }), width: photo.width || undefined, height: photo.height || undefined,
+      });
+    } catch { /* 한 장을 못 가져와도 나머지는 계속 가져온다. */ }
+  }
+  albumDraft.addServerPhotos(loaded);
+  return loaded.length;
+}
+
 async function run() {
   if (!(await isLoggedIn())) return { skipped: 'login' };
   let draft = getState();
   if (!draft.photos.some((photo) => photo.file) && !draft.pendingServerDeletes.length) return { skipped: 'empty' };
 
-  let projectId = draft.serverProjectId;
-  if (!projectId) {
-    const created = await createAlbum({
-      title: draft.albumDesign.cover.title,
-      albumType: draft.mode === 'recurring' ? 'recurring' : 'once',
-      restoreScope: draft.restoration.targetIds.length ? 'basic' : 'none',
-    });
-    projectId = created.project.id;
-    albumDraft.setServerProjectId(projectId);
-  }
+  const projectId = await ensureServerAlbum();
 
   const failed = [];
 

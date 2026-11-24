@@ -24,11 +24,17 @@ router.post('/albums', requireAuth, photoController.createAlbum);
 router.get('/albums/:projectId', requireAuth, photoController.getAlbum);
 router.delete('/albums/:projectId', requireAuth, photoController.deleteAlbum);
 router.post('/albums/:projectId/photos', requireAuth, uploadLimit, imageBody, photoController.uploadPhoto);
+router.post('/albums/:projectId/invites', requireAuth, photoController.createInvite);
+router.get('/albums/:projectId/contributors', requireAuth, photoController.getContributors);
 router.post('/albums/:projectId/restore-requests', requireAuth, photoController.requestRestore);
 router.delete('/media/:mediaId', requireAuth, photoController.removeMedia);
 router.patch('/:photoId', requireAuth, photoController.updatePhoto);
 router.delete('/:photoId', requireAuth, photoController.deletePhoto);
 router.post('/:photoId/media', requireAuth, uploadLimit, mediaBody, photoController.addMedia);
+
+// ── 가족 초대: 로그인 없이 초대 주소(토큰)만으로 접근. 주소(IP)당 요청 횟수를 제한한다. ──
+router.get('/join/:token', rateLimit({ max: 120, windowMs: hour, name: '초대 확인' }), photoController.getInviteInfo);
+router.post('/join/:token/photos', rateLimit({ max: 150, windowMs: hour, name: '사진 올리기' }), imageBody, photoController.guestUpload);
 
 // TODO(photo): 복원 요청 상태 조회(processing_jobs / restoration_results) — 실제 처리 결과는 운영 단계에서 갱신
 
