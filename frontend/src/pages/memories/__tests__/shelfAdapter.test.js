@@ -1,8 +1,9 @@
-﻿import test from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fetchSelectableAlbums, shelfKeys } from '../../../api/shelf.api.js';
+import { selectableAlbums } from '../albumSelection.js';
 
-test('보관함 미연결 상태에서 임의의 앨범을 반환하지 않는다', async () => {
-  await assert.rejects(fetchSelectableAlbums(), error => error.code === 'SHELF_NOT_CONNECTED');
-  assert.deepEqual(shelfKeys.selectableAlbums(), ['shelf','selectable-albums']);
+test('앨범 목록에서 유효한 식별자와 제목을 가진 항목만 선택한다', () => {
+  const album = { id: 'album-1', title: '가족 앨범' };
+  assert.deepEqual(selectableAlbums({ albums: [album, null, { id: 1, title: '잘못된 항목' }] }), [album]);
+  assert.deepEqual(selectableAlbums({}), []);
 });

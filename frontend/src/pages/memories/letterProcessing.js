@@ -1,6 +1,15 @@
-﻿// OCR 공급자는 나중에 RE 백엔드에 연결한다. 브라우저에 키를 두지 않는다.
-export async function requestLetterOcr() {
-  const error = new Error('아직 글자 인식 서비스가 연결되지 않았어요. 편지 내용을 직접 입력해 주세요.');
-  error.code = 'OCR_NOT_CONNECTED';
-  throw error;
+import { recognizeLetterImage } from '../../api/letterOcr.api.js';
+
+export async function requestLetterOcr(files) {
+  if (!files?.length) throw new Error('인식할 이미지를 선택해 주세요.');
+  const pages = [];
+  for (const file of files) {
+    const response = await fetch(file.data);
+    if (!response.ok) throw new Error('이미지를 읽지 못했어요.');
+    const image = await response.blob();
+    if (!['image/jpeg', 'image/png'].includes(image.type)) throw new Error('글자 인식에는 JPG 또는 PNG 이미지를 사용해 주세요.');
+    if (image.size > 10 * 1024 * 1024) throw new Error('글자 인식 이미지는 한 장당 10MB 이하여야 해요.');
+    pages.push((await recognizeLetterImage(image)).text || '');
+  }
+  return { text: pages.join('\n\n').trim() };
 }

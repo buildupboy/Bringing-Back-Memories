@@ -9,7 +9,8 @@ const app = express();
 
 app.use(cors({ origin: env.clientUrl, credentials: true }));
 app.use(express.json({ limit: '1mb' }));
-app.use(morgan('dev'));
+// Share tokens grant access, so do not write publication URLs to application logs.
+app.use(morgan('dev', { skip: req => req.originalUrl.startsWith('/api/v1/memory-publications/') }));
 
 app.use('/api/v1', routes);
 

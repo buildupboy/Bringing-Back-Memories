@@ -16,6 +16,7 @@ npm-debug.log*
 # ── Supabase CLI 로컬 산출물 ──────────────────────────
 backend/supabase/.temp/
 backend/supabase/.branches/
+backend/.local/
 
 # ── OS / 에디터 ───────────────────────────────────────
 .DS_Store
