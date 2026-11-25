@@ -8,7 +8,8 @@
   },
   "scripts": {
     "dev": "nodemon src/server.js",
-    "start": "node src/server.js"
+    "start": "node src/server.js",
+    "memory-cleanup:preview": "node scripts/memory-cleanup-preview.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",

@@ -1,0 +1,10 @@
+.letter-tutorial-art { display:grid; place-items:center; height:clamp(230px, 42dvh, 400px); margin-bottom:var(--space-4); overflow:hidden; border-radius:var(--radius-lg); background:var(--primary-soft); }
+.letter-tutorial-art svg { display:block; width:min(100%, 360px); height:100%; }
+.letter-tutorial-art__halo { fill:var(--bg); }
+.letter-tutorial-art__paper { fill:var(--surface); stroke:var(--border); stroke-width:2; }
+.letter-tutorial-art__accent { fill:var(--primary); }
+.letter-tutorial-art__accent-soft { fill:var(--primary-soft); }
+.letter-tutorial-art__line,.letter-tutorial-art__accent-line,.letter-tutorial-art__white-line { fill:none; stroke:var(--border); stroke-width:3; stroke-linecap:round; stroke-linejoin:round; }
+.letter-tutorial-art__accent-line { stroke:var(--primary); }
+.letter-tutorial-art__white-line { stroke:var(--on-primary); }
+.letter-tutorial-art + h2 { margin:var(--space-2) 0; }

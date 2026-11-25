@@ -8,6 +8,9 @@ export default function MyPage() {
       <Link to="/my/login" className="page__desc">
         로그인 →
       </Link>
+      <Link to="/make/letter-book?tutorial=1" className="page__desc">
+        서간집 소개 다시 보기 →
+      </Link>
       <Link to="/anniversary" className="page__desc">
         기념일 준비 →
       </Link>

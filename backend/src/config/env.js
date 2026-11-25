@@ -20,5 +20,8 @@ export const env = Object.freeze({
   openaiApiKey: (process.env.OPENAI_API_KEY ?? '').trim(),
   openaiTranscribeModel: (process.env.OPENAI_TRANSCRIBE_MODEL ?? '').trim() || 'whisper-1',
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
+  clovaOcrUrl: (process.env.CLOVA_OCR_INVOKE_URL || process.env.CLOVA_OCR_URL || '').trim(),
+  clovaOcrSecret: (process.env.CLOVA_OCR_SECRET ?? '').trim(),
+  memoryCleanupPreviewEnabled: process.env.MEMORY_CLEANUP_PREVIEW_ENABLED !== 'false',
   isProd: process.env.NODE_ENV === 'production',
 });

@@ -6,6 +6,11 @@ import anniversaryRoutes from './anniversary.routes.js';
 import authRoutes from './auth.routes.js';
 import gatherRoutes from './gather.routes.js';
 import homeRoutes from './home.routes.js';
+import letterOcrRoutes from './letter_ocr.routes.js';
+import memoryBackupRoutes from './memory_backup.routes.js';
+import memoryPublicationRoutes from './memory_publication.routes.js';
+import memoryFileRoutes from './memory_file.routes.js';
+import memoryAlbumRoutes from './memory_album.routes.js';
 import myRoutes from './my.routes.js';
 import orderRoutes from './order.routes.js';
 import photoRoutes from './photo.routes.js';
@@ -22,6 +27,11 @@ router.get('/health', (req, res) => {
 
 router.use('/auth', authRoutes);
 router.use('/home', homeRoutes);
+router.use('/letter-ocr', letterOcrRoutes);
+router.use('/memory-backups', memoryBackupRoutes);
+router.use('/memory-publications', memoryPublicationRoutes);
+router.use('/memory-files', memoryFileRoutes);
+router.use('/memory-albums', memoryAlbumRoutes);
 router.use('/products', productRoutes);
 router.use('/projects', projectRoutes);
 router.use('/recipes', recipeRoutes);
