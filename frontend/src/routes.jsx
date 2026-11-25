@@ -30,6 +30,7 @@ import InProgressPage from './pages/records/InProgressPage.jsx';
 import ProjectDetailPage from './pages/records/ProjectDetailPage.jsx';
 import RecordsLayout from './pages/records/RecordsLayout.jsx';
 import ShelfPage from './pages/records/ShelfPage.jsx';
+import { recipeRoutes } from './pages/recipe/recipe.routes.jsx';
 
 const AlbumRestorePage = lazy(() => import('./pages/album/AlbumRestorePage.jsx'));
 const AlbumDesignPage = lazy(() => import('./pages/album/AlbumDesignPage.jsx'));
@@ -108,6 +109,7 @@ export const router = createBrowserRouter([
         ],
       },
       { path: '/gather/:projectId', element: <GatherPage /> },
+      recipeRoutes, // 레시피북 제작 플로우 (/recipe/*)
       { path: '/anniversary', element: <AnniversaryPage /> },
       { path: '/my', element: <MyPage /> },
       { path: '/my/login', element: <LoginPage /> },

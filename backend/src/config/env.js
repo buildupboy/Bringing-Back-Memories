@@ -13,9 +13,12 @@ export const env = Object.freeze({
   port: Number(process.env.PORT) || 4000,
   supabaseUrl,
   supabaseServiceRoleKey: (process.env.SUPABASE_SERVICE_ROLE_KEY ?? '').trim(),
-  // 사진첩 AI 기능(질문 생성·음성 인식). 키가 비어 있으면 해당 API 가 503 을 돌려준다.
+  // AI(LLM) 키 — 레시피북(글 정리)·사진첩(추억 질문)이 함께 쓴다. 키가 비어 있으면 해당 API 가 503 을 돌려준다. backend/.env 에만 둔다
   anthropicApiKey: (process.env.ANTHROPIC_API_KEY ?? '').trim(),
+  anthropicModel: (process.env.ANTHROPIC_MODEL ?? '').trim() || 'claude-sonnet-5-5',
+  // 음성 인식(STT) 키 — 레시피북(말로 설명하기)·사진첩(목소리 녹음 → 글)이 함께 쓴다. backend/.env 에만 둔다
   openaiApiKey: (process.env.OPENAI_API_KEY ?? '').trim(),
+  openaiTranscribeModel: (process.env.OPENAI_TRANSCRIBE_MODEL ?? '').trim() || 'whisper-1',
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
   isProd: process.env.NODE_ENV === 'production',
 });
