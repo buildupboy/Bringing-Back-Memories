@@ -55,3 +55,10 @@
 .album-story__info > p:last-child { margin-bottom: var(--space-4); }
 .album-story__info > label { margin-bottom: var(--space-3); }
 .album-story__info > p { margin-top: 0; }
+
+.album-story__ghost-button { display: flex; align-items: center; justify-content: center; gap: var(--space-2); width: 100%; min-height: 52px; padding: var(--space-3) var(--space-4); border: 1.5px solid var(--primary); border-radius: var(--radius-md); background: var(--surface); color: var(--primary); font-size: var(--text-sm); font-weight: 700; cursor: pointer; transition: background .15s, transform .1s; }
+.album-story__ghost-button:hover { background: var(--primary-soft); }
+.album-story__ghost-button:active { transform: scale(.98); }
+.album-story__ghost-button span { font-size: 1.15em; line-height: 1; }
+.album-story__ghost-button:disabled { opacity: .45; cursor: not-allowed; }
+.album-story__footer-stack { display: grid; gap: var(--space-2); }

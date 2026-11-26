@@ -71,6 +71,11 @@ export async function addMedia(req, res) {
   res.status(201).json(ok({ media }));
 }
 
+// 로그인 없이 호출한다. 미디어 id 가 열쇠다.
+export async function getPlayMedia(req, res) {
+  res.json(ok(await albumService.getPlayMedia(id(req.params.mediaId, '파일'))));
+}
+
 export async function requestRestore(req, res) {
   res.status(201).json(ok(await albumService.requestRestore(req.user, id(req.params.projectId, '사진첩'), req.body ?? {})));
 }

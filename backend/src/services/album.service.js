@@ -139,7 +139,17 @@ export async function addMedia(user, photoId, kind, buffer, mime, meta) {
   }
 }
 
-const RESTORE_OPTIONS = new Set(['color', 'scratch', 'face', 'resolution']);
+// QR 을 찍었을 때: 로그인 없이 미디어 id 로 재생 주소(임시 열람 url)를 돌려준다.
+export async function getPlayMedia(mediaId) {
+  const media = await repo.findMediaForPlay(mediaId);
+  if (!media) throw new AppError(404, 'MEDIA_NOT_FOUND', '연결된 목소리나 동영상을 찾을 수 없어요.');
+  return {
+    kind: media.kind, title: media.photos?.title || media.photos?.file_name || '', duration: media.duration_seconds,
+    url: await repo.signedUrl(media.bucket, media.path),
+  };
+}
+
+const RESTORE_OPTIONS =new Set(['color', 'scratch', 'face', 'resolution']);
 
 // 복원 "요청"만 접수한다. 실제 AI 복원과 전문가 검수는 제작 신청 이후 운영 단계에서 진행된다.
 export async function requestRestore(user, projectId, body) {

@@ -61,6 +61,11 @@ export function uploadPhotoMedia(photoId, kind, file, { duration, questionKey } 
   });
 }
 
+// GET /api/v1/photos/play/:mediaId — 로그인 없이. QR 을 찍었을 때 → { kind, title, duration, url }
+export async function fetchPlayMedia(mediaId) {
+  return client.get(`/photos/play/${encodeURIComponent(mediaId)}`);
+}
+
 // DELETE /api/v1/photos/media/:mediaId
 export function removePhotoMedia(mediaId) {
   return client.delete(`/photos/media/${mediaId}`);

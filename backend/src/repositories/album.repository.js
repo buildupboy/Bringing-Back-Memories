@@ -60,7 +60,7 @@ export async function listPhotos(projectId) {
 
 // 로그인 사용자의 사진인지 확인하면서 가져온다.
 export async function findOwnedPhoto(userId, photoId) {
-  const data = check(await supabase.from('photos').select('*, projects!inner(user_id)')
+  const data = check(await supabase.from('photos').select('*, projects!photos_project_id_fkey!inner(user_id)')
     .eq('id', photoId).eq('projects.user_id', userId).maybeSingle());
   return data;
 }
@@ -82,9 +82,15 @@ export async function findPhotoMedia(photoId, kind) {
 }
 
 export async function findOwnedMedia(userId, mediaId) {
-  const data = check(await supabase.from('photo_media').select('*, photos!inner(project_id, projects!inner(user_id))')
+  const data = check(await supabase.from('photo_media').select('*, photos!inner(project_id, projects!photos_project_id_fkey!inner(user_id))')
     .eq('id', mediaId).eq('photos.projects.user_id', userId).maybeSingle());
   return data;
+}
+
+// QR 재생용: 로그인 없이 미디어 id(추측할 수 없는 UUID)로 찾는다.
+export async function findMediaForPlay(mediaId) {
+  return check(await supabase.from('photo_media').select('id, kind, bucket, path, duration_seconds, photos!inner(title, file_name)')
+    .eq('id', mediaId).maybeSingle());
 }
 
 // 사진 삭제: 연결된 photo_media 행은 cascade 로 지워지므로, 파일 경로는 먼저 읽어 둔다.

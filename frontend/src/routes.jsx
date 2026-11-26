@@ -39,6 +39,7 @@ const AlbumRestorePage = lazy(() => import('./pages/album/AlbumRestorePage.jsx')
 const AlbumDesignPage = lazy(() => import('./pages/album/AlbumDesignPage.jsx'));
 const AlbumQrPage = lazy(() => import('./pages/album/AlbumQrPage.jsx'));
 const AlbumVideoQrPage = lazy(() => import('./pages/album/AlbumVideoQrPage.jsx'));
+const AlbumQrPlayPage = lazy(() => import('./pages/album/AlbumQrCode.jsx'));
 const AlbumOrderPage = lazy(() => import('./pages/album/AlbumOrderPage.jsx'));
 
 function DeferredAlbumPage({ Page, step, preview }) {
@@ -64,6 +65,7 @@ export const router = createBrowserRouter([
       { path: '/product/:type', element: <ProductPage /> },
       { path: '/album/login', element: <AlbumLoginPage /> }, // 사진첩용 로그인·가입 (앱 공통 로그인이 생기기 전까지)
       { path: '/join/:token', element: <AlbumJoinPage /> }, // 가족 초대 주소(로그인 없이 사진 올리기)
+      { path: '/qr/:mediaId', element: <DeferredAlbumPage Page={AlbumQrPlayPage} /> }, // 사진첩 목소리·동영상 QR (로그인 없이)
       { path: '/album/start', element: <AlbumStartPage /> },
       { path: '/album/tutorial', element: <AlbumTutorialPage /> },
       { path: '/album/method', element: <AlbumMethodPage /> },

@@ -36,6 +36,9 @@ router.post('/:photoId/media', requireAuth, uploadLimit, mediaBody, photoControl
 router.get('/join/:token', rateLimit({ max: 120, windowMs: hour, name: '초대 확인' }), photoController.getInviteInfo);
 router.post('/join/:token/photos', rateLimit({ max: 150, windowMs: hour, name: '사진 올리기' }), imageBody, photoController.guestUpload);
 
+// ── QR 재생: 로그인 없이 미디어 id 로 접근. 주소(IP)당 요청 횟수를 제한한다. ──
+router.get('/play/:mediaId', rateLimit({ max: 300, windowMs: hour, name: 'QR 재생' }), photoController.getPlayMedia);
+
 // TODO(photo): 복원 요청 상태 조회(processing_jobs / restoration_results) — 실제 처리 결과는 운영 단계에서 갱신
 
 export default router;
