@@ -12,6 +12,9 @@
 .letter-collection__font { display:grid; gap:var(--space-2); }
 .letter-collection__font > p { margin:0; font-size:var(--text-xs); }
 .letter-collection__font > button { width:100%; }
+.letter-collection__details { border:1px solid var(--border); border-radius:var(--radius-md); padding:var(--space-3); }
+.letter-collection__details summary { cursor:pointer; font-size:var(--text-sm); font-weight:700; }
+.letter-collection__details > .letter-collection__size { margin-top:var(--space-3); }
 .letter-collection__size { display:grid; gap:var(--space-2); }
 .letter-collection__sheet { position:relative; width:min(100%, 190px); aspect-ratio:158 / 220; margin:auto; background:var(--bg); border:1px solid var(--border); }
 .letter-collection__safe { position:absolute; left:12.66%; top:10%; width:74.68%; height:75%; display:flex; align-items:center; justify-content:center; }
@@ -21,3 +24,6 @@
 .handwriting-auto-item { display:grid; gap:var(--space-1); width:58px; }
 .handwriting-auto-item img { width:58px; height:58px; object-fit:contain; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--surface); }
 .handwriting-auto-item input { width:100%; padding:6px 2px; text-align:center; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--surface); color:var(--ink); }
+.memory__backup-menu { border:1px solid var(--border); border-radius:var(--radius-md); padding:var(--space-3); background:var(--surface); }
+.memory__backup-menu > summary { cursor:pointer; font-size:var(--text-sm); font-weight:700; }
+.memory__backup-menu > section { margin-top:var(--space-3); }

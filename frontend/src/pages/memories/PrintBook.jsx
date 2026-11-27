@@ -27,7 +27,7 @@ function PrintPage({ page, index }) {
   </section>;
 }
 
-export default function PrintBook({ book }) {
+export default function PrintBook({ book, collapsible = false }) {
   const [layout, setLayout] = useState(null);
   const [images, setImages] = useState(null);
   const [current, setCurrent] = useState(0);
@@ -72,8 +72,7 @@ export default function PrintBook({ book }) {
   const lowResolution = images?.filter(item => !item.error && item.dpi < 300) || [];
   const canPrint = layout && images && !layout.errors.length && !invalidImages.length;
   const page = layout?.pages[current];
-  return <>
-    <section className="memory__card print-book__controls">
+  const controls = <section className="memory__card print-book__controls">
       <h3>인쇄 내지 · 32쪽</h3>
       <p>편지와 사진을 내지 32쪽으로 나눠요. 남는 쪽은 빈 페이지로 채우며, 표지는 포함하지 않아요.</p>
       {!layout || !images ? <p role="status">인쇄 페이지와 이미지를 확인하고 있어요…</p> : <>
@@ -90,7 +89,9 @@ export default function PrintBook({ book }) {
       {pdfCheck && (pdfCheck.issues.length ? pdfCheck.issues.map(issue => <p role="alert" className="memory__error" key={issue}>{issue}</p>) : <p role="status">{pdfCheck.pageCount}쪽 모두 158 × 220mm 세로 크기로 확인됐어요.</p>)}
       <p>이 검사는 쪽수·크기·방향만 확인해요. 글꼴 포함, 색상, 이미지 품질, 실제 재단 및 업체 접수 가능 여부는 확인하지 않아요. 표지는 용지와 책등에 맞는 업체 템플릿으로 별도 제작해야 해요.</p>
       <a href="https://www2.redprinting.co.kr/ko/product/item/PR/PRBKOPR" target="_blank" rel="noreferrer">레드프린팅 파일 안내 보기</a>
-    </section>
+    </section>;
+  return <>
+    {collapsible ? <details className="memory__backup-menu"><summary>인쇄 내지 미리보기와 PDF</summary>{controls}</details> : controls}
     {canPrint && <article className="print-book" aria-hidden="true">{layout.pages.map((item, index) => <PrintPage key={index} page={item} index={index} />)}</article>}
   </>;
 }

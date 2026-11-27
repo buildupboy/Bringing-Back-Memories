@@ -7,14 +7,14 @@ import OcrStatus from './OcrStatus.jsx';
 import LetterPage from './LetterPage.jsx';
 import { LetterStory, LetterStoryEditor } from './LetterStory.jsx';
 import { hasWorkingContent } from './letterStories.js';
-import { prepareOrder, readFile, useLocalDraft, useLocalRecord } from './draft.js';
-import { writeRecord } from './localStore.js';
-import LocalCopies from './LocalCopies.jsx';
+import { readFile, useLocalRecord } from './draft.js';
+import { readRecord } from './localStore.js';
 import ServerBackup from './ServerBackup.jsx';
 import PublishButton from './PublishButton.jsx';
 import PrintBook from './PrintBook.jsx';
 import { useQuery } from '@tanstack/react-query';
 import { fetchPublication, publicationKeys } from '../../api/memoryPublication.api.js';
+import { fetchMemoryBackup } from '../../api/memoryBackup.api.js';
 import { supabase } from '../../lib/supabase.js';
 import { LETTER_BOOK_CLASSIC, letterBookOrderConfiguration, validQuantity } from './productSpecs.js';
 import './Memories.css';
@@ -53,28 +53,75 @@ export function DigitalBook() {
   return <main className="memory"><div className="memory__body"><p className="memory__eyebrow">RE · LETTER ARCHIVE</p><h1>디지털 서간집 감상</h1>{(remote ? !auth.ready || (auth.userId && published.isPending) : loading) ? <p role="status">불러오는 중…</p> : (remote ? !auth.userId || published.isError : error) || !book ? <p role="alert">서간집을 불러오지 못했어요. 발행한 계정으로 로그인했는지 확인해 주세요.</p> : <><p>{remote ? '이 계정으로 발행한 서간집입니다.' : '이 기기에 저장된 감상용 사본입니다.'}</p><Reader book={book} label={remote ? '발행본' : '이 기기의 감상용 사본'} /><PrintBook book={book} /></>}<Link className="memory__secondary" to="/make/letter-book">서간집 만들기로 돌아가기</Link></div></main>;
 }
 export default function LetterBook() {
+  const [auth, setAuth] = useState({ ready: !supabase, userId: null });
+  useEffect(() => {
+    if (!supabase) return undefined;
+    let active = true;
+    let changed = false;
+    supabase.auth.getSession().then(({ data }) => { if (active && !changed) setAuth({ ready: true, userId: data.session?.user?.id || null }); }).catch(() => { if (active && !changed) setAuth({ ready: true, userId: null }); });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => { changed = true; if (active) setAuth({ ready: true, userId: session?.user?.id || null }); });
+    return () => { active = false; subscription.unsubscribe(); };
+  }, []);
+  const draft = useQuery({
+    queryKey: ['letter-book-server-draft', auth.userId], enabled: Boolean(auth.userId), retry: false, gcTime: 0,
+    queryFn: async () => {
+      try {
+        const result = await fetchMemoryBackup('letter-book');
+        if (result?.version !== 1 || result.type !== 'letter-book' || !Array.isArray(result.draft?.book?.letters) || !result.draft?.letter) throw new Error('서버 초안 형식이 올바르지 않아요.');
+        return result.draft;
+      } catch (error) { if (error.status === 404 && error.code === 'BACKUP_NOT_FOUND') return null; throw error; }
+    },
+  });
+  if (!auth.ready || (auth.userId && draft.isPending)) return <main className="memory"><div className="memory__body"><p role="status">계정의 서간집을 불러오는 중이에요…</p></div></main>;
+  if (!auth.userId) return <LetterBookEditor key='signed-out' initialDraft={null} signedIn={false} />;
+  if (draft.isError) return <main className="memory"><div className="memory__body"><h1>서간집을 불러오지 못했어요</h1><p role="alert">{draft.error?.message || '서버 연결을 확인해 주세요.'}</p><button className="memory__primary" onClick={() => draft.refetch()}>다시 불러오기</button></div></main>;
+  return <LetterBookEditor key={auth.userId} initialDraft={draft.data} signedIn />;
+}
+function LetterBookEditor({ initialDraft, signedIn }) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const [book, setBook, storageError, bookReady, persistBook, bookLoaded] = useLocalDraft('re-letter-book-draft-v1', initialBook);
-  useEffect(() => { if (bookReady && bookLoaded && book.specVersion !== 'classic-v1') setBook(previous => ({...previous,specVersion:'classic-v1'})); }, [bookReady,bookLoaded,book.specVersion,setBook]);
+  const [book, setBook] = useState(() => initialDraft?.book ? { ...initialDraft.book, specVersion: 'classic-v1' } : initialBook);
   const [screen, setScreen] = useState(null);
   const [history, setHistory] = useState([]);
+  const [collectionStage, setCollectionStage] = useState(() => initialDraft?.book?.letters?.length ? 'edit' : 'collect');
   const [tutorial, setTutorial] = useState(0);
-  const [letter, setLetter, letterStorageError, letterReady, , letterLoaded] = useLocalDraft('re-letter-working-v1', blankLetter());
-  useEffect(() => { if (bookReady && letterReady && bookLoaded && letterLoaded && screen === null) { let seen = false; try { seen = localStorage.getItem('re-letter-tutorial-seen') === '1'; } catch { /* 최초 소개 표시 */ } setScreen(searchParams.get('tutorial') === '1' ? 'tutorial' : book.letters.length ? 'draft' : seen ? 'type' : 'tutorial'); } }, [bookReady, letterReady, bookLoaded, letterLoaded, screen, book.letters.length, searchParams]);
+  const [letter, setLetter] = useState(() => initialDraft?.letter || blankLetter());
+  useEffect(() => { if (screen === null) setScreen(searchParams.get('tutorial') === '1' ? 'tutorial' : book.letters.length ? 'draft' : 'tutorial'); }, [screen, book.letters.length, searchParams]);
   const [error, setError] = useState('');
+  const importOldDraft = async () => {
+    if (!window.confirm('이 기기에 남아 있는 이전 초안을 불러오면 현재 화면의 내용이 바뀝니다. 계속할까요?')) return;
+    try {
+      const oldBook = await readRecord('re-letter-book-draft-v1');
+      const oldLetter = await readRecord('re-letter-working-v1');
+      if (!oldBook || !Array.isArray(oldBook.letters)) throw new Error('이 기기에 저장된 이전 초안이 없어요.');
+      setBook({ ...oldBook, specVersion: 'classic-v1' }); setLetter(oldLetter || blankLetter()); setCollectionStage(oldBook.letters.length ? 'edit' : 'collect'); setHistory([]);
+      setScreen(oldBook.letters.length ? 'draft' : 'type');
+      setError('이전 초안을 불러왔어요. 계정에 보관하려면 초안 저장 메뉴에서 저장해 주세요.');
+    } catch (e) { setError(e.message || '이전 초안을 불러오지 못했어요.'); }
+  };
   const printOptions = { ...defaultPrintOptions, ...(book.printOptions || {}) };
   const updatePrint = patch => setBook(b => ({...b,printOptions:{...defaultPrintOptions,...b.printOptions,...patch}}));
   const [touch, setTouch] = useState(null);
   const [cropIndex, setCropIndex] = useState(null);
   const [returnAfterSave, setReturnAfterSave] = useState('draft');
-  const [showCopies, setShowCopies] = useState(false);
   const [editId, setEditId] = useState(null);
-  const [localCopy, setLocalCopy] = useState(() => { try { return localStorage.getItem('re-local-book-latest') || ''; } catch { return ''; } });
   const go = next => { setError(''); setHistory(h => [...h, screen]); setScreen(next); window.scrollTo(0, 0); };
-  const back = () => { if (!history.length) { navigate('/product/letter-book'); return; } setScreen(history[history.length - 1]); setHistory(h => h.slice(0, -1)); setError(''); };
+  const exitEditor = () => {
+    if ((book.letters.length || hasWorkingContent(letter)) && !window.confirm('제작 화면을 나가면 저장하지 않은 내용이 사라질 수 있어요. 나가시겠어요?')) return;
+    navigate('/product/letter-book');
+  };
+  const back = () => {
+    if (screen === 'type' || screen === 'draft') {
+      if (collectionStage === 'extras') { setCollectionStage('edit'); setError(''); window.scrollTo(0, 0); return; }
+      if (collectionStage === 'edit') { setCollectionStage('collect'); setError(''); window.scrollTo(0, 0); return; }
+    }
+    if (!history.length) {
+      exitEditor(); return;
+    }
+    setScreen(history[history.length - 1]); setHistory(h => h.slice(0, -1)); setError(''); window.scrollTo(0, 0);
+  };
   const update = patch => setLetter(l => ({ ...l, ...patch }));
-  const finishTutorial = () => { try { localStorage.setItem('re-letter-tutorial-seen','1'); } catch { /* 브라우저 저장 불가 시 다음에 다시 표시 */ } go(book.letters.length ? 'draft' : 'type'); };
+  const finishTutorial = () => go(book.letters.length ? 'draft' : 'type');
   const upload = async e => { const input = e.target; const selected = Array.from(input.files); input.value = ''; try { const files = await Promise.all(selected.map(file => readFile(file))); setLetter(l => ({...l, files:[...l.files,...files]})); } catch { setError('파일을 읽지 못했어요. 다시 선택해 주세요.'); } };
   const addPhotos = async e => { const input=e.target; const selected=Array.from(input.files); input.value=''; try { const files=await Promise.all(selected.map(file => readFile(file))); setLetter(l => ({...l,relatedPhotos:[...(l.relatedPhotos || []),...files.map(f => ({...f,caption:''}))]})); } catch { setError('사진을 읽지 못했어요.'); } };
   const validate = () => {
@@ -82,10 +129,8 @@ export default function LetterBook() {
     if (letter.method !== '실물 원본 수거' && !letter.text.trim() && !letter.files.length) return setError('편지 내용이나 이미지를 추가해 주세요.');
     go(letter.files.length && (letter.method === '사진' || letter.method === '캡처') ? 'processing' : 'review');
   };
-  const saveLetter = async () => {
+  const saveLetter = () => {
     const next = { ...book, letters: book.letters.some(l => l.id === letter.id) ? book.letters.map(l => l.id === letter.id ? letter : l) : [...book.letters, letter] };
-    try { await persistBook(next); }
-    catch { setError('저장 공간이 부족해 편지를 초안에 저장하지 못했어요. 파일 크기를 줄여 다시 시도해 주세요.'); return; }
     setBook(next); setLetter(blankLetter()); setHistory([]); setScreen(returnAfterSave);
   };
   const addLetter = destination => { if (hasWorkingContent(letter) && !window.confirm('작성 중인 편지를 지우고 새 편지를 시작할까요?')) return; setReturnAfterSave(destination); setLetter(blankLetter()); go('type'); };
@@ -93,21 +138,20 @@ export default function LetterBook() {
   const reorder = (i, direction) => setBook(b => { const letters = [...b.letters]; const j = i + direction; if (j < 0 || j >= letters.length) return b; [letters[i], letters[j]] = [letters[j], letters[i]]; return { ...b, letters }; });
   const titles = { tutorial:'서간집 소개', type:'편지 유형 선택', form:'편지 등록', processing:'이미지 확인', review:'편지 내용 확인', draft:'서간집 초안', design:'서간집 꾸미기', preview:'서간집 미리보기', format:'제작 형태 선택', print:'실물 서간집 옵션', confirm:'제작 정보 확인' };
   const stage = ({type:0, form:1, processing:1, review:1, draft:2, design:3, preview:4, format:4, print:4, confirm:4})[screen];
-  if (!bookReady || !letterReady || (bookLoaded && letterLoaded && screen === null)) return <main className="memory"><div className="memory__body"><p role="status">이 기기의 초안을 불러오는 중…</p></div></main>;
-  if (!bookLoaded || !letterLoaded) return <main className="memory"><div className="memory__body"><p role="alert">{storageError || letterStorageError}</p><Link className="memory__secondary" to="/product/letter-book">상품 화면으로 돌아가기</Link></div></main>;
-  return <main className="memory"><header className="memory__header"><button type="button" onClick={() => screen === 'tutorial' ? navigate('/product/letter-book') : back()} aria-label="뒤로 가기">‹</button><h1>{titles[screen]}</h1><span /></header><div className="memory__body"><ServerBackup type="letter-book" draft={{book,letter}} onRestore={async value => { if (!value.book || !Array.isArray(value.book.letters) || !value.letter) throw new Error('서버 초안 형식이 올바르지 않아요.'); await persistBook(value.book); await writeRecord('re-letter-working-v1', value.letter); setBook(value.book); setLetter(value.letter); setScreen(value.book.letters.length ? 'draft' : 'type'); }} />{(storageError || letterStorageError) && <p role="alert" className="memory__error">{storageError || letterStorageError}</p>}<p className="memory__muted">편집 내용은 이 기기에 저장돼요. 다른 기기에서 이어 하려면 서버에 직접 저장해 주세요.</p>{stage !== undefined && <><div className="memory__stepper" aria-label={`제작 ${stage + 1}단계 / 5단계`}>{Array.from({length:5}, (_,i) => <span key={i} className={i <= stage ? 'is-done' : ''} />)}</div><p className="memory__step-label">{['편지 선택','편지 등록','편지 모으기','서간집 꾸미기','완성 확인'][stage]}</p></>}
+  if (screen === null) return <main className="memory"><div className="memory__body"><p role="status">서간집을 준비하고 있어요…</p></div></main>;
+  return <main className="memory"><header className="memory__header"><button type="button" onClick={() => screen === 'tutorial' ? exitEditor() : back()} aria-label="뒤로 가기">‹</button><h1>{titles[screen]}</h1><span /></header><div className="memory__body">{screen !== 'tutorial' && <details className="memory__backup-menu"><summary>초안 저장 · 불러오기</summary>{signedIn ? <ServerBackup type="letter-book" draft={{book,letter}} onRestore={async value => { if (!value.book || !Array.isArray(value.book.letters) || !value.letter) throw new Error('서버 초안 형식이 올바르지 않아요.'); setBook(value.book); setLetter(value.letter); setCollectionStage(value.book.letters.length ? 'edit' : 'collect'); setHistory([]); setScreen(value.book.letters.length ? 'draft' : 'type'); }} /> : <p>계정 저장과 불러오기는 로그인 연결 후 사용할 수 있어요.</p>}<button type="button" className="memory__secondary" onClick={importOldDraft}>이 기기의 이전 초안 가져오기</button></details>}{error && <p role="status" className="memory__error">{error}</p>}<p className="memory__muted">{signedIn ? '편집 후 초안 저장 메뉴에서 계정에 저장해 주세요. 저장하기 전에는 화면을 닫으면 변경 내용이 사라져요.' : '현재 로그인 기능 연결 전이에요. 편집 내용은 저장되지 않으므로 화면을 닫으면 사라져요.'}</p>{stage !== undefined && !['type','draft','design','preview'].includes(screen) && <><div className="memory__stepper" aria-label={`제작 ${stage + 1}단계 / 5단계`}>{Array.from({length:5}, (_,i) => <span key={i} className={i <= stage ? 'is-done' : ''} />)}</div><p className="memory__step-label">{['편지 선택','편지 등록','편지 모으기','서간집 꾸미기','완성 확인'][stage]}</p></>}
   {screen === 'tutorial' && <div onTouchStart={e => setTouch(e.touches[0].clientX)} onTouchEnd={e => { if (touch === null) return; const dx = e.changedTouches[0].clientX - touch; if (dx < -50) setTutorial(i => Math.min(3,i+1)); if (dx > 50) setTutorial(i => Math.max(0,i-1)); setTouch(null); }}><div className="memory__tutorial-top"><div><div className="memory__tutorial-progress" aria-label={`${tutorial + 1} / 4`}>{tutorials.map((_, i) => <span key={i} className={i === tutorial ? 'is-active' : ''} />)}</div><p className="memory__eyebrow">{tutorial + 1} / 4</p></div><button type="button" className="memory__tutorial-skip" onClick={finishTutorial}>건너뛰기</button></div><LetterTutorialArt step={tutorial} /><h2>{tutorials[tutorial][0]}</h2><p>{tutorials[tutorial][1]}</p><div className="memory__row memory__tutorial-actions">{tutorial > 0 && <button type="button" className="memory__secondary" onClick={() => setTutorial(tutorial - 1)}>이전</button>}<button type="button" className="memory__primary" onClick={() => tutorial === 3 ? finishTutorial() : setTutorial(tutorial + 1)}>{tutorial === 3 ? '서간집 만들기' : '다음'}</button></div></div>}
-  {screen === 'type' && <LetterCollection book={book} setBook={setBook} persistBook={persistBook} onPreview={() => go('design')} />}
+  {screen === 'type' && <LetterCollection book={book} setBook={setBook} stage={collectionStage} setStage={setCollectionStage} onPreview={() => go('design')} />}
   {screen === 'form' && <><p className="memory__eyebrow">{letter.type} · 등록</p><Choices values={letter.type === '손편지' ? ['사진','실물 원본 수거'] : ['캡처','붙여넣기','직접 작성']} value={letter.method} set={v => update({ method:v, status:v === '실물 원본 수거' ? '수거 접수 예정' : '직접 입력' })} />{letter.method === '실물 원본 수거' ? <p>수거 신청 정보만 초안에 남습니다. 실제 수거 접수는 아직 연결되지 않았어요.</p> : (letter.method === '사진' || letter.method === '캡처') && <><Field label="이미지 선택 (여러 장 가능)"><input type="file" accept="image/*" multiple onChange={upload} /></Field>{letter.method === '사진' && <Field label="카메라로 촬영"><input type="file" accept="image/*" capture="environment" onChange={upload} /></Field>}{letter.files.map((file,i) => <div className="memory__card" key={i}><div className="memory__row"><img className="memory__thumb" src={file.data} alt={`선택한 이미지 ${i+1}`} /><span>{file.name}</span><button onClick={() => update({ files:letter.files.filter((_,n) => n !== i), sides:letter.sides.filter((_,n) => n !== i) })}>삭제</button></div><div className="memory__row"><button type="button" disabled={i === 0} onClick={() => reorderImages(i,-1)}>앞으로</button><button type="button" disabled={i === letter.files.length-1} onClick={() => reorderImages(i,1)}>뒤로</button></div><button type="button" className="memory__secondary" onClick={() => setCropIndex(i)}>영역·밝기 조절</button>{file.originalData && <button type="button" onClick={() => { const files=[...letter.files]; files[i]={...file,data:file.originalData,originalData:undefined}; update({files}); }}>원본으로 되돌리기</button>}{cropIndex === i && <ImageCrop file={file} onCancel={() => setCropIndex(null)} onApply={result => { const files=[...letter.files]; files[i]=result; update({files}); setCropIndex(null); }} />}<Field label="앞면·뒷면"><select value={letter.sides[i] || '앞면'} onChange={e => { const sides = [...letter.sides]; sides[i] = e.target.value; update({ sides }); }}><option>앞면</option><option>뒷면</option></select></Field></div>)}<p>직접 입력하거나 다음 단계에서 글자 인식을 요청할 수 있어요.</p></>}
   <Field label="제목 *"><input value={letter.title} onChange={e => update({title:e.target.value})} /></Field><Field label="작성자"><input value={letter.author} onChange={e => update({author:e.target.value})} /></Field><Field label="받는 사람"><input value={letter.recipient} onChange={e => update({recipient:e.target.value})} /></Field><Field label="작성 날짜"><input type="date" value={letter.date} onChange={e => update({date:e.target.value})} /></Field><Field label="편지 내용"><textarea value={letter.text} onChange={e => update({text:e.target.value})} placeholder="편지 내용을 입력하거나 붙여넣어 주세요" /></Field><LetterStoryEditor letter={letter} onChange={update} /><Field label="수록 방식"><select value={letter.inclusion} onChange={e => update({inclusion:e.target.value})}><option>원본 + 정리본</option><option>원본만</option><option>텍스트만</option></select></Field><p className="memory__muted">원본형·혼합형·텍스트형 중 선택한 수록 방식에 맞춰 배치해요.</p><Field label="관련 사진 추가"><input type="file" accept="image/*" multiple onChange={addPhotos} /></Field>{(letter.relatedPhotos || []).map((photo,i) => <div className="memory__card" key={i}><img className="memory__thumb" src={photo.data} alt={`관련 사진 ${i+1}`} /><Field label="사진 설명"><input value={photo.caption || ''} onChange={e => { const relatedPhotos=[...letter.relatedPhotos]; relatedPhotos[i]={...photo,caption:e.target.value}; update({relatedPhotos}); }} /></Field><button onClick={() => update({relatedPhotos:letter.relatedPhotos.filter((_,n) => n !== i)})}>사진 삭제</button></div>)}{error && <p role="alert" className="memory__error">{error}</p>}<button className="memory__primary" onClick={validate}>내용 확인</button></>}
   {screen === 'processing' && <><p className="memory__eyebrow">선택한 이미지 · {letter.files.length}장</p><h2>어떤 모습으로 담을까요?</h2><div className="memory__choices"><button type="button" className="memory__choice" aria-pressed={letter.inclusion === '원본만'} onClick={() => update({inclusion:'원본만'})}>사진 그대로 담기</button><button type="button" className="memory__choice" aria-pressed={letter.inclusion === '텍스트만'} onClick={() => update({inclusion:'텍스트만'})}>글자를 읽기 쉬운 글꼴로 담기</button></div><p>{letter.inclusion === '텍스트만' ? '사진에서 글자를 인식하거나 직접 입력할 수 있어요. 글자가 없는 사진은 사진 그대로 담기를 선택해 주세요.' : '편지나 그림 사진을 그대로 담아요. 글자가 없어도 괜찮아요. 이전 단계에서 영역과 밝기를 조절할 수 있어요.'}</p>{letter.inclusion === '원본 + 정리본' && <p>기존에 저장한 원본과 정리본을 함께 담는 설정이에요. 위에서 변경할 수 있어요.</p>}{letter.files.map((file,i) => <section className="memory__card" key={i}><h3>{i + 1}번째 이미지 · {letter.sides?.[i] || '앞면'}</h3><img className="memory__process-image" src={file.data} alt={`수록할 편지 이미지 ${i+1}`} />{file.originalData && <details><summary>선택 전 원본 보기</summary><img className="memory__process-image" src={file.originalData} alt={`편지 원본 이미지 ${i+1}`} /></details>}</section>)}{letter.inclusion !== '원본만' && <><OcrStatus files={letter.files} onApply={text => { if (letter.text.trim() && !window.confirm('직접 입력한 내용을 선택한 인식 결과로 바꿀까요?')) return; update({text}); }} /><Field label="수록할 글자 확인 및 수정"><textarea value={letter.text} onChange={e => update({text:e.target.value})} placeholder="인식 결과를 적용하거나 직접 입력해 주세요" /></Field></>}<button className="memory__secondary" onClick={back}>이미지 수정하기</button>{error && <p role="alert" className="memory__error">{error}</p>}<button className="memory__primary" onClick={() => { if (letter.inclusion === '텍스트만' && !letter.text.trim()) return setError('수록할 글자를 입력하거나 사진 그대로 담기를 선택해 주세요.'); go('review'); }}>내용 확인하기</button></>}
   {screen === 'review' && <><h2>{letter.title}</h2><p>{letter.type} · {letter.author || '작성자 미입력'} {letter.date && `· ${letter.date}`}</p><LetterStory label="편지 앞 이야기" text={letter.storyBefore} />{letter.inclusion !== '텍스트만' && letter.files.map((f,i) => <img key={i} className="memory__image" src={f.data} alt={`편지 ${i+1}쪽`} />)}{letter.inclusion !== '원본만' && <><p className="memory__story-label">편지 원문</p><p className="memory__pre">{letter.text || '입력된 내용이 없습니다.'}</p></>}{(letter.relatedPhotos || []).map((photo,i) => <figure className="memory__page-photo" key={i}><img className="memory__image" src={photo.data} alt={photo.caption || `관련 사진 ${i+1}`} />{photo.caption && <figcaption>{photo.caption}</figcaption>}</figure>)}<LetterStory label="편지 뒤 이야기" text={letter.storyAfter} /><p>받는 사람: {letter.recipient || '미입력'} · 수록 방식: {letter.inclusion}</p>{letter.method === '실물 원본 수거' && <p>수거 접수 예정 · 실제 접수 전</p>}<button className="memory__secondary" onClick={() => go('form')}>수정하기</button>{error && <p role="alert" className="memory__error">{error}</p>}<button className="memory__primary" onClick={saveLetter}>{book.letters.some(l => l.id === letter.id) ? '수정 완료' : '서간집에 담기'}</button></>}
-  {screen === 'draft' && <LetterCollection book={book} setBook={setBook} persistBook={persistBook} initialSelectedId={editId} onPreview={() => go('design')} />}
+  {screen === 'draft' && <LetterCollection book={book} setBook={setBook} stage={collectionStage} setStage={setCollectionStage} initialSelectedId={editId} onPreview={() => go('design')} />}
   {screen === 'design' && <><Field label="서간집 제목"><input value={book.title} onChange={e => setBook(b => ({...b,title:e.target.value}))} /></Field><Field label="부제"><input value={book.subtitle ?? book.note ?? ''} onChange={e => setBook(b => ({...b,subtitle:e.target.value}))} placeholder="예: 1998 — 2026" /></Field><Field label="표지 이미지"><input type="file" accept="image/*" onChange={async e => { try { const file = e.target.files[0]; if (file) { const cover = await readFile(file); setBook(b => ({...b,cover})); } } catch { setError('표지 이미지를 읽지 못했어요.'); } }} /></Field>{book.cover && <><img className="memory__image" src={book.cover.data} alt="표지 미리보기" /><button className="memory__secondary" onClick={() => setBook(b => ({...b,cover:null}))}>표지 이미지 삭제</button></>}<div className="memory__card"><h3>클래식 표지</h3><p>크림색 바탕과 차분한 글씨의 한 가지 표지 디자인이에요.</p></div>{error && <p className="memory__error">{error}</p>}<button className="memory__secondary" onClick={() => addLetter('design')}>＋ 편지 추가하기</button><button className="memory__secondary" onClick={() => go('draft')}>편지 순서와 내용 수정</button><button className="memory__primary" onClick={() => go('preview')}>미리보기</button></>}
-  {screen === 'preview' && <><PublishButton kind="book" snapshot={book} /><PrintBook book={book} /><p className="memory__muted">A5 세로형 · 32쪽 목표. 아래 화면 수는 미리보기 화면 기준이며 실제 인쇄 페이지 수가 아니에요.</p><Reader book={{...book,specVersion:'classic-v1'}} onEdit={id => { setEditId(id); go('draft'); }} /><button className="memory__secondary" onClick={async () => { try { const id=crypto.randomUUID(); await writeRecord('re-local-book-'+id,{book,createdAt:new Date().toISOString()}); try { localStorage.setItem('re-local-book-latest',id); } catch { /* 목록에서 다시 열 수 있음 */ } setLocalCopy(id); setError(''); } catch { setError('브라우저에 감상용 사본을 저장하지 못했어요.'); } }}>이 기기에 감상용 사본 만들기</button>{localCopy && <Link className="memory__secondary" to={`/digital-book/${localCopy}`}>최근 감상용 사본 열기</Link>}<button className="memory__secondary" onClick={() => setShowCopies(true)}>저장한 사본 관리</button>{showCopies && <LocalCopies kind="book" onClose={() => setShowCopies(false)} onDeleted={id => { if (id === localCopy) setLocalCopy(''); }} />}{error && <p className="memory__error" role="alert">{error}</p>}<button className="memory__primary" onClick={() => go('format')}>제작 형태 선택</button></>}
+  {screen === 'preview' && <><p className="memory__eyebrow">4 / 4 · 서간집 미리보기</p><h2>서간집을 넘겨 보세요</h2><p className="memory__muted">표지와 내용을 확인하고 원하는 항목을 수정할 수 있어요.</p><Reader book={{...book,specVersion:'classic-v1'}} onEdit={id => { setEditId(id); setCollectionStage('edit'); go('draft'); }} /><details className="memory__backup-menu"><summary>디지털 서간집 발행과 저장</summary><PublishButton kind="book" snapshot={book} /></details><PrintBook book={book} collapsible /><button className="memory__primary" onClick={() => go('format')}>제작 형태 선택</button></>}
   {screen === 'format' && <><h2>어떤 형태로 남길까요?</h2><Choices values={['실물 서간집','디지털 서간집','실물 + 디지털 서간집']} value={book.format} set={format => setBook(b => ({...b,format}))} /><button className="memory__primary" onClick={() => go(book.format === '디지털 서간집' ? 'confirm' : 'print')}>{book.format === '디지털 서간집' ? '제작 정보 확인' : '실물 옵션 선택'}</button></>}
   {screen === 'print' && <><p className="memory__eyebrow">RE LETTER BOOK — CLASSIC</p><h2>한 가지 규격으로 제작해요</h2><div className="memory__cover memory__cover--classic"><small className="memory__cover-mark">RE ARCHIVE</small>{book.cover && <img src={book.cover.data} alt="표지" />}<span className="memory__cover-title">{book.title}</span>{book.subtitle && <small className="memory__cover-subtitle">{book.subtitle}</small>}<small className="memory__cover-mark">THE LETTER COLLECTION</small></div><section className="memory__card"><h3>실물 서간집 사양</h3><dl className="memory__spec-list"><div><dt>기준 업체</dt><dd>{LETTER_BOOK_CLASSIC.vendor}</dd></div><div><dt>판형</dt><dd>A5 세로 · 148 × 210mm</dd></div><div><dt>제본</dt><dd>좌철 무선제본</dd></div><div><dt>인쇄</dt><dd>양면 컬러 · 32쪽 목표</dd></div><div><dt>표지</dt><dd>스노우지 250g 후보 · 무광</dd></div><div><dt>내지</dt><dd>백색 모조지 100g 후보</dd></div></dl><p>용지 조합과 32쪽 제작 가능 여부는 주문 전 확인이 필요해요.</p></section><Field label="주문 수량 (2권부터)"><input type="number" min="2" step="1" value={printOptions.quantity} onChange={e => updatePrint({quantity:e.target.value})} /></Field><p>레드프린팅의 해당 상품은 2권부터 주문할 수 있어요. RE 주문 기능은 아직 연결되지 않았어요.</p>{error && <p className="memory__error" role="alert">{error}</p>}<button className="memory__primary" onClick={() => { const n = Number(printOptions.quantity); if (!validQuantity(n, LETTER_BOOK_CLASSIC.minimumQuantity)) return setError('실물 서간집은 2권 이상 선택해 주세요.'); updatePrint({quantity:n}); go('confirm'); }}>제작 정보 확인</button></>}
-  {screen === 'confirm' && <><h2>제작 정보를 확인해 주세요</h2><div className="memory__card"><p>제목: {book.title}</p><p>편지: {book.letters.length}통</p><p>표지: 클래식</p><p>제작 형태: {book.format}</p>{book.format !== '디지털 서간집' && <><p>책 크기: A5 세로 · 148 × 210mm</p><p>제본: 좌철 무선제본 · 32쪽 목표</p><p>표지·내지: 후보 용지 확인 필요</p><p>수량: {printOptions.quantity}개</p></>}<p>가격 및 제작 기간: 확인 중</p></div><p>실제 용지 조합과 32쪽 제작 가능 여부는 확인이 필요해요.</p><p>디지털 발행은 미리보기에서 할 수 있어요. 실물 주문 기능은 아직 연결되지 않았어요.</p><button className="memory__secondary" onClick={() => { const payload = prepareOrder('letter-book',letterBookOrderConfiguration(book,printOptions.quantity)); try { sessionStorage.setItem('re-order-handoff',JSON.stringify(payload)); setError('제작 정보를 이 브라우저 세션에 임시 준비했어요. 주문 화면은 아직 연결되지 않았습니다.'); } catch { setError('제작 정보를 임시 저장하지 못했어요.'); } }}>주문 연결 정보 준비</button>{error && <p role="status">{error}</p>}</>}
+  {screen === 'confirm' && <><h2>제작 정보를 확인해 주세요</h2><div className="memory__card"><p>제목: {book.title}</p><p>편지: {book.letters.length}통</p><p>표지: 클래식</p><p>제작 형태: {book.format}</p>{book.format !== '디지털 서간집' && <><p>책 크기: A5 세로 · 148 × 210mm</p><p>제본: 좌철 무선제본 · 32쪽 목표</p><p>표지·내지: 후보 용지 확인 필요</p><p>수량: {printOptions.quantity}개</p></>}<p>가격 및 제작 기간: 확인 중</p></div><p>실제 용지 조합과 32쪽 제작 가능 여부는 확인이 필요해요.</p><p>디지털 발행은 미리보기에서 할 수 있어요. 실물 주문 기능은 아직 연결되지 않았어요.</p>{error && <p role="status">{error}</p>}</>}
   </div></main>;
 }
 
