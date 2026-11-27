@@ -1,59 +1,13 @@
-.home__brand {
-  font-family: var(--font-serif);
-  font-size: var(--text-lg);
-  font-weight: 700;
-  color: var(--primary);
-  letter-spacing: 0.08em;
+.home {
+  gap: var(--space-5);
+  padding-top: var(--space-2);
 }
 
-.home__products {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-3);
+/* .page(공용)의 위쪽 여백 24px 이 덮어써서 위 한 줄이 비어 보였다 — .page.home 으로 잡는다 */
+.page.home {
+  padding-top: var(--space-2);
 }
 
-.home__card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  height: 100%;
-  padding: var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  box-shadow: var(--shadow-card);
-}
-
-.home__card-name {
-  font-family: var(--font-serif);
-  font-size: var(--text-md);
-}
-
-.home__card-desc {
-  flex: 1;
-  color: var(--sub);
-  font-size: var(--text-xs);
-}
-
-.home__card-price {
-  color: var(--primary);
-  font-size: var(--text-sm);
-  font-weight: 600;
-}
-
-.home__error {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-sm);
-  background: var(--primary-soft);
-  color: var(--danger);
-  font-size: var(--text-sm);
-}
-
-.home__error button {
-  font-weight: 600;
-  text-decoration: underline;
+.home > .home-top {
+  margin-bottom: calc(var(--space-3) * -1);
 }
