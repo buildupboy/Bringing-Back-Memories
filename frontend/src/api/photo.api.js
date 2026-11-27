@@ -1,0 +1,113 @@
+import { client } from './client.js';
+
+// POST /api/v1/photos/transcribe — 녹음 Blob → { text }  (로그인 필요)
+export function transcribeRecording(blob) {
+  return client.post('/photos/transcribe', blob, {
+    headers: { 'Content-Type': blob.type || 'audio/webm' },
+    timeout: 60_000,
+  });
+}
+
+// POST /api/v1/photos/questions — 사진 정보 → { questions: string[] }  (로그인 필요)
+export function createMemoryQuestions(info) {
+  return client.post('/photos/questions', info, { timeout: 30_000 });
+}
+
+// ── 사진첩 저장 (로그인 필요) ─────────────────────────────────────────────────
+// POST /api/v1/photos/albums — { title, albumType: 'once' | 'recurring', intakeType, restoreScope } → { project, memberId }
+export function createAlbum(body) {
+  return client.post('/photos/albums', body);
+}
+
+// DELETE /api/v1/photos/albums/:projectId — 작성 중인 사진첩과 올린 파일을 모두 삭제 (draft 상태만)
+export function deleteAlbum(projectId) {
+  return client.delete(`/photos/albums/${projectId}`);
+}
+
+// GET /api/v1/photos/albums/:projectId — { project, photos[] } (각 사진에 임시 열람 url 과 media[] 포함)
+export function fetchAlbum(projectId) {
+  return client.get(`/photos/albums/${projectId}`);
+}
+
+// POST /api/v1/photos/albums/:projectId/photos — 사진 파일 원본 업로드 → { photo }
+export function uploadAlbumPhoto(projectId, file, { width, height } = {}) {
+  return client.post(`/photos/albums/${projectId}/photos`, file, {
+    headers: {
+      'Content-Type': file.type,
+      'x-file-name': encodeURIComponent(file.name),
+      ...(width ? { 'x-width': width } : {}),
+      ...(height ? { 'x-height': height } : {}),
+    },
+    timeout: 60_000,
+  });
+}
+
+// PATCH /api/v1/photos/:photoId — { title, takenOn('YYYY-MM-DD'), place, people, selectionStatus, sortOrder }
+export function updateAlbumPhoto(photoId, patch) {
+  return client.patch(`/photos/${photoId}`, patch);
+}
+
+// POST /api/v1/photos/:photoId/media — kind: 'voice' | 'video'. 동영상은 사진당 1개(다시 올리면 교체)
+export function uploadPhotoMedia(photoId, kind, file, { duration, questionKey } = {}) {
+  return client.post(`/photos/${photoId}/media`, file, {
+    headers: {
+      'Content-Type': file.type,
+      'x-media-kind': kind,
+      'x-file-name': encodeURIComponent(file.name || `${kind}`),
+      ...(duration != null ? { 'x-duration': duration } : {}),
+      ...(questionKey ? { 'x-question-key': encodeURIComponent(questionKey) } : {}),
+    },
+    timeout: 120_000,
+  });
+}
+
+// GET /api/v1/photos/play/:mediaId — 로그인 없이. QR 을 찍었을 때 → { kind, title, duration, url }
+export async function fetchPlayMedia(mediaId) {
+  return client.get(`/photos/play/${encodeURIComponent(mediaId)}`);
+}
+
+// DELETE /api/v1/photos/media/:mediaId
+export function removePhotoMedia(mediaId) {
+  return client.delete(`/photos/media/${mediaId}`);
+}
+
+// DELETE /api/v1/photos/:photoId — 사진과 연결된 파일·미디어를 함께 삭제
+export function deleteAlbumPhoto(photoId) {
+  return client.delete(`/photos/${photoId}`);
+}
+
+// POST /api/v1/photos/albums/:projectId/restore-requests — { photoIds: 서버 사진 id[], options: ['color'|'scratch'|'face'|'resolution'] }
+// 복원 "요청"만 접수한다. 실제 복원과 전문가 검수는 제작 신청 이후에 진행된다.
+export function requestAlbumRestore(projectId, body) {
+  return client.post(`/photos/albums/${projectId}/restore-requests`, body);
+}
+
+// ── 가족 초대 ────────────────────────────────────────────────────────────────
+// POST /api/v1/photos/albums/:projectId/invites — 초대 주소 발급 (로그인 필요) → { token, expiresAt, maxPerPerson }
+export function createAlbumInvite(projectId) {
+  return client.post(`/photos/albums/${projectId}/invites`);
+}
+
+// GET /api/v1/photos/albums/:projectId/contributors — 참여자별 사진 수와 초대 주소 상태 (로그인 필요)
+export function fetchAlbumContributors(projectId) {
+  return client.get(`/photos/albums/${projectId}/contributors`);
+}
+
+// GET /api/v1/photos/join/:token — 로그인 없이 초대 확인 → { albumTitle, expiresAt, maxPerPerson }
+export function fetchInviteInfo(token) {
+  return client.get(`/photos/join/${encodeURIComponent(token)}`);
+}
+
+// POST /api/v1/photos/join/:token/photos — 로그인 없이 사진 올리기. 처음엔 guestName, 이어서 올릴 때는 memberId → { memberId, count, limit, remaining }
+export function uploadGuestPhoto(token, file, { guestName, memberId, width, height } = {}) {
+  return client.post(`/photos/join/${encodeURIComponent(token)}/photos`, file, {
+    headers: {
+      'Content-Type': file.type,
+      'x-file-name': encodeURIComponent(file.name),
+      ...(memberId ? { 'x-member-id': memberId } : { 'x-guest-name': encodeURIComponent(guestName || '') }),
+      ...(width ? { 'x-width': width } : {}),
+      ...(height ? { 'x-height': height } : {}),
+    },
+    timeout: 60_000,
+  });
+}

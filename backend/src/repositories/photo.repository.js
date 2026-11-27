@@ -1,4 +1,6 @@
 // 테이블: photos — 업로드 원본 + 복원본 (파일은 Storage, 여기엔 경로 · 메타데이터만)
+//   위: 내 기록 · 모으기 (mock DB) / 아래: 사진첩 · 서간집 (Supabase)
+import { supabase } from '../lib/supabase.js';
 import * as db from './_mock/db.js';
 
 const T = 'photos';
@@ -34,3 +36,9 @@ export async function update(id, patch) {
 export async function remove(id) {
   return db.remove(T, id);
 }
+
+// ── 사진첩 · 서간집 (Supabase) ──
+export function findIncludedByProject(projectId) {
+  return supabase.from('photos').select('id,original_bucket,original_path,mime_type,file_size,title,description,sort_order,created_at').eq('project_id', projectId).eq('selection_status', 'included').order('sort_order', { ascending: true, nullsFirst: false }).order('created_at', { ascending: true }).limit(101);
+}
+export function downloadOriginal(path) { return supabase.storage.from('album-photos').download(path); }

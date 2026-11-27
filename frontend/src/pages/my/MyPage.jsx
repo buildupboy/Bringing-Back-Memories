@@ -209,6 +209,10 @@ export default function MyPage() {
           <span className="list-group__label">기념일 준비 · 미리 만든 선물</span>
           <Icon name="chevron" size={15} className="row-link__chevron" />
         </Link>
+        <Link to="/make/letter-book?tutorial=1" className="list-group__item">
+          <span className="list-group__label">서간집 소개 다시 보기</span>
+          <Icon name="chevron" size={15} className="row-link__chevron" />
+        </Link>
         <Link to="/my/support" className="list-group__item">
           <span className="list-group__label">고객센터 · 원본 분실 보상 정책</span>
           <Icon name="chevron" size={15} className="row-link__chevron" />

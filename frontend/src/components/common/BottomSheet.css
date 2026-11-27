@@ -19,6 +19,15 @@
   animation: sheet-up 0.22s ease-out;
 }
 
+/* 손잡이 + 제목 영역: 여기를 잡고 아래로 끌면 닫힌다. 손가락으로 잡기 쉽게 위아래 여백을 넉넉히 둔다. */
+.sheet__grab {
+  margin-top: calc(var(--space-3) * -1);
+  padding-top: var(--space-3);
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+
 .sheet__handle {
   width: 40px;
   height: 4px;

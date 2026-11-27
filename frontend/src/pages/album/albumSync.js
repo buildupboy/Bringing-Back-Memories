@@ -1,0 +1,138 @@
+// 로그인한 사용자의 사진첩 작업을 서버(Supabase)에 저장한다.
+// - 로그인하지 않았거나 서버에 닿지 않으면 조용히 건너뛴다. 화면 작업은 항상 이 기기에 먼저 저장된다.
+// - 한 번에 하나만 실행하고, 이미 올린 파일(serverId 가 있는 것)은 다시 올리지 않는다.
+// - 체험용 예시 사진(파일 없음)은 올리지 않는다.
+import { createAlbum, deleteAlbumPhoto, fetchAlbum, requestAlbumRestore, updateAlbumPhoto, uploadAlbumPhoto, uploadPhotoMedia } from '../../api/photo.api.js';
+import { supabase } from '../../lib/supabase.js';
+import { albumDraft } from './albumDraft.js';
+
+let running = null;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+async function isLoggedIn() {
+  if (!supabase) return false;
+  const { data } = await supabase.auth.getSession();
+  return Boolean(data.session);
+}
+
+function getState() {
+  // 최신 상태를 읽기 위해 구독 없이 한 번만 스냅샷을 가져온다.
+  return albumDraft.snapshot();
+}
+
+// 서버에 내 사진첩이 아직 없으면 만들고 id 를 돌려준다. 로그인하지 않았으면 null.
+export async function ensureServerAlbum() {
+  if (!(await isLoggedIn())) return null;
+  const draft = getState();
+  if (draft.serverProjectId) return draft.serverProjectId;
+  const created = await createAlbum({
+    title: draft.albumDesign.cover.title,
+    albumType: draft.mode === 'recurring' ? 'recurring' : 'once',
+    restoreScope: draft.restoration.targetIds.length ? 'basic' : 'none',
+  });
+  albumDraft.setServerProjectId(created.project.id);
+  return created.project.id;
+}
+
+// 가족이 초대 주소로 올린 사진을 내 사진 목록에 가져온다. 이미 가져온 사진은 건너뛴다. 가져온 장수를 돌려준다.
+export async function importFamilyPhotos() {
+  const projectId = getState().serverProjectId;
+  if (!projectId || !(await isLoggedIn())) return 0;
+  const { photos } = await fetchAlbum(projectId);
+  const known = new Set(getState().photos.map((photo) => photo.serverId).filter(Boolean));
+  const fresh = photos.filter((photo) => photo.source_method === 'shared' && !known.has(photo.id));
+  const loaded = [];
+  for (const photo of fresh) {
+    try {
+      const response = await fetch(photo.url);
+      if (!response.ok) continue;
+      const blob = await response.blob();
+      loaded.push({
+        serverId: photo.id, name: photo.title || photo.file_name, participant: photo.contributor_name || '가족', duplicateKey: photo.sha256 ? `sha256:${photo.sha256}` : `server:${photo.id}`,
+        file: new File([blob], photo.file_name, { type: photo.mime_type }), width: photo.width || undefined, height: photo.height || undefined,
+      });
+    } catch { /* 한 장을 못 가져와도 나머지는 계속 가져온다. */ }
+  }
+  albumDraft.addServerPhotos(loaded);
+  return loaded.length;
+}
+
+async function run() {
+  if (!(await isLoggedIn())) return { skipped: 'login' };
+  let draft = getState();
+  if (!draft.photos.some((photo) => photo.file) && !draft.pendingServerDeletes.length) return { skipped: 'empty' };
+
+  const projectId = await ensureServerAlbum();
+
+  const failed = [];
+
+  // 화면에서 제거한 사진은 서버에서도 지운다.
+  draft = getState();
+  const deleted = [];
+  for (const serverId of draft.pendingServerDeletes) {
+    try { await deleteAlbumPhoto(serverId); deleted.push(serverId); }
+    catch (error) { if (error.status === 404) deleted.push(serverId); else failed.push('삭제한 사진'); }
+  }
+  if (deleted.length) albumDraft.clearServerDeletes(deleted);
+
+  draft = getState();
+  for (const photo of draft.photos.filter((item) => item.file && !item.serverId)) {
+    try {
+      const { photo: saved } = await uploadAlbumPhoto(projectId, photo.file, { width: photo.width, height: photo.height });
+      albumDraft.markPhotoSynced(photo.id, saved.id);
+    } catch { failed.push(photo.name); }
+  }
+
+  draft = getState();
+  for (const photo of draft.photos.filter((item) => item.serverId)) {
+    const info = draft.photoInfo[photo.id] || {};
+    const status = draft.excludedIds.includes(photo.id) ? 'excluded' : draft.selectedIds.includes(photo.id) ? 'included' : 'collected';
+    try {
+      await updateAlbumPhoto(photo.serverId, {
+        title: info.title || '', place: info.place || '', people: info.people || '',
+        takenOn: DATE.test(info.date || '') ? info.date : '', selectionStatus: status,
+      });
+    } catch { failed.push(`${photo.name} 정보`); }
+  }
+
+  draft = getState();
+  for (const recording of draft.recordings.filter((item) => !item.serverId)) {
+    const photo = draft.photos.find((item) => item.id === recording.photoId);
+    if (!photo?.serverId) continue;
+    try {
+      const { media } = await uploadPhotoMedia(photo.serverId, 'voice', recording.blob, { duration: recording.duration, questionKey: recording.questionId });
+      albumDraft.markRecordingSynced(recording.id, media.id);
+    } catch { failed.push('녹음'); }
+  }
+
+  draft = getState();
+  for (const [photoId, video] of Object.entries(draft.videoQrVideos).filter(([, item]) => !item.serverId)) {
+    const photo = draft.photos.find((item) => item.id === photoId);
+    if (!photo?.serverId) continue;
+    try {
+      const { media } = await uploadPhotoMedia(photo.serverId, 'video', video.file, {});
+      albumDraft.markVideoSynced(photoId, media.id);
+    } catch { failed.push('동영상'); }
+  }
+
+  // 복원 요청(대상 사진·옵션)이 바뀌었을 때만 서버에 다시 알린다.
+  draft = getState();
+  const targets = draft.restoration.targetIds
+    .map((photoId) => draft.photos.find((item) => item.id === photoId)?.serverId)
+    .filter(Boolean);
+  const signature = JSON.stringify({ targets: [...targets].sort(), options: [...draft.restoration.options].sort() });
+  if (targets.length && signature !== draft.serverRestoreSignature) {
+    try {
+      await requestAlbumRestore(projectId, { photoIds: targets, options: draft.restoration.options });
+      albumDraft.markRestoreSynced(signature);
+    } catch { failed.push('복원 요청'); }
+  }
+
+  return { projectId, failed };
+}
+
+// 여러 곳에서 불러도 동시에 한 번만 실행된다.
+export function syncAlbum() {
+  if (!running) running = run().catch(() => ({ failed: ['서버'] })).finally(() => { running = null; });
+  return running;
+}

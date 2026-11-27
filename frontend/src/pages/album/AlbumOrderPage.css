@@ -1,0 +1,40 @@
+.album-order__section { display: grid; gap: var(--space-3); min-width: 0; }
+.album-order__section h2 { font-size: var(--text-md); }
+.album-order__section-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.album-order__section-heading .album-stage__subtle-button { flex: none; }
+.album-order__details, .album-order__estimate { margin: 0; border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; }
+.album-order__details > div, .album-order__estimate > div { display: grid; grid-template-columns: minmax(82px, 34%) minmax(0, 1fr); gap: var(--space-3); align-items: start; padding: var(--space-3); font-size: var(--text-sm); }
+.album-order__details > div + div, .album-order__estimate > div + div { border-top: 1px solid var(--border); }
+.album-order__details dt, .album-order__estimate small { color: var(--sub); }
+.album-order__details dd { margin: 0; min-width: 0; overflow-wrap: anywhere; text-align: right; }
+.album-order__estimate > div { grid-template-columns: minmax(0, 1fr) auto; }
+.album-order__estimate dt { min-width: 0; display: grid; gap: var(--space-1); }
+.album-order__estimate dt strong { font-weight: 600; }
+.album-order__estimate dd { margin: 0; color: var(--primary); font-weight: 700; white-space: nowrap; }
+.album-order__total { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-md); background: var(--primary-soft); font-weight: 700; }
+.album-order__total strong { color: var(--primary); font-size: var(--text-lg); }
+.album-order__hint { color: var(--sub); font-size: var(--text-xs); line-height: 1.55; overflow-wrap: anywhere; }
+.album-order__footer-actions { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.5fr); gap: var(--space-2); }
+.album-order__footer-actions .album-stage__subtle-button { min-height: 52px; }
+.album-order__page-list { display: flex; gap: var(--space-2); max-width: 100%; overflow-x: auto; padding: var(--space-1) 0 var(--space-2); scroll-snap-type: x proximity; }
+.album-order__page-list button { flex: 0 0 115px; min-width: 0; display: grid; justify-items: center; gap: var(--space-2); padding: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); font-size: var(--text-xs); scroll-snap-align: start; }
+.album-order__page-list button.is-selected { border-color: var(--primary); background: var(--primary-soft); }
+.album-order__page-list .album-editor__page { pointer-events: none; }
+.album-order__edit-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.album-order__edit-list .album-stage__subtle-button { min-width: 0; white-space: normal; text-align: center; }
+.album-order__form { display: grid; gap: var(--space-5); }
+.album-order__field { min-width: 0; display: grid; gap: var(--space-2); font-size: var(--text-sm); font-weight: 700; }
+.album-order__field > span { display: flex; align-items: center; gap: var(--space-1); }
+.album-order__field em { color: var(--primary); font-size: var(--text-xs); font-style: normal; }
+.album-order__field > span small { color: var(--sub); font-size: var(--text-xs); font-weight: 400; }
+.album-order__field input, .album-order__field textarea { width: 100%; min-height: 48px; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font: inherit; font-weight: 400; }
+.album-order__field textarea { min-height: 86px; resize: vertical; }
+.album-order__field input[aria-invalid="true"] { border-color: var(--danger); }
+.album-order__field > small, .album-order__error { color: var(--danger); font-size: var(--text-xs); font-weight: 400; }
+.album-order__check { display: flex; gap: var(--space-2); align-items: flex-start; font-size: var(--text-sm); line-height: 1.5; }
+.album-order__check input { flex: none; width: 18px; height: 18px; margin-top: 2px; accent-color: var(--primary); }
+.album-order__mini-summary, .album-order__completion { display: grid; gap: var(--space-2); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.album-order__mini-summary span, .album-order__completion span { color: var(--sub); }
+.album-order__completion { text-align: center; }
+.album-order__completion strong { font-family: var(--font-serif); font-size: var(--text-lg); }
+@media (max-width: 350px) { .album-order__footer-actions { grid-template-columns: 1fr; } }

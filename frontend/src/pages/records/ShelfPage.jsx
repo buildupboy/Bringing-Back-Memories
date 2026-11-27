@@ -1,5 +1,7 @@
 // N-06 내 기록 · 책장 — 완성된 기록을 보관하고 다시 주문하는 자리 (재구매가 일어나는 곳)
+import { useMutation } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
+import { fetchPublishedBooks } from '../../api/memoryPublication.api.js';
 import Icon from '../../components/common/Icon.jsx';
 import QueryState from '../../components/common/QueryState.jsx';
 import { formatWon } from '../../utils/format.js';
@@ -33,9 +35,53 @@ function RowLink({ to, icon, title, desc }) {
   );
 }
 
+// 서간집 파트에서 발행한 디지털 서간집 (Supabase) — 발행할 때 쓴 계정으로 로그인해야 보인다
+function PublishedLetterBooks() {
+  const books = useMutation({ mutationFn: fetchPublishedBooks });
+  return (
+    <section className="card shelf-letters">
+      <h2 className="card__title">발행한 서간집</h2>
+      <p className="card__desc">발행할 때 사용한 계정으로 로그인하면 볼 수 있어요.</p>
+      {books.isSuccess ? (
+        books.data?.length ? (
+          <ul className="shelf-letters__list">
+            {books.data.map((item) => (
+              <li key={item.token}>
+                <Link to={`/digital-book/${item.token}`} className="shelf-letters__link">
+                  {new Date(item.created_at).toLocaleString('ko-KR')} 발행본 열기 ›
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="muted text-sm">아직 발행한 서간집이 없어요.</p>
+        )
+      ) : (
+        <button type="button" className="btn btn--outline btn--sm" disabled={books.isPending} onClick={() => books.mutate()}>
+          {books.isPending ? '서간집을 불러오는 중이에요…' : '발행한 서간집 불러오기'}
+        </button>
+      )}
+      {books.isError && (
+        <p className="field__error" role="alert">
+          발행한 서간집을 불러오지 못했어요. 로그인과 서버 연결을 확인해 주세요. <Link to="/my/login">로그인하기</Link>
+        </p>
+      )}
+    </section>
+  );
+}
+
 export default function ShelfPage() {
   const query = useShelf();
 
+  return (
+    <>
+      <ShelfBooks query={query} />
+      <PublishedLetterBooks />
+    </>
+  );
+}
+
+function ShelfBooks({ query }) {
   return (
     <QueryState query={query}>
       {(shelf) => {

@@ -49,7 +49,7 @@
 
 `backend/.env` 에 Supabase 값이 없고 `NODE_ENV` 가 production 이 아니면, `requireAuth` 가 시연용 사용자로 통과시킨다.
 내 기록 · MY 파트 데이터는 `repositories/_mock/db.js`(인메모리)에 있고, 처음 보는 사용자는 노션 시안 숫자대로 자동 시드된다.
-서버를 재시작하면 처음 상태로 돌아간다. 가족 업로드 시연 링크: `http://localhost:5173/join/demo-family`
+서버를 재시작하면 처음 상태로 돌아간다. 가족 업로드 시연 링크: `http://localhost:5173/gather/join/demo-family`
 
 ---
 

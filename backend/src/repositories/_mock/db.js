@@ -2,7 +2,7 @@
 //
 // 왜 있나: 아직 Supabase 프로젝트(.env)가 없는 상태에서도 내 기록 · MY 화면을 끝까지 시연하기 위해서다.
 // 규칙: 이 파일은 repositories/ 만 import 한다. service·controller 는 repository 함수만 쓴다.
-//      → 나중에 Supabase 로 옮길 때 repository 내부만 바꾸면 된다. (테이블 설계는 supabase/schema.sql)
+//      → 나중에 Supabase 로 옮길 때 repository 내부만 바꾸면 된다. (테이블 설계 초안은 supabase/drafts/records_my_draft.sql)
 //
 // 데이터는 서버 프로세스 메모리에만 있다. 서버를 재시작하면 시드 상태로 돌아간다.
 import { randomUUID } from 'node:crypto';
@@ -80,5 +80,5 @@ export function resetUser(userId, profile = {}) {
   ensureSeed(userId, profile);
 }
 
-// 시연 모드면 서버가 뜨자마자 시연용 사용자를 채워 둔다 → 가족 업로드 링크(/join/demo-family)가 바로 열린다
+// 시연 모드면 서버가 뜨자마자 시연용 사용자를 채워 둔다 → 가족 업로드 링크(/gather/join/demo-family)가 바로 열린다
 if (isDemoMode) ensureSeed(DEMO_USER.id);

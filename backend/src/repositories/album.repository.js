@@ -1,0 +1,187 @@
+// 사진첩 테이블 쿼리는 이 파일에서만 한다. (projects, photo_albums, project_members, photos, photo_media)
+import { supabase } from '../lib/supabase.js';
+import { AppError } from '../utils/AppError.js';
+
+function check({ data, error }, code = 'DB_ERROR') {
+  if (error) {
+    console.error('[album.repository]', error.code, error.message);
+    throw new AppError(500, code, '데이터를 처리하지 못했어요. 잠시 후 다시 시도해 주세요.');
+  }
+  return data;
+}
+
+// 앱에서 새로 가입한 사용자는 public.users 행이 아직 없을 수 있다. (projects.user_id 가 이 표를 참조한다) 없으면 만든다.
+export async function ensureAppUser(userId, email) {
+  const { data, error } = await supabase.from('users').select('id').eq('id', userId).maybeSingle();
+  if (error) check({ error }, 'DB_ERROR');
+  if (!data) check(await supabase.from('users').insert({ id: userId, email }), 'USER_CREATE_FAILED');
+}
+
+export async function createAlbumProject({ userId, title, albumType, intakeType, restoreScope, displayName }) {
+  const project = check(await supabase.from('projects')
+    .insert({ user_id: userId, product_type: 'photobook', title, status: 'draft' }).select().single(), 'PROJECT_CREATE_FAILED');
+  try {
+    check(await supabase.from('photo_albums')
+      .insert({ project_id: project.id, album_type: albumType, intake_type: intakeType, restore_scope: restoreScope }));
+    const member = check(await supabase.from('project_members')
+      .insert({ project_id: project.id, user_id: userId, display_name: displayName, role: 'owner', invite_status: 'joined' }).select().single());
+    return { project, memberId: member.id };
+  } catch (error) {
+    await supabase.from('projects').delete().eq('id', project.id); // 부분 생성된 프로젝트 정리
+    throw error;
+  }
+}
+
+export async function findOwnedProject(userId, projectId) {
+  const data = check(await supabase.from('projects').select('*, photo_albums(*)')
+    .eq('id', projectId).eq('user_id', userId).eq('product_type', 'photobook').maybeSingle());
+  return data;
+}
+
+// 사진첩 삭제: photo_albums·photos·photo_media·project_members 등은 cascade 로 함께 지워진다. (주문이 있으면 FK 로 막힌다)
+export async function deleteProject(projectId) {
+  check(await supabase.from('projects').delete().eq('id', projectId), 'PROJECT_DELETE_FAILED');
+}
+
+export async function findOwnerMemberId(projectId, userId) {
+  const data = check(await supabase.from('project_members').select('id')
+    .eq('project_id', projectId).eq('user_id', userId).eq('role', 'owner').maybeSingle());
+  return data?.id ?? null;
+}
+
+export async function insertPhoto(row) {
+  return check(await supabase.from('photos').insert(row).select().single(), 'PHOTO_CREATE_FAILED');
+}
+
+export async function listPhotos(projectId) {
+  return check(await supabase.from('photos').select('*, photo_media(*)')
+    .eq('project_id', projectId).order('sort_order', { nullsFirst: false }).order('created_at'));
+}
+
+// 로그인 사용자의 사진인지 확인하면서 가져온다.
+export async function findOwnedPhoto(userId, photoId) {
+  const data = check(await supabase.from('photos').select('*, projects!photos_project_id_fkey!inner(user_id)')
+    .eq('id', photoId).eq('projects.user_id', userId).maybeSingle());
+  return data;
+}
+
+export async function updatePhoto(photoId, patch) {
+  return check(await supabase.from('photos').update(patch).eq('id', photoId).select().single());
+}
+
+export async function insertPhotoMedia(row) {
+  return check(await supabase.from('photo_media').insert(row).select().single(), 'MEDIA_CREATE_FAILED');
+}
+
+export async function deletePhotoMedia(mediaId) {
+  check(await supabase.from('photo_media').delete().eq('id', mediaId));
+}
+
+export async function findPhotoMedia(photoId, kind) {
+  return check(await supabase.from('photo_media').select('*').eq('photo_id', photoId).eq('kind', kind));
+}
+
+export async function findOwnedMedia(userId, mediaId) {
+  const data = check(await supabase.from('photo_media').select('*, photos!inner(project_id, projects!photos_project_id_fkey!inner(user_id))')
+    .eq('id', mediaId).eq('photos.projects.user_id', userId).maybeSingle());
+  return data;
+}
+
+// QR 재생용: 로그인 없이 미디어 id(추측할 수 없는 UUID)로 찾는다.
+export async function findMediaForPlay(mediaId) {
+  return check(await supabase.from('photo_media').select('id, kind, bucket, path, duration_seconds, photos!inner(title, file_name)')
+    .eq('id', mediaId).maybeSingle());
+}
+
+// 사진 삭제: 연결된 photo_media 행은 cascade 로 지워지므로, 파일 경로는 먼저 읽어 둔다.
+export async function deletePhoto(photoId) {
+  check(await supabase.from('photos').delete().eq('id', photoId));
+}
+
+export async function listMediaPaths(photoId) {
+  return check(await supabase.from('photo_media').select('bucket, path').eq('photo_id', photoId));
+}
+
+export async function findPhotosInProject(projectId, photoIds) {
+  return check(await supabase.from('photos').select('id').eq('project_id', projectId).in('id', photoIds));
+}
+
+// 복원 요청: 같은 프로젝트의 아직 처리 전(queued) 요청은 새 요청으로 교체한다.
+export async function replaceRestoreRequest(projectId, photoIds, options) {
+  check(await supabase.from('processing_jobs').delete().eq('project_id', projectId).eq('job_type', 'restore').eq('status', 'queued'));
+  const job = check(await supabase.from('processing_jobs')
+    .insert({ project_id: projectId, job_type: 'restore', status: 'queued', options, total_count: photoIds.length }).select().single(), 'RESTORE_CREATE_FAILED');
+  try {
+    check(await supabase.from('restoration_results').insert(photoIds.map((photoId) => ({ job_id: job.id, photo_id: photoId, status: 'requested' }))));
+    return job;
+  } catch (error) {
+    await supabase.from('processing_jobs').delete().eq('id', job.id);
+    throw error;
+  }
+}
+
+export async function uploadObject(bucket, path, body, contentType) {
+  const { error } = await supabase.storage.from(bucket).upload(path, body, { contentType, upsert: false });
+  if (error) {
+    console.error('[album.repository] storage', error.message);
+    throw new AppError(500, 'UPLOAD_FAILED', '파일을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
+  }
+}
+
+export async function removeObject(bucket, path) {
+  await supabase.storage.from(bucket).remove([path]);
+}
+
+export async function signedUrl(bucket, path, seconds = 3600) {
+  const { data } = await supabase.storage.from(bucket).createSignedUrl(path, seconds);
+  return data?.signedUrl ?? null;
+}
+
+// ── 가족 초대(로그인 없이 사진 올리기) ───────────────────────────────────────
+// invite_links: 초대 주소 하나. 토큰 원문은 저장하지 않고 해시만 저장한다.
+export async function revokeActiveInvites(projectId) {
+  check(await supabase.from('invite_links').update({ status: 'revoked', revoked_at: new Date().toISOString() })
+    .eq('project_id', projectId).eq('purpose', 'collect').eq('status', 'active'));
+}
+
+export async function insertInvite(row) {
+  return check(await supabase.from('invite_links').insert(row).select().single(), 'INVITE_CREATE_FAILED');
+}
+
+export async function findInviteByHash(tokenHash) {
+  return check(await supabase.from('invite_links').select('*, projects(id, title, user_id)')
+    .eq('token_hash', tokenHash).eq('purpose', 'collect').maybeSingle());
+}
+
+export async function findActiveInvite(projectId) {
+  return check(await supabase.from('invite_links').select('id, status, expires_at, max_uploads, created_at')
+    .eq('project_id', projectId).eq('purpose', 'collect').eq('status', 'active')
+    .order('created_at', { ascending: false }).limit(1).maybeSingle());
+}
+
+// project_members: 로그인하지 않은 참여자는 user_id 가 비어 있는 contributor 로 만든다.
+export async function insertGuestMember({ projectId, inviteLinkId, displayName }) {
+  return check(await supabase.from('project_members').insert({
+    project_id: projectId, invite_link_id: inviteLinkId, display_name: displayName, role: 'contributor', invite_status: 'joined', joined_at: new Date().toISOString(),
+  }).select().single(), 'MEMBER_CREATE_FAILED');
+}
+
+export async function findGuestMember(memberId, inviteLinkId) {
+  return check(await supabase.from('project_members').select('*')
+    .eq('id', memberId).eq('invite_link_id', inviteLinkId).eq('role', 'contributor').maybeSingle());
+}
+
+export async function countMemberPhotos(memberId) {
+  const { count, error } = await supabase.from('photos').select('id', { count: 'exact', head: true }).eq('uploaded_by_member_id', memberId);
+  check({ data: null, error });
+  return count ?? 0;
+}
+
+export async function setMemberPhotoCount(memberId, count) {
+  check(await supabase.from('project_members').update({ photo_count: count }).eq('id', memberId));
+}
+
+export async function listContributors(projectId) {
+  return check(await supabase.from('project_members').select('id, display_name, photo_count, joined_at')
+    .eq('project_id', projectId).eq('role', 'contributor').order('joined_at'));
+}

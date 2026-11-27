@@ -23,7 +23,7 @@ const isActiveLink = (link) => !link.revoked_at && new Date(link.expires_at).get
 
 const toLink = (link) => ({
   token: link.token,
-  path: `/join/${link.token}`,
+  path: `/gather/join/${link.token}`,
   expiresAt: link.expires_at,
   revokedAt: link.revoked_at,
   createdAt: link.created_at,

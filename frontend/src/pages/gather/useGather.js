@@ -40,7 +40,7 @@ export function useSplitDuplicate(projectId) {
   return useMutation({ mutationFn: (groupId) => splitDuplicate(projectId, groupId), onSuccess: invalidate });
 }
 
-// 초대 링크 전체 주소 (/join/:token)
+// 초대 링크 전체 주소 (/gather/join/:token)
 export const inviteUrl = (path) => `${window.location.origin}${path}`;
 
 // 카톡으로 보내기 — 휴대폰 공유창(Web Share)에서 카카오톡을 고르게 한다. 공유창이 없으면 링크 복사.

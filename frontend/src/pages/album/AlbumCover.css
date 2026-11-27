@@ -1,0 +1,130 @@
+@import url('https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gaegu:wght@400;700&family=Gowun+Batang:wght@400;700&family=Jua&family=Nanum+Pen+Script&family=Noto+Sans+KR:wght@400;700&display=swap');
+
+/* 앨범 표지. 글자 크기는 표지 너비(cqw)에 비례해서 작은 미리보기에서도 같은 모양으로 보인다.
+   구조: .album-cover__photo-slot(남는 공간·위치) > .album-cover__photo-wrap(프레임, 가로·세로 크기) > .album-cover__photo(사진) */
+.album-cover {
+  position: relative; width: min(78%, 310px); aspect-ratio: 3 / 4; margin: 0 auto; overflow: hidden;
+  container-type: inline-size; border: 1px solid var(--border); border-radius: 5px; background: var(--bg); color: var(--ink);
+  box-shadow: var(--shadow-card), 4px 5px 0 var(--border);
+}
+.album-cover__inner { position: absolute; inset: 0; padding: 7%; display: flex; flex-direction: column; align-items: center; gap: 3%; text-align: center; }
+
+/* 바깥 화면의 h2·small 규칙(예: .album-stage__section h2)에 덮어쓰이지 않도록 우선순위를 높이고 여백을 초기화한다. */
+.album-cover .album-cover__title {
+  order: 1; margin: 0; max-width: 100%; box-sizing: content-box; overflow-wrap: anywhere; line-height: 1.25;
+  font-family: var(--cover-title-font, var(--font-serif)); font-weight: var(--cover-title-weight, 700);
+  font-size: calc(7cqw * var(--cover-title-scale, 1));
+    position: relative; z-index: 2;
+}
+.album-cover .album-cover__tagline { order: 3; margin: 0; line-height: 1.3; color: var(--sub); font-size: 3.2cqw; }
+
+/* 사진 크기: 전체·가로·세로 비율(0.5~1)로 사진 영역의 실제 크기를 바꾼다. 사진이 찌그러지지 않고 보이는 부분만 달라진다. */
+/* 사진 영역(wrap)은 칸(slot) 가운데에 절대 위치로 놓는다. 절대 위치의 퍼센트 크기는 항상 계산되므로 가로·세로 비율이 정확히 적용된다. */
+.album-cover__photo-slot { position: relative; order: 2; flex: 1; min-height: 0; width: 100%; }
+.album-cover__photo-wrap {
+  position: absolute; left: 50%; top: 50%; width: calc(var(--cover-photo-w, 1) * 100%); height: calc(var(--cover-photo-h, 1) * 100%); display: flex;
+  /* 꾹 눌러 옮긴 위치: 표지 너비의 %(cqw) 단위. 가운데 정렬(-50%) 위에 더한다. */
+  --cover-photo-translate: translate(-50%, -50%) translate(calc(var(--cover-offset-x, 0) * 1cqw), calc(var(--cover-offset-y, 0) * 1cqw));
+  transform: var(--cover-photo-translate);
+}
+.album-cover__photo { flex: 1; min-width: 0; overflow: hidden; display: grid; place-items: center; border: 1.6cqw solid var(--surface); background: var(--surface); color: var(--sub); font-size: 4cqw; }
+.album-cover__photo.is-editable { cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; }
+.album-cover__photo.is-editable:active { cursor: grabbing; }
+.album-cover__photo.is-moving { outline: .8cqw dashed var(--primary); outline-offset: .6cqw; cursor: grabbing; }
+.album-cover__photo img { -webkit-user-drag: none; }
+/* 전체 크기는 사진 전체를 같은 비율로 줄이고, 가로·세로는 사진 크기는 그대로 둔 채 프레임(overflow hidden)이 창처럼 가장자리만 잘라 낸다.
+   그래서 가로·세로를 줄여도 사진이 다시 맞춰지지 않고, 잘려 있던 부분은 그대로 잘린 채 보인다. */
+.album-cover__photo { position: relative; }
+.album-cover__photo .album-editor__slot-image { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: calc(100% / var(--cover-crop-w, 1)); height: calc(100% / var(--cover-crop-h, 1)); }
+.is-fullphoto .album-cover__photo .album-editor__slot-image { width: 100%; height: 100%; }
+
+/* 모던: 큰 사진, 왼쪽 정렬 제목 */
+.album-cover.is-modern { background: var(--surface); }
+.is-modern .album-cover__inner { align-items: stretch; text-align: left; }
+.is-modern .album-cover__photo { border-width: 0; }
+
+/* 빈티지: 베이지 바탕, 이중 테두리, 바랜 사진 */
+.album-cover.is-vintage { background: var(--primary-soft); }
+.is-vintage .album-cover__inner::before { content: ''; position: absolute; inset: 3.5%; border: 1px solid var(--primary); opacity: .5; pointer-events: none; }
+.is-vintage .album-cover__inner::after { content: ''; position: absolute; inset: 5%; border: 1px solid var(--primary); opacity: .25; pointer-events: none; }
+.is-vintage .album-cover__photo { border-color: var(--border); }
+.is-vintage .album-cover__photo img { filter: sepia(.25) saturate(.9); }
+
+/* 미니멀: 작은 사진이 위, 제목은 아래 왼쪽 */
+.album-cover.is-minimal { background: var(--surface); }
+.is-minimal .album-cover__inner { padding: 12%; align-items: flex-start; text-align: left; gap: 4%; }
+.is-minimal .album-cover__photo-slot { order: 1; flex: 0 0 56%; }
+.album-cover.is-minimal .album-cover__title { order: 2; font-size: calc(6cqw * var(--cover-title-scale, 1)); }
+.is-minimal .album-cover__photo { border-width: 0; }
+
+/* 포토 풀: 사진이 표지 전체, 제목은 아래에 흰 글씨. (사진 크기 조정 없음) */
+.is-fullphoto .album-cover__inner { padding: 8%; justify-content: flex-end; pointer-events: none; }
+.is-fullphoto .album-cover__photo-slot { position: absolute; inset: 0; pointer-events: auto; }
+.is-fullphoto .album-cover__photo-wrap { left: 0; top: 0; width: 100%; height: 100%; transform: none; }
+.is-fullphoto .album-cover__photo { border-width: 0; }
+.is-fullphoto .album-cover__photo-slot::after { content: ''; position: absolute; inset: auto 0 0 0; height: 55%; background: linear-gradient(transparent, rgba(0, 0, 0, .62)); pointer-events: none; }
+.album-cover.is-fullphoto .album-cover__title, .album-cover.is-fullphoto .album-cover__tagline { position: relative; z-index: 1; color: #fff; text-shadow: 0 1px 6px rgba(0, 0, 0, .35); }
+
+/* 폴라로이드: 비스듬한 인화 사진 프레임 */
+.album-cover.is-polaroid { background: var(--primary-soft); }
+.is-polaroid .album-cover__inner { justify-content: center; }
+.is-polaroid .album-cover__photo-slot { order: 1; flex: 0 0 64%; }
+.is-polaroid .album-cover__photo-wrap { box-sizing: border-box; padding: 3% 3% 12%; background: #fff; box-shadow: 0 1.5cqw 4cqw rgba(0, 0, 0, .2); transform: var(--cover-photo-translate) rotate(-3deg); }
+.is-polaroid .album-cover__photo { border-width: 0; }
+.album-cover.is-polaroid .album-cover__title { order: 2; margin-top: 3%; }
+
+/* 린넨: 직물 질감 + 금빛 라벨 */
+.album-cover.is-linen {
+  background-color: var(--primary); border-color: transparent;
+  background-image: repeating-linear-gradient(45deg, rgba(255, 255, 255, .06) 0 2px, transparent 2px 4px), repeating-linear-gradient(-45deg, rgba(0, 0, 0, .07) 0 2px, transparent 2px 4px);
+}
+.is-linen .album-cover__inner { padding: 10%; justify-content: center; gap: 4%; }
+.album-cover.is-linen .album-cover__tagline { color: #f1e2cc; }
+.is-linen .album-cover__photo-slot { order: 1; flex: 0 0 52%; }
+.is-linen .album-cover__photo-wrap { box-sizing: border-box; padding: 2%; border: .6cqw solid #d8b878; }
+.is-linen .album-cover__photo { border-width: 0; }
+.album-cover.is-linen .album-cover__title { order: 2; padding: 2.4cqw 4cqw; background: #f6efe4; color: #4b3424; border: .5cqw solid #d8b878; box-shadow: 0 0 0 1cqw #f6efe4; }
+
+/* 아치: 아치 모양 사진 창 */
+.album-cover.is-arch { background: #f7efe6; }
+.is-arch .album-cover__inner { justify-content: center; }
+.is-arch .album-cover__photo-slot { order: 1; flex: 0 0 60%; }
+.is-arch .album-cover__photo { border-width: 0; border-radius: 50cqw 50cqw 2cqw 2cqw; }
+.album-cover.is-arch .album-cover__title { order: 2; }
+
+/* 표지 스타일 고르기 카드 안의 작은 미리보기 */
+.album-cover-thumb { pointer-events: none; }
+.album-cover-thumb .album-cover { width: 100%; box-shadow: none; border-radius: 3px; }
+
+/* 글상자: 끌어서 옮기고, 선택하면 점선 테두리와 모서리 손잡이가 보인다. */
+.album-cover .album-cover__text {
+  position: absolute; z-index: 3; transform: translate(-50%, -50%); margin: 0; max-width: 100%; display: flex; align-items: center; justify-content: center; box-sizing: border-box; white-space: pre-wrap; overflow-wrap: anywhere; text-align: center; line-height: 1.25;
+  font-family: var(--cover-title-font, var(--font-serif)); font-weight: var(--cover-title-weight, 700); color: inherit;
+}
+.album-cover.is-fullphoto .album-cover__text, .album-cover.is-linen .album-cover__text { color: #fff; text-shadow: 0 1px 6px rgba(0, 0, 0, .35); }
+.album-cover .is-box { cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; }
+.album-cover .is-box:active { cursor: grabbing; }
+.album-cover .is-box-selected { outline: 1px dashed var(--primary); outline-offset: 4px; }
+.album-cover.is-fullphoto .is-box-selected { outline-color: #fff; }
+.album-cover__handle { position: absolute; right: -9px; bottom: -9px; width: 11px; height: 11px; border-radius: 50%; border: 2px solid #fff; background: var(--primary); box-shadow: 0 0 0 1px var(--primary), 0 1px 3px rgba(0, 0, 0, .3); cursor: nwse-resize; touch-action: none; }
+
+
+/* 글상자 변(위·아래·왼쪽·오른쪽)을 끌어 폭·높이를 바꾸는 손잡이. 점선 테두리 위에 놓이는 작은 흰 동그라미 */
+.album-cover__edge { position: absolute; width: 9px; height: 9px; border-radius: 50%; background: #fff; border: 1.5px solid var(--primary); box-shadow: 0 1px 3px rgba(0, 0, 0, .25); touch-action: none; }
+.album-cover__edge.is-l, .album-cover__edge.is-r { top: 50%; margin-top: -4.5px; cursor: ew-resize; }
+.album-cover__edge.is-t, .album-cover__edge.is-b { left: 50%; margin-left: -4.5px; cursor: ns-resize; }
+.album-cover__edge.is-l { left: -9px; } .album-cover__edge.is-r { right: -9px; }
+.album-cover__edge.is-t { top: -9px; } .album-cover__edge.is-b { bottom: -9px; }
+.album-cover .album-cover__title .album-cover__edge, .album-cover .album-cover__title .album-cover__handle { scale: calc(1 / var(--title-zoom, 1)); }
+
+/* 제목: ghost 는 자리만 차지(보이지 않음), visual 이 그 위에 겹쳐서 실제로 보인다. 폭·높이·확대·위치를 바꿔도 사진 칸은 변하지 않는다. */
+.album-cover .album-cover__title-ghost { visibility: hidden; }
+.album-cover .album-cover__title-visual {
+  position: absolute; left: var(--title-left, 50%); top: 50%; visibility: visible; margin: 0; order: 0; max-width: var(--title-maxw, 86cqw); box-sizing: border-box;
+  width: var(--title-w, max-content); min-height: var(--title-h, 0px); display: flex; align-items: center; justify-content: center;
+  translate: calc(var(--title-ax, -50%) + var(--title-x, 0) * 1cqw) calc(-50% + var(--title-y, 0) * 1cqw); scale: var(--title-zoom, 1);
+}
+.album-cover.is-modern .album-cover__title-visual, .album-cover.is-minimal .album-cover__title-visual { --title-left: 0%; justify-content: flex-start; }
+
+/* 글상자 오른쪽 위 삭제(×) 버튼 */
+.album-cover__remove { position: absolute; top: -10px; right: -10px; width: 16px; height: 16px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--ink); color: #fff; font: 700 12px/1 sans-serif; cursor: pointer; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
