@@ -1,0 +1,421 @@
+/* 내 기록 · 가족 공동 수집 · MY 화면이 같이 쓰는 기본 조각 (버튼 · 카드 · 안내 박스 · 목록 행 · 하단 고정 버튼).
+   다른 파트도 쓰고 싶으면 import '../../components/common/ui.css' 하면 된다. 색은 tokens.css 변수만 쓴다. */
+
+/* 버튼 */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 46px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn--primary {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.btn--plain {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--ink);
+}
+
+.btn--outline {
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--primary) 40%, var(--border));
+  color: var(--primary);
+}
+
+.btn--danger {
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--danger) 35%, var(--border));
+  color: var(--danger);
+}
+
+.btn--danger-fill {
+  background: var(--danger);
+  color: var(--on-primary);
+}
+
+.btn--sm {
+  min-height: 34px;
+  padding: 0 var(--space-3);
+  font-size: var(--text-xs);
+}
+
+.btn--block {
+  width: 100%;
+}
+
+.btn-row {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.btn-row > .btn {
+  flex: 1;
+}
+
+/* 카드 */
+.card {
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.card--soft {
+  border-color: color-mix(in srgb, var(--primary) 18%, var(--border));
+  background: var(--primary-soft);
+}
+
+/* 주의가 필요한 영역 (지금 해야 할 일 · 확정 경고 · 내 자료 관리) */
+.card--alert {
+  border-color: color-mix(in srgb, var(--primary) 25%, var(--border));
+  background: color-mix(in srgb, var(--primary-soft) 55%, var(--surface));
+}
+
+/* 어두운 요약 카드 (주문 추적 상단 · 수집 요약) */
+.card--dark {
+  border: 0;
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.card--dark .on-dark-accent {
+  color: color-mix(in srgb, var(--primary) 45%, var(--surface));
+}
+
+.card--dark .on-dark-sub {
+  color: color-mix(in srgb, var(--bg) 70%, var(--ink));
+}
+
+.card__title {
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.card__desc {
+  margin-top: 2px;
+  font-size: var(--text-xs);
+  color: var(--sub);
+}
+
+/* 섹션 제목 */
+.section-title {
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  margin-bottom: var(--space-2);
+}
+
+.section-title--serif {
+  font-family: var(--font-serif);
+  font-size: var(--text-md);
+}
+
+/* 눌러서 이동하는 목록 행 */
+.row-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 52px;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  text-align: left;
+}
+
+.row-link__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.row-link__title {
+  display: block;
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.row-link__desc {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--text-xs);
+  color: var(--sub);
+}
+
+.row-link__icon {
+  flex-shrink: 0;
+  color: var(--primary);
+}
+
+.row-link__chevron {
+  flex-shrink: 0;
+  color: var(--sub);
+}
+
+.row-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* 설정 목록 (테두리 하나 안에 여러 행) */
+.list-group {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.list-group__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 52px;
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--text-sm);
+  text-align: left;
+}
+
+.list-group__item + .list-group__item {
+  border-top: 1px solid color-mix(in srgb, var(--border) 60%, var(--surface));
+}
+
+.list-group__label {
+  flex: 1;
+  min-width: 0;
+}
+
+.list-group__hint {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--sub);
+}
+
+/* 칩 · 배지 */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--primary) 18%, var(--border));
+  border-radius: var(--radius-full);
+  background: var(--primary-soft);
+  font-size: var(--text-xs);
+}
+
+.chip--add {
+  border-style: dashed;
+  background: var(--surface);
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.chip.is-selected {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px var(--space-2);
+  border-radius: var(--space-1);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.badge--solid {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.badge--warn {
+  background: color-mix(in srgb, var(--warn) 14%, var(--surface));
+  color: var(--warn);
+}
+
+.badge--danger {
+  background: color-mix(in srgb, var(--danger) 12%, var(--surface));
+  color: var(--danger);
+}
+
+.badge--ok {
+  background: color-mix(in srgb, var(--ok) 12%, var(--surface));
+  color: var(--ok);
+}
+
+.badge--muted {
+  background: color-mix(in srgb, var(--border) 50%, var(--surface));
+  color: var(--sub);
+}
+
+/* 안내 박스 */
+.notice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  background: color-mix(in srgb, var(--warn) 10%, var(--surface));
+  color: var(--ink);
+}
+
+.notice--danger {
+  background: color-mix(in srgb, var(--danger) 9%, var(--surface));
+}
+
+.notice--ok {
+  background: color-mix(in srgb, var(--ok) 10%, var(--surface));
+}
+
+.notice .btn {
+  align-self: flex-start;
+}
+
+/* 화면 아래 고정 버튼 — 하단 탭 바로 위에 붙는다 */
+.action-bar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom));
+  z-index: 9;
+  transform: translateX(-50%);
+  display: flex;
+  gap: var(--space-2);
+  width: 100%;
+  max-width: var(--app-max-width);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.action-bar > .btn {
+  flex: 1;
+}
+
+.action-bar > .btn--grow {
+  flex: 1.4;
+}
+
+.page--with-action-bar {
+  padding-bottom: calc(var(--space-6) + 72px);
+}
+
+/* 폼 */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.field__label {
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.field__hint {
+  font-size: var(--text-xs);
+  color: var(--sub);
+}
+
+.field__error {
+  font-size: var(--text-xs);
+  color: var(--danger);
+}
+
+.input,
+.textarea,
+.select {
+  width: 100%;
+  min-height: 46px;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+.textarea {
+  min-height: 110px;
+  resize: vertical;
+}
+
+.input:focus,
+.textarea:focus,
+.select:focus {
+  outline: 2px solid color-mix(in srgb, var(--primary) 50%, transparent);
+  outline-offset: 0;
+  border-color: var(--primary);
+}
+
+.muted {
+  color: var(--sub);
+}
+
+.text-xs {
+  font-size: var(--text-xs);
+}
+
+.text-sm {
+  font-size: var(--text-sm);
+}
+
+.text-strong {
+  font-weight: 700;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* 아래에서 잠깐 떴다가 사라지는 알림 */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 84px);
+  z-index: 40;
+  transform: translateX(-50%);
+  max-width: calc(var(--app-max-width) - var(--space-6));
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-full);
+  background: var(--ink);
+  color: var(--bg);
+  font-size: var(--text-sm);
+  box-shadow: var(--shadow-sheet);
+}

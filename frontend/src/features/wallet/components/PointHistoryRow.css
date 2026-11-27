@@ -1,0 +1,43 @@
+.point-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 52px;
+  padding: var(--space-2) 0;
+}
+
+.point-row + .point-row {
+  border-top: 1px solid color-mix(in srgb, var(--border) 60%, var(--surface));
+}
+
+.point-row__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.point-row__reason {
+  font-size: 13px;
+}
+
+.point-row__meta {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--sub);
+}
+
+.point-row__amount {
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.point-row__amount.is-plus {
+  color: var(--ok);
+}
+
+.point-row__amount.is-minus {
+  color: var(--danger);
+}

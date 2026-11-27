@@ -1,0 +1,43 @@
+.wallet-tab {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.pay-add {
+  min-height: 48px;
+  border: 1px dashed color-mix(in srgb, var(--primary) 45%, var(--border));
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.pay-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  text-align: center;
+  color: var(--primary);
+}
+
+.pay-empty .text-sm {
+  margin-bottom: var(--space-3);
+}
+
+.pay-empty__title {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.pay-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}

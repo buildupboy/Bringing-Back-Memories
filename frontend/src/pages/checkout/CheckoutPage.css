@@ -1,0 +1,462 @@
+/* 결제 화면 — 색 · 간격은 토큰만 쓴다 */
+
+.checkout-shell .app-main {
+  /* 결제 화면은 하단 탭 없이 결제 버튼만 둔다 */
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.checkout-bar {
+  bottom: env(safe-area-inset-bottom);
+  padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
+}
+
+.checkout-bar > .btn {
+  min-height: 52px;
+  font-size: var(--text-md);
+}
+
+.checkout-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.checkout-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.checkout-card__title {
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+
+.checkout-link {
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--primary);
+}
+
+/* 주문 상품 */
+.co-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.co-item__cover {
+  --book: var(--primary);
+  flex-shrink: 0;
+  width: 48px;
+  height: 60px;
+  border-radius: 3px 6px 6px 3px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--book) 70%, var(--ink)) 0 5px, var(--book) 5px);
+  box-shadow: var(--shadow-card);
+}
+
+.co-item__cover--tone-1 {
+  --book: var(--ok);
+}
+
+.co-item__cover--tone-2 {
+  --book: var(--warn);
+}
+
+.co-item__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.co-item__title {
+  font-family: var(--font-serif);
+  font-weight: 700;
+}
+
+.co-item__meta {
+  margin-top: 2px;
+  font-size: var(--text-xs);
+  color: var(--sub);
+}
+
+.co-item__price {
+  font-weight: 700;
+}
+
+/* 배송지 */
+.co-ship__label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: 2px;
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.co-ship__who {
+  font-weight: 700;
+  font-size: var(--text-sm);
+}
+
+.co-ship__addr {
+  margin-top: 2px;
+  font-size: var(--text-sm);
+  color: var(--sub);
+  line-height: 1.5;
+}
+
+.co-memo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid color-mix(in srgb, var(--border) 60%, var(--surface));
+}
+
+.co-chip {
+  min-height: 44px;
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--ink);
+}
+
+.co-chip.is-on {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 700;
+}
+
+/* 할인 */
+.co-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 48px;
+  text-align: left;
+}
+
+.co-row:disabled {
+  cursor: default;
+}
+
+.co-row__label {
+  flex-shrink: 0;
+  width: 52px;
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.co-row__value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-sm);
+  color: var(--sub);
+  text-align: right;
+}
+
+.co-row__value.is-applied {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.co-row__chevron {
+  flex-shrink: 0;
+  color: var(--sub);
+}
+
+.co-points {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid color-mix(in srgb, var(--border) 60%, var(--surface));
+}
+
+.co-points__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.co-points__balance {
+  font-size: var(--text-xs);
+  color: var(--sub);
+}
+
+.co-points__input {
+  position: relative;
+  display: flex;
+  gap: var(--space-2);
+}
+
+.co-points__input .input {
+  flex: 1;
+  padding-right: 36px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.co-points__unit {
+  position: absolute;
+  top: 50%;
+  right: calc(var(--space-2) + 96px);
+  transform: translateY(-50%);
+  font-size: var(--text-sm);
+  color: var(--sub);
+}
+
+.co-points__input .btn {
+  flex-shrink: 0;
+  width: 88px;
+  min-height: 46px;
+}
+
+.co-points__input .input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+/* 결제 수단 */
+.co-methods {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.co-method {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 52px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.co-method.is-selected {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary-soft) 60%, var(--surface));
+}
+
+.co-method input,
+.co-agree input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--primary);
+}
+
+.co-method__name {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.co-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: 44px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  color: var(--sub);
+}
+
+/* 결제 금액 */
+.co-sum {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.co-sum > div {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--text-sm);
+}
+
+.co-sum dt {
+  color: var(--sub);
+}
+
+.co-sum > div {
+  gap: var(--space-3);
+}
+
+.co-sum dt {
+  flex-shrink: 0;
+}
+
+.co-sum dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.co-sum .is-discount dd {
+  color: var(--primary);
+}
+
+.co-sum__total {
+  margin-top: var(--space-1);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.co-sum__total dt {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.co-sum__total dd {
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+.co-earn {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--ok) 10%, var(--surface));
+  font-size: var(--text-xs);
+  color: var(--ok);
+}
+
+/* 동의 · 안내 */
+.co-agree {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  font-size: var(--text-sm);
+}
+
+.co-note {
+  margin-top: calc(var(--space-2) * -1);
+  font-size: var(--text-xs);
+  color: var(--sub);
+}
+
+.co-blocker {
+  font-size: var(--text-xs);
+  color: var(--sub);
+  text-align: center;
+}
+
+/* 쿠폰 시트 */
+.coupon-sheet__summary {
+  font-size: var(--text-sm);
+  color: var(--sub);
+}
+
+.coupon-sheet__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-height: 52vh;
+  margin: var(--space-3) 0;
+  overflow-y: auto;
+}
+
+.coupon-opt {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 56px;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.coupon-opt.is-selected {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary-soft) 60%, var(--surface));
+}
+
+.coupon-opt.is-disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.coupon-opt input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--primary);
+}
+
+.coupon-opt__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.coupon-opt__name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.coupon-opt__cond {
+  font-size: var(--text-xs);
+  color: var(--sub);
+}
+
+.coupon-opt__reason {
+  font-size: var(--text-xs);
+  color: var(--danger);
+}
+
+.coupon-opt__discount {
+  font-weight: 700;
+  color: var(--primary);
+}
+
+/* 결제 완료 */
+.co-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-5) 0 var(--space-2);
+  text-align: center;
+}
+
+.co-done__icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.co-done__title {
+  font-family: var(--font-serif);
+  font-size: var(--text-xl);
+  font-weight: 700;
+}
+
+.co-done__desc {
+  font-size: var(--text-sm);
+  color: var(--sub);
+}

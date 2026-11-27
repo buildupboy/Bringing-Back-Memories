@@ -1,0 +1,123 @@
+.join {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 100dvh;
+  max-width: var(--app-max-width);
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-5) calc(var(--space-6) + env(safe-area-inset-bottom));
+  text-align: center;
+  background: var(--bg);
+}
+
+.join__brand {
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--primary);
+}
+
+.join__owner {
+  margin-top: var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--sub);
+}
+
+.join__title {
+  font-size: 25px;
+  line-height: 1.4;
+}
+
+.join__lead {
+  font-size: var(--text-md);
+  color: var(--sub);
+  line-height: 1.7;
+}
+
+/* 큰 글씨 · 큰 버튼 — 어르신이 쓰는 화면 */
+.join__name {
+  width: 100%;
+  margin-top: var(--space-3);
+  text-align: left;
+}
+
+.join__name .field__label {
+  font-size: var(--text-sm);
+}
+
+.join__name .input {
+  min-height: 52px;
+  font-size: var(--text-md);
+}
+
+.join__drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  width: 100%;
+  margin-top: var(--space-2);
+  padding: var(--space-6) var(--space-5);
+  border: 2px dashed color-mix(in srgb, var(--primary) 45%, var(--border));
+  border-radius: var(--radius-md);
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.join__drop-title {
+  margin-top: var(--space-2);
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+.join__drop-hint {
+  font-size: var(--text-sm);
+  color: var(--sub);
+}
+
+.join__progress {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  text-align: left;
+}
+
+.join__mine {
+  width: 100%;
+  margin-top: var(--space-3);
+  text-align: left;
+}
+
+.join__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+}
+
+.join__thumb {
+  position: relative;
+  aspect-ratio: 1;
+}
+
+.join__thumb-tile {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--space-1);
+}
+
+.join__thumb-del {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--ink) 65%, transparent);
+  color: var(--surface);
+}

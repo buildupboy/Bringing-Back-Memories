@@ -1,0 +1,35 @@
+/* 사진 자리표시 톤 — 토큰 색을 섞어 만든다 (hex 직접 사용 금지 규칙) */
+.photo-tile {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--border);
+}
+
+.photo-tile img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.photo-tile--tone-0 {
+  background: linear-gradient(150deg, color-mix(in srgb, var(--border) 70%, var(--primary)), var(--primary));
+}
+.photo-tile--tone-1 {
+  background: linear-gradient(150deg, color-mix(in srgb, var(--border) 80%, var(--warn)), color-mix(in srgb, var(--warn) 80%, var(--ink)));
+}
+.photo-tile--tone-2 {
+  background: linear-gradient(150deg, color-mix(in srgb, var(--border) 75%, var(--ok)), color-mix(in srgb, var(--ok) 85%, var(--ink)));
+}
+.photo-tile--tone-3 {
+  background: linear-gradient(150deg, color-mix(in srgb, var(--primary-soft) 60%, var(--primary)), color-mix(in srgb, var(--primary) 70%, var(--ink)));
+}
+.photo-tile--tone-4 {
+  background: linear-gradient(150deg, var(--border), color-mix(in srgb, var(--sub) 80%, var(--warn)));
+}
+.photo-tile--tone-5 {
+  background: linear-gradient(150deg, color-mix(in srgb, var(--border) 60%, var(--danger)), color-mix(in srgb, var(--danger) 75%, var(--ink)));
+}

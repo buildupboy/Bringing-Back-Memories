@@ -96,11 +96,21 @@ re/
 | `/product/:type` | 상품 상세 (홈 카드 · 만들기 시트 공용) |
 | `/records` | 내 기록 — 진행 중 |
 | `/records/shelf` | 내 기록 — 책장 |
-| `/records/:projectId` | 프로젝트 상세 |
-| `/gather/:projectId` | 가족 공동 수집 |
+| `/records/:projectId` | 프로젝트 상세 · 주문 추적 |
+| `/records/:projectId/proof` · `/proof/revise` | 시안 확인 · 수정 요청 |
+| `/records/:projectId/intake` · `/viewer` · `/reorder` | 원본 인수 확인서 · 디지털 앨범 · 다시 만들기 |
+| `/records/shelf/photos` | 복원 사진 모음 |
+| `/gather/:projectId` · `/invite` · `/duplicates` | 가족 공동 수집 · 초대 링크 · 중복 합침 |
+| `/join/:token` | 가족 업로드 (비로그인 웹, 하단 탭 없음) |
 | `/anniversary` | 기념일 준비 |
 | `/my` | MY |
-| `/my/login` | 로그인 |
+| `/my/family` · `/anniversaries` · `/storage` · `/notifications` · `/support` | 우리 가족 · 기념일 · 내 자료 관리 · 알림 설정 · 고객센터 |
+| `/my/login` | 로그인 · 회원가입 |
+
+### 시연 모드 (Supabase 없이)
+
+`backend/.env` 의 Supabase 값이 비어 있으면 로그인 없이 시연용 계정으로 동작한다. 내 기록 · MY 데이터는 서버 메모리에 있고 노션 시안 숫자대로 자동으로 채워진다 (재시작하면 처음 상태).
+가족 업로드 시연: <http://localhost:5173/join/demo-family> · MY 맨 아래 「시연 데이터 초기화」로 리허설 반복.
 
 하단 탭: **홈 / ＋만들기 / 내 기록 / MY** — `＋만들기` 는 라우트가 아니라 바텀시트.
 

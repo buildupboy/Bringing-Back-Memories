@@ -1,0 +1,70 @@
+.coupon {
+  display: flex;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.coupon.is-expiring {
+  border-color: color-mix(in srgb, var(--danger) 40%, var(--border));
+}
+
+.coupon.is-inactive {
+  opacity: 0.6;
+}
+
+.coupon__value {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 92px;
+  border-right: 1px dashed color-mix(in srgb, var(--primary) 40%, var(--border));
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.coupon__num {
+  font-family: var(--font-serif);
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.coupon__unit {
+  font-size: 11px;
+}
+
+.coupon__body {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-3);
+}
+
+.coupon__name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: 2px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.coupon__cond {
+  font-size: 11px;
+  color: var(--sub);
+  line-height: 1.5;
+}
+
+.coupon__date {
+  margin-top: var(--space-1);
+  font-size: 11px;
+  color: var(--sub);
+}
+
+.coupon.is-expiring .coupon__date {
+  color: var(--danger);
+  font-weight: 700;
+}

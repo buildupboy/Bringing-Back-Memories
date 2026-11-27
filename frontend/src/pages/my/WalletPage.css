@@ -1,0 +1,25 @@
+.wallet {
+  gap: var(--space-3);
+}
+
+.wallet-tabs {
+  display: flex;
+  gap: var(--space-1);
+  margin: 0 calc(var(--space-4) * -1);
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+
+.wallet-tabs__tab {
+  flex: 1;
+  min-height: 44px;
+  border-bottom: 2px solid transparent;
+  font-size: 13px;
+  color: var(--sub);
+}
+
+.wallet-tabs__tab.is-active {
+  border-bottom-color: var(--primary);
+  font-weight: 700;
+  color: var(--primary);
+}

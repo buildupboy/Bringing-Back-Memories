@@ -1,0 +1,50 @@
+.point-hero__label {
+  font-size: 11.5px;
+}
+
+.point-hero__balance {
+  margin-top: var(--space-1);
+  font-family: var(--font-serif);
+  font-size: 31px;
+  font-weight: 700;
+  color: var(--surface);
+}
+
+.point-hero__balance span {
+  margin-left: 2px;
+  font-size: var(--text-md);
+}
+
+.point-hero__expiring {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--bg) 10%, transparent);
+  font-size: 11.5px;
+  color: color-mix(in srgb, var(--bg) 88%, var(--ink));
+}
+
+.point-hero__expiring .icon,
+.point-hero__expiring b {
+  color: color-mix(in srgb, var(--warn) 55%, var(--surface));
+}
+
+.point-history {
+  display: flex;
+  flex-direction: column;
+}
+
+.point-notice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.point-notice__label {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 700;
+}

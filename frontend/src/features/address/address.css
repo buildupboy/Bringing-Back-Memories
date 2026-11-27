@@ -1,0 +1,150 @@
+/* 배송지 — 폼 · 선택 시트 · 요약 (토큰만 쓴다) */
+
+.addr-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.addr-form .chip-row {
+  margin-bottom: var(--space-1);
+}
+
+.addr-chip {
+  min-height: 44px;
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.addr-chip.is-on {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.addr-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  font-size: var(--text-sm);
+}
+
+.addr-check input,
+.addr-pick__item input {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--primary);
+}
+
+/* 요약 한 덩어리 */
+.addr-summary {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.addr-summary__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.addr-summary__head:empty {
+  display: none;
+}
+
+.addr-summary__label {
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.addr-summary__who {
+  font-size: var(--text-sm);
+}
+
+.addr-summary__addr {
+  font-size: var(--text-xs);
+  color: var(--sub);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* 선택 시트 */
+.addr-pick {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-height: 46vh;
+  margin: var(--space-3) 0;
+  overflow-y: auto;
+}
+
+.addr-pick__item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.addr-pick__item input {
+  margin-top: 2px;
+}
+
+.addr-pick__item.is-selected {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary-soft) 60%, var(--surface));
+}
+
+.addr-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  width: 100%;
+  min-height: 44px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  color: var(--sub);
+}
+
+.addr-pick__foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.addr-pick__foot .btn {
+  flex: 1;
+}
+
+.addr-manage {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--sub);
+  text-decoration: underline;
+}
+
+.addr-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 44px;
+  margin-bottom: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--primary);
+  font-weight: 700;
+}

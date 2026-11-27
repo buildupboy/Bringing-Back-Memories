@@ -1,0 +1,268 @@
+// 내 기록 — 책장 · 디지털 앨범 뷰어 · 복원 사진 모음 · 다시 만들기 (노션 N-06 ~ N-09)
+import {
+  PRODUCT_LABEL,
+  REORDER_LABEL,
+  REORDER_PRICE,
+  STEP_TEMPLATES,
+  stepTemplateFor,
+} from '../constants/records.js';
+import { CHECKOUT_RULES, ORDER_KIND, ORDER_STATUS } from '../constants/checkout.js';
+import * as orderRepository from '../repositories/order.repository.js';
+import * as photoRepository from '../repositories/photo.repository.js';
+import * as projectMediaRepository from '../repositories/projectMedia.repository.js';
+import * as projectMemberRepository from '../repositories/projectMember.repository.js';
+import * as projectRepository from '../repositories/project.repository.js';
+import * as historyRepository from '../repositories/projectStatusHistory.repository.js';
+import * as storageSettingRepository from '../repositories/storageSetting.repository.js';
+import { AppError } from '../utils/AppError.js';
+import { addMinutes, DAY_MS } from '../utils/dates.js';
+import { int, oneOf } from '../utils/validate.js';
+import { getOwnedProject } from './projectTimeline.js';
+import { retentionInfo } from './my.service.js';
+
+async function completedBooks(userId) {
+  const books = await projectRepository.findAllByOwner(userId, ['completed']);
+  return books.sort((a, b) => (b.completed_at ?? '').localeCompare(a.completed_at ?? ''));
+}
+
+const toBook = (p) => ({
+  id: p.id,
+  title: p.title,
+  productType: p.product_type,
+  productLabel: PRODUCT_LABEL[p.product_type],
+  year: p.completed_at ? new Date(p.completed_at).getFullYear() : null,
+  pageCount: p.page_count ?? null,
+  coverTone: p.cover_tone ?? 0,
+  hasPhysical: Boolean(p.has_physical),
+  completedAt: p.completed_at,
+});
+
+function reorderOptions(project) {
+  const type = project.product_type;
+  const options = [
+    { type: 'extra_copy', label: REORDER_LABEL.extra_copy, price: REORDER_PRICE.extra_copy[type], description: '같은 책을 한 권 더 · 다른 주소로 선물 발송 가능' },
+    { type: 'revision', label: REORDER_LABEL.revision, price: REORDER_PRICE.revision[type], description: '새로 올라온 사진을 더해 다시 제작 · 기존 사진은 다시 복원하지 않아요' },
+  ];
+  if (!project.has_physical) {
+    options.splice(1, 0, {
+      type: 'to_physical',
+      label: REORDER_LABEL.to_physical,
+      price: Math.max(0, REORDER_PRICE.physical[type] - (project.digital_price_paid ?? 0)),
+      description: '디지털로만 받은 책을 실물로 · 차액만 결제',
+    });
+  }
+  return options;
+}
+
+// GET /shelf
+export async function getShelf(userId) {
+  const books = await completedBooks(userId);
+  const ids = books.map((b) => b.id);
+  const photos = (await photoRepository.findAllByProjects(ids)).filter((p) => p.status === 'restored');
+  const media = await projectMediaRepository.findAllByProjects(ids);
+  const voices = media.filter((m) => m.kind === 'voice');
+
+  // 가족 공동 보관함: 가장 많이 공유된 책 기준
+  let vault = null;
+  for (const book of books) {
+    const shared = (await projectMemberRepository.findAllByProject(book.id)).filter((m) => m.role !== 'owner');
+    if (shared.length > (vault?.sharedCount ?? 0)) {
+      vault = { projectId: book.id, title: book.title, sharedCount: shared.length, members: shared.map((m) => m.display_name) };
+    }
+  }
+
+  // 다시 만들기 박스: 디지털만 산 책이 있으면 「실물로 바꾸기 (차액만)」를 먼저 띄운다
+  const digitalOnly = books.find((b) => !b.has_physical) ?? null;
+  const featured = books[0] ?? null;
+  return {
+    books: books.map(toBook),
+    restoredPhotos: { count: photos.length },
+    voices: {
+      count: voices.length,
+      totalMinutes: Math.round(voices.reduce((sum, v) => sum + v.duration_sec, 0) / 60),
+      projectId: voices[0]?.project_id ?? null, // 목소리가 담긴 책 (뷰어에서 바로 재생)
+    },
+    vault,
+    reorder: featured && {
+      projectId: featured.id,
+      title: featured.title,
+      extraCopyPrice: REORDER_PRICE.extra_copy[featured.product_type],
+    },
+    toPhysical: digitalOnly && {
+      projectId: digitalOnly.id,
+      title: digitalOnly.title,
+      price: Math.max(0, REORDER_PRICE.physical[digitalOnly.product_type] - (digitalOnly.digital_price_paid ?? 0)),
+    },
+  };
+}
+
+async function getOwnedBook(userId, projectId) {
+  const project = await getOwnedProject(userId, projectId);
+  if (project.status !== 'completed') {
+    throw new AppError(404, 'BOOK_NOT_FOUND', '아직 완성되지 않은 기록이에요.');
+  }
+  return project;
+}
+
+const CHAPTERS = {
+  'photo-album': ['처음 만난 날', '우리 집', '함께 떠난 곳', '지금의 우리'],
+  'recipe-book': ['김치와 장', '밥상', '명절 음식', '할머니의 말'],
+  'letter-book': ['첫 편지', '멀리서', '다시 만나', '답장'],
+  'nfc-keyring': ['목소리', '영상'],
+};
+
+// GET /shelf/:id/viewer — 디지털 앨범 (N-07, MVP 에서는 시안 수준)
+//   실물 책의 QR 과 같은 기록 페이지를 쓴다. 페이지 안 재생 카드로 QR 없이 바로 재생.
+export async function getViewer(userId, projectId) {
+  const book = await getOwnedBook(userId, projectId);
+  const media = await projectMediaRepository.findAllByProjects([book.id]);
+  const pageCount = book.page_count ?? 24;
+  const chapters = CHAPTERS[book.product_type] ?? CHAPTERS['photo-album'];
+  const per = Math.ceil(pageCount / chapters.length);
+  return {
+    ...toBook(book),
+    pageCount,
+    toc: chapters.map((title, i) => ({ title, page: i * per + 1 })),
+    pages: Array.from({ length: pageCount }, (_, i) => {
+      const no = i + 1;
+      const item = media.find((m) => m.page_no === no);
+      return {
+        no,
+        tone: (i * 5 + (book.cover_tone ?? 0)) % 6,
+        layout: i % 3,
+        chapter: chapters[Math.min(chapters.length - 1, Math.floor(i / per))],
+        media: item ? { id: item.id, kind: item.kind, title: item.title, durationSec: item.duration_sec } : null,
+      };
+    }),
+    shareable: true,
+    // TODO(N-07): PDF 받기 · 공유 링크 발급은 제작 파트의 완성물 파일이 생기면 연결
+  };
+}
+
+// GET /shelf/photos — 복원 사진 모음 (N-08)
+export async function getRestoredPhotos(userId) {
+  const books = await completedBooks(userId);
+  const photos = (await photoRepository.findAllByProjects(books.map((b) => b.id))).filter(
+    (p) => p.status === 'restored',
+  );
+  const groups = new Map();
+  for (const p of photos) {
+    const key = p.year_label ?? '연도 모름';
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push({
+      id: p.id,
+      tone: p.tone ?? 0,
+      caption: p.caption,
+      bookTitle: books.find((b) => b.id === p.project_id)?.title ?? null,
+      width: p.width,
+      height: p.height,
+    });
+  }
+  const storage = await storageSettingRepository.findByUser(userId);
+  return {
+    total: photos.length,
+    groups: [...groups.entries()]
+      .sort(([a], [b]) => a.localeCompare(b, 'ko'))
+      .map(([yearLabel, items]) => ({ yearLabel, count: items.length, photos: items })),
+    retention: retentionInfo(storage),
+  };
+}
+
+// GET /shelf/:id/reorder — 다시 만들기 선택지 (N-09)
+export async function getReorderOptions(userId, projectId) {
+  const book = await getOwnedBook(userId, projectId);
+  return { book: toBook(book), options: reorderOptions(book) };
+}
+
+// POST /shelf/:id/reorder — 다시 만들기 (추가 1권 / 실물 전환 / 개정판)
+//   여기서는 "결제 전 주문서"만 만든다. 금액은 서버 가격표로 계산하고, 프론트는 /checkout/:orderId 로 넘어간다.
+//   제작(프로젝트 생성)은 결제가 끝난 뒤 order.service 가 fulfillReorder 를 불러서 시작한다.
+export async function reorder(userId, projectId, body = {}) {
+  const book = await getOwnedBook(userId, projectId);
+  const options = reorderOptions(book);
+  const type = oneOf(body.type, '다시 만들기 종류', options.map((o) => o.type));
+  const option = options.find((o) => o.type === type);
+  const quantity = type === 'extra_copy' ? int(body.quantity ?? 1, '수량', { min: 1, max: 10 }) : 1;
+
+  const now = new Date().toISOString();
+  const order = await orderRepository.insert({
+    user_id: userId,
+    kind: ORDER_KIND.REORDER,
+    status: ORDER_STATUS.PENDING,
+    order_no: null, // 결제가 끝나면 붙인다
+    title: `${book.title} · ${REORDER_LABEL[type]}`,
+    coupon_kind: type, // 쿠폰 적용 범위 판단용 (revision 전용 쿠폰 등)
+    items: [
+      {
+        label: REORDER_LABEL[type],
+        title: book.title,
+        productType: book.product_type,
+        productLabel: PRODUCT_LABEL[book.product_type],
+        coverTone: book.cover_tone ?? 0,
+        unitPrice: option.price,
+        quantity,
+        amount: option.price * quantity,
+      },
+    ],
+    payload: { sourceProjectId: book.id, type, quantity },
+    shipping: null,
+    expires_at: addMinutes(now, CHECKOUT_RULES.ORDER_EXPIRE_HOURS * 60),
+  });
+
+  return {
+    orderId: order.id,
+    type,
+    label: REORDER_LABEL[type],
+    quantity,
+    amount: option.price * quantity,
+    paymentRequired: true,
+  };
+}
+
+// 결제 완료 후 — 새 프로젝트를 만들고 제작 단계를 시작한다. (order.service 만 부른다)
+export async function fulfillReorder(userId, order) {
+  const { sourceProjectId, type, quantity } = order.payload;
+  const book = await getOwnedProject(userId, sourceProjectId);
+  const now = new Date().toISOString();
+  const isRevision = type === 'revision';
+  const created = await projectRepository.insert({
+    owner_id: userId,
+    product_type: book.product_type,
+    title: isRevision ? `${book.title} 개정판` : book.title,
+    intake_method: 'mobile',
+    status: isRevision ? 'draft' : 'producing',
+    order_no: order.order_no,
+    order_id: order.id,
+    thumb_tone: book.thumb_tone ?? 0,
+    page_count: book.page_count,
+    reorder_of: book.id,
+    reorder_type: type,
+    quantity,
+    shipping: order.shipping,
+    has_physical: true,
+  });
+
+  // 추가 1권 · 실물 전환은 편집이 끝난 책이라 인쇄부터. 개정판은 처음 단계부터.
+  const template = isRevision ? stepTemplateFor(book.product_type, 'mobile') : STEP_TEMPLATES.reprint;
+  let expected = Date.now();
+  for (const [i, step] of template.entries()) {
+    const state = i === 0 ? 'done' : i === 1 ? 'current' : 'pending';
+    if (state !== 'done') expected += step.days * DAY_MS;
+    await historyRepository.insert({
+      project_id: created.id,
+      seq: i + 1,
+      key: step.key,
+      label: step.label,
+      state,
+      needs_customer: step.needsCustomer,
+      action: step.action,
+      occurred_at: state === 'done' ? now : null,
+      expected_at: state === 'done' ? null : new Date(expected).toISOString(),
+      detail: i === 0 ? `「${book.title}」 ${REORDER_LABEL[type]} · 결제 완료` : null,
+      progress_text: null,
+      due_at: null,
+    });
+  }
+  await projectRepository.update(created.id, { expected_arrival_at: new Date(expected).toISOString() });
+  return created;
+}

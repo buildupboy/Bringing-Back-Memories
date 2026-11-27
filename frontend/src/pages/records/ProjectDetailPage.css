@@ -1,0 +1,40 @@
+.tracking-hero {
+  padding: var(--space-4) var(--space-4) var(--space-4);
+}
+
+.tracking-hero__eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+}
+
+.tracking-hero__headline {
+  margin-top: var(--space-2);
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--bg);
+}
+
+.tracking-hero__sub {
+  margin-top: var(--space-2);
+  font-size: var(--text-xs);
+}
+
+.tracking-hero__progress {
+  margin-top: var(--space-4);
+}
+
+.tracking-why {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  font-size: var(--text-xs);
+  color: var(--sub);
+}
+
+.tracking-why .icon {
+  flex-shrink: 0;
+  margin-top: 1px;
+}

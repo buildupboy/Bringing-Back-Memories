@@ -16,9 +16,10 @@
   --overlay: rgb(35 31 28 / 0.45);
 
   /* typography */
-  --font-sans: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui,
-    'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
-  --font-serif: 'Noto Serif KR', 'Nanum Myeongjo', AppleMyungjo, serif;
+  /* 시안 기준: 제목 Gowun Batang · 본문 Noto Sans KR (index.html 에서 Google Fonts 로 불러온다) */
+  --font-sans: 'Noto Sans KR', 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont,
+    system-ui, 'Apple SD Gothic Neo', sans-serif;
+  --font-serif: 'Gowun Batang', 'Noto Serif KR', 'Nanum Myeongjo', AppleMyungjo, serif;
 
   --text-xs: 12px;
   --text-sm: 14px;

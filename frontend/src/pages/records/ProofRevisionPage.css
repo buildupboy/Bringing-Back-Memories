@@ -1,0 +1,16 @@
+.revise-due {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--primary-soft) 70%, var(--surface));
+  font-size: var(--text-xs);
+}
+
+.revise-picked {
+  margin-top: var(--space-2);
+}

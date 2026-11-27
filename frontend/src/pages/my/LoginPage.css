@@ -1,0 +1,169 @@
+.login__lead {
+  font-family: var(--font-serif);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.login__social {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+/* 간편 로그인 로고 버튼 — 각 사 브랜드 가이드의 공식 색을 그대로 쓴다.
+   (색은 토큰만 쓴다는 규칙의 예외: 카카오 · 구글 로고는 색을 바꾸면 가이드 위반이다) */
+.login__logos {
+  --brand-kakao: #fee500;
+  --brand-kakao-symbol: #000000;
+  --brand-google-red: #ea4335;
+  --brand-google-blue: #4285f4;
+  --brand-google-yellow: #fbbc05;
+  --brand-google-green: #34a853;
+}
+
+.login__logos {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-5);
+}
+
+.login__logo {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-full);
+  transition: transform 0.12s ease;
+}
+
+.login__logo:active {
+  transform: scale(0.94);
+}
+
+.login__logo:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
+.login__logo--kakao {
+  background: var(--brand-kakao);
+  color: var(--brand-kakao-symbol);
+}
+
+.login__logo--google {
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.login__logo--google .g-red {
+  fill: var(--brand-google-red);
+}
+
+.login__logo--google .g-blue {
+  fill: var(--brand-google-blue);
+}
+
+.login__logo--google .g-yellow {
+  fill: var(--brand-google-yellow);
+}
+
+.login__logo--google .g-green {
+  fill: var(--brand-google-green);
+}
+
+/* 프로젝트에서 아직 안 켠 로그인 — 누르면 「준비 중」 안내 */
+.login__logo.is-off {
+  opacity: 0.45;
+}
+
+.login__social-error {
+  text-align: center;
+}
+
+.login__divider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--text-xs);
+  color: var(--sub);
+}
+
+.login__divider::before,
+.login__divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.login__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.login__terms {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.login__term {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+  font-size: var(--text-sm);
+}
+
+.login__term input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--primary);
+}
+
+.login__term--all {
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--border);
+  font-weight: 700;
+}
+
+.login__switch {
+  align-self: center;
+  min-height: 44px;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.login__section {
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--sub);
+}
+
+.login__switch--sub {
+  color: var(--sub);
+  font-weight: 500;
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+/* 내 정보 — dl 기본 여백 없애기 */
+.profile-info {
+  margin: 0;
+}
+
+.profile-info dd {
+  margin: 0;
+  font-size: var(--text-sm);
+}

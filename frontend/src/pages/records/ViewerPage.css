@@ -1,0 +1,130 @@
+.viewer-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 380px;
+  padding: var(--space-5) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  touch-action: pan-y;
+}
+
+.viewer-page__chapter {
+  font-family: var(--font-serif);
+  font-size: var(--text-sm);
+  color: var(--sub);
+}
+
+.viewer-page__photo {
+  height: 180px;
+}
+
+.viewer-page__photo--1 {
+  height: 220px;
+}
+
+.viewer-page__photo--2 {
+  height: 150px;
+}
+
+.viewer-page__line {
+  display: block;
+  width: 80%;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--border) 60%, var(--bg));
+}
+
+.viewer-page__line--short {
+  width: 55%;
+}
+
+.viewer-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.viewer-nav__count {
+  font-size: var(--text-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.viewer-toc {
+  display: flex;
+  flex-direction: column;
+}
+
+/* 페이지 안 재생 카드 — QR 을 찍지 않고 바로 재생 */
+.media-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: auto;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--primary-soft);
+}
+
+.media-card__play {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.media-card__pause {
+  width: 12px;
+  height: 14px;
+  border-left: 4px solid currentColor;
+  border-right: 4px solid currentColor;
+}
+
+.media-card__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.media-card__kind {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.media-card__title {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.media-card__track {
+  position: relative;
+  display: block;
+  height: 4px;
+  margin-top: var(--space-1);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--primary) 20%, var(--surface));
+  overflow: hidden;
+}
+
+.media-card__track span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--primary);
+}
+
+.media-card__time {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--sub);
+  font-variant-numeric: tabular-nums;
+}

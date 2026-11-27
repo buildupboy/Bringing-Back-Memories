@@ -1,12 +1,17 @@
+// /api/v1/orders — 주문 · 결제 (굿즈픽 C-01 ~ C-05 를 RE 에 맞게). 전부 로그인 필요.
+//   주문서는 각 화면(예: N-09 다시 만들기 POST /shelf/:id/reorder)이 만들고, 결제는 여기서 한다.
+//   TODO(결제 파트): 주문 내역(Y-06) GET /orders, 주문 취소 · 환불
 import { Router } from 'express';
-// import { requireAuth } from '../middlewares/requireAuth.js';
+import * as orderController from '../controllers/order.controller.js';
+import { requireAuth } from '../middlewares/requireAuth.js';
 
 const router = Router();
 
-// TODO(order): 주문 생성, 결제 확인, 주문 내역
-//   패턴은 home.routes.js 참고:
-//   routes/order.routes.js → controllers/order.controller.js
-//     → services/order.service.js → repositories/<테이블>.repository.js
-//   인증이 필요하면 requireAuth 를 붙이고 req.user.id 를 쓴다.
+router.use(requireAuth);
+
+router.get('/:id/checkout', orderController.getCheckout); //  C-01 결제 화면 데이터 (주문 · 배송지 · 쿠폰 · 결제 수단 · 금액)
+router.post('/:id/quote', orderController.quote); //           { couponId, pointsToUse } → 금액 다시 계산
+router.post('/:id/pay', orderController.pay); //               { couponId, pointsToUse, paymentMethodId, shipping, agreed, expectedTotal }
+router.get('/:id', orderController.getOrder); //               C-05 결제 완료 · 주문 상세
 
 export default router;

@@ -1,0 +1,31 @@
+.invite-link {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.invite-link__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.invite-link__url {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.invite-link .btn--sm {
+  align-self: flex-start;
+}
+
+.invite-expire {
+  margin: var(--space-3) 0;
+}
+
+.invite-perm {
+  margin-top: var(--space-2);
+}
