@@ -17,10 +17,10 @@ export default function PromptSheet({ promptId, onClose }) {
           <span className="home-chip">{prompt.chip}</span>
           <p className="prompt-sheet__lead">{prompt.lead}</p>
           <div className="prompt-sheet__compare">
-            <Thumb tone="sepia">
+            <Thumb tone="sepia" src={prompt.beforeImageUrl}>
               <span className="prompt-sheet__label">{prompt.beforeLabel}</span>
             </Thumb>
-            <Thumb tone="warm">
+            <Thumb tone="warm" src={prompt.afterImageUrl}>
               <span className="prompt-sheet__label">{prompt.afterLabel}</span>
             </Thumb>
           </div>

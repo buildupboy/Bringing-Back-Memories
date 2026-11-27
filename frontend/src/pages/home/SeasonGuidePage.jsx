@@ -9,15 +9,17 @@ export default function SeasonGuidePage() {
   const { guideId } = useParams();
   const query = useSeasonGuide(guideId);
   const save = useSaveGuideProgress(guideId);
-  const [checked, setChecked] = useState(() => new Set());
+  const [localChecked, setLocalChecked] = useState(null);
   const [shared, setShared] = useState(false);
   const guide = query.data;
+  // 처음에는 서버에 저장된 체크 상태, 한 번 누른 뒤부터는 화면 상태를 쓴다
+  const checked = localChecked ?? new Set(guide?.checkedItems ?? []);
 
   function toggle(id) {
     const next = new Set(checked);
     if (next.has(id)) next.delete(id);
     else next.add(id);
-    setChecked(next);
+    setLocalChecked(next);
     save.mutate([...next]);
   }
 

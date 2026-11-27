@@ -1,8 +1,7 @@
 // H-09 알림
-import { useSearchParams, useNavigate } from 'react-router-dom';
+import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import { Icon, QueryState, SubHeader } from './components/HomeUI.jsx';
 import { useNotifications, useReadAllNotifications, useReadNotification } from './useHomeQueries.js';
-import { PREVIEW_STATES, getPreviewState, setPreviewState } from './previewState.js';
 import './HomeSubPages.css';
 
 const FILTERS = [
@@ -21,16 +20,9 @@ export default function NotificationsPage() {
   const readOne = useReadNotification();
   const readAll = useReadAllNotifications();
 
-  // 개발용: 홈 상태를 고르면 바로 홈으로 돌아가 보여 준다.
-  const previewState = getPreviewState() ?? 'B';
-  function previewHome(state) {
-    setPreviewState(state);
-    navigate('/');
-  }
-
   function open(n) {
     if (!n.read) readOne.mutate(n.id);
-    navigate(n.to);
+    if (n.to) navigate(n.to);
   }
 
   return (
@@ -45,13 +37,12 @@ export default function NotificationsPage() {
       />
       <div className="home-subpage__body">
         {import.meta.env.DEV && (
-          <div className="home-preview" aria-label="개발용 홈 상태 미리보기">
-            <span>홈 상태 미리보기</span>
-            {PREVIEW_STATES.map((s) => (
-              <button key={s} type="button" className={previewState === s ? 'is-active' : ''} onClick={() => previewHome(s)}>
-                {s}
-              </button>
-            ))}
+          <div className="home-preview" aria-label="개발용 바로가기">
+            <span>개발용 바로가기</span>
+            {/* 장바구니 진입 위치(홈 상단 아이콘 등)가 정해지기 전까지 여기서 연다 */}
+            <Link to="/cart" className="home-preview__link">
+              장바구니 ›
+            </Link>
           </div>
         )}
 

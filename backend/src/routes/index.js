@@ -4,6 +4,7 @@ import { ok } from '../utils/response.js';
 
 import anniversaryRoutes from './anniversary.routes.js';
 import authRoutes from './auth.routes.js';
+import cartRoutes from './cart.routes.js';
 import gatherRoutes from './gather.routes.js';
 import homeRoutes from './home.routes.js';
 import myRoutes from './my.routes.js';
@@ -29,5 +30,6 @@ router.use('/orders', orderRoutes);
 router.use('/shelf', shelfRoutes);
 router.use('/anniversaries', anniversaryRoutes);
 router.use('/my', myRoutes);
+router.use('/cart', cartRoutes);
 
 export default router;

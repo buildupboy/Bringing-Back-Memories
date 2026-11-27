@@ -17,14 +17,11 @@ import {
 } from './components/HomeSections.jsx';
 import { QueryState } from './components/HomeUI.jsx';
 import PromptSheet from './PromptSheet.jsx';
-import { getPreviewState } from './previewState.js';
 import { useHome, useUnreadCount } from './useHomeQueries.js';
 import './HomePage.css';
 
 export default function HomePage() {
-  // 목업 시연용: 알림 화면에서 고른 상태(A~D)로 본다. 실제 API 에서는 무시된다.
-  const previewState = import.meta.env.DEV ? getPreviewState() : undefined;
-  const homeQuery = useHome(previewState);
+  const homeQuery = useHome();
   const { data: unreadCount = 0 } = useUnreadCount();
   const [openPromptId, setOpenPromptId] = useState(null);
   const home = homeQuery.data;

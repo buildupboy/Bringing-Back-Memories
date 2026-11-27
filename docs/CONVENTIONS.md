@@ -38,8 +38,8 @@
 ```
 routes/home.routes.js           router.get('/summary', homeController.getSummary)
 controllers/home.controller.js  res.json(ok(await homeService.getSummary()))
-services/home.service.js        productRepository.findAllActive() 조합
-repositories/product.repository.js   (지금은 목업 — TODO)
+services/home.service.js        productOptionRepository.findActiveBase() 조합
+repositories/product_option.repository.js   product_options 테이블 쿼리
 ```
 
 ### 파일 이름

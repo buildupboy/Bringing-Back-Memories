@@ -19,6 +19,7 @@ import AlbumVoicePage from './pages/album/AlbumVoicePage.jsx';
 import AlbumVoiceTextPage from './pages/album/AlbumVoiceTextPage.jsx';
 import AlbumContentPage from './pages/album/AlbumContentPage.jsx';
 import AnniversaryPage from './pages/anniversary/AnniversaryPage.jsx';
+import CartPage from './pages/cart/CartPage.jsx';
 import GatherPage from './pages/gather/GatherPage.jsx';
 import HomePage from './pages/home/HomePage.jsx';
 import NotificationsPage from './pages/home/NotificationsPage.jsx';
@@ -61,6 +62,7 @@ export const router = createBrowserRouter([
       { path: '/home/guides/:guideId', element: <SeasonGuidePage /> },
       { path: '/home/notifications', element: <NotificationsPage /> },
       { path: '/home/search', element: <SearchPage /> },
+      { path: '/cart', element: <CartPage /> },
       { path: '/product/:type', element: <ProductPage /> },
       { path: '/album/start', element: <AlbumStartPage /> },
       { path: '/album/tutorial', element: <AlbumTutorialPage /> },

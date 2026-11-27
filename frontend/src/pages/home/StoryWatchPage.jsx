@@ -84,14 +84,37 @@ export default function StoryWatchPage() {
         </>
       )}
 
+      {/* 영상이 없는(또는 못 불러온) 이야기는 대표 사진을 같은 방식으로 보여 준다 */}
+      {story && (!story.videoUrl || failed) && story.thumbnailUrl && (
+        <>
+          <img className="story-watch__video-bg" src={story.thumbnailUrl} alt="" aria-hidden="true" />
+          <img className="story-watch__video" src={story.thumbnailUrl} alt="" />
+        </>
+      )}
+
       <div className="story-watch__top">
         <button type="button" className="story-watch__icon" aria-label="닫기" onClick={close}>
           <Icon name="close" size={22} />
         </button>
-        <div className="story-watch__bars" aria-hidden="true">
-          {stories.map((s, i) => (
-            <i key={s.id} className={i < index ? 'is-done' : i === index ? 'is-now' : ''} />
-          ))}
+        <div className="story-watch__bars">
+          {stories.map((s, i) =>
+            // 아직 안 본(회색) 칸을 누르면 그 이야기로 넘어간다
+            i > index ? (
+              <button
+                key={s.id}
+                type="button"
+                className="story-watch__bar"
+                aria-label={`${i + 1}번째 이야기 보기: ${s.title}`}
+                onClick={() => navigate(`/home/stories/${s.id}/watch`, { replace: true })}
+              >
+                <i />
+              </button>
+            ) : (
+              <span key={s.id} className="story-watch__bar" aria-hidden="true">
+                <i className={i < index ? 'is-done' : 'is-now'} />
+              </span>
+            ),
+          )}
         </div>
         <button type="button" className="story-watch__icon" aria-label={muted ? '소리 켜기' : '소리 끄기'} onClick={() => setMuted((m) => !m)}>
           <Icon name={muted ? 'mute' : 'sound'} size={20} />

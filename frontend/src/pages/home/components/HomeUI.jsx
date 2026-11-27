@@ -1,5 +1,5 @@
 // 홈 파트 화면들이 같이 쓰는 작은 UI 조각. 다른 파트에서도 쓰게 되면 components/common 으로 올린다.
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { findProduct } from '../../../constants/products.js';
 import './HomeUI.css';
 
@@ -35,7 +35,8 @@ export function Icon({ name, size = 20, className = '' }) {
 export function PlayIcon({ size = 14 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" className="home-play-icon">
-      <path d="M8 5v14l11-7z" />
+      {/* 모서리를 둥글린 삼각형. 무게중심이 가운데보다 아주 살짝 오른쪽 — 버튼에서 따로 밀지 않는다 */}
+      <path d="M9 6.6v10.8c0 .9 1 1.4 1.7.9l8.2-5.4c.7-.4.7-1.4 0-1.8l-8.2-5.4C10 5.2 9 5.7 9 6.6z" />
     </svg>
   );
 }
@@ -81,6 +82,14 @@ export function SubHeader({ title, action, fallback = '/' }) {
 
 export function QueryState({ query, label }) {
   if (query.isPending) return <p className="home-state">{label} 불러오는 중…</p>;
+  // 로그인이 필요한 API 가 401 을 주면 오류 대신 로그인 안내
+  if (query.isError && query.error?.status === 401)
+    return (
+      <div className="home-state">
+        <p>로그인하면 {label}을(를) 볼 수 있어요.</p>
+        <Link to="/my/login">로그인하기 ›</Link>
+      </div>
+    );
   if (query.isError)
     return (
       <div className="home-state home-state--error">

@@ -20,8 +20,7 @@ import {
   setStoryLike,
 } from '../../api/home.api.js';
 
-export const useHome = (previewState) =>
-  useQuery({ queryKey: homeKeys.home(previewState), queryFn: () => fetchHome(previewState) });
+export const useHome = () => useQuery({ queryKey: homeKeys.home(), queryFn: fetchHome });
 
 export const useStories = (category) =>
   useQuery({ queryKey: homeKeys.stories(category), queryFn: () => fetchStories(category), placeholderData: keepPreviousData });

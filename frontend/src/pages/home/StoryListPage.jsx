@@ -1,7 +1,7 @@
 // H-04 다른 가족 이야기 목록
 import { Link, useSearchParams } from 'react-router-dom';
 import { PRODUCTS } from '../../constants/products.js';
-import { QueryState, SubHeader, Thumb, formatDuration, productLabel } from './components/HomeUI.jsx';
+import { PlayIcon, QueryState, SubHeader, Thumb, formatDuration, productLabel } from './components/HomeUI.jsx';
 import { useStories } from './useHomeQueries.js';
 import './HomeSubPages.css';
 
@@ -37,15 +37,18 @@ export default function StoryListPage() {
         <ul className="story-list">
           {query.data?.map((s) => (
             <li key={s.id}>
+              {/* 유튜브 목록처럼: 16:9 썸네일 + 재생 시간, 아래에 제목 두 줄과 정보 한 줄 */}
               <Link to={`/home/stories/${s.id}`} className="story-list__item">
-                <Thumb tone={s.tone} className="story-list__thumb">
-                  <span className="home-rail__time">{formatDuration(s.durationSec)}</span>
+                <Thumb tone={s.tone} className="story-list__thumb" src={s.thumbnailUrl}>
+                  <span className="story-list__time">
+                    <PlayIcon size={11} />
+                    {formatDuration(s.durationSec)}
+                  </span>
                 </Thumb>
-                <span className="story-list__text">
-                  <span className="home-chip">{productLabel(s.category)}</span>
-                  <strong>{s.title}</strong>
-                  <small>{s.familyLabel}</small>
-                </span>
+                <strong className="story-list__title">{s.title}</strong>
+                <small className="story-list__meta">
+                  {[productLabel(s.category), s.familyLabel, s.publishedLabel].filter(Boolean).join(' · ')}
+                </small>
               </Link>
             </li>
           ))}
