@@ -8,17 +8,30 @@ import { CHECKLIST, GAP, SCENES, SEGMENTS, VIDEOS } from './mock.js';
 import { mmss, readAllVideos, toEditableSegs } from './videoRead.js';
 import { Badge, Body, Btn, Foot, Icon, RHeader, Screen } from './ui.jsx';
 
+function VideoSourceButtons({ onRecord, onPick }) {
+  const fileRef = useRef(null);
+
+  function pickFiles(event) {
+    const files = Array.from(event.target.files ?? []);
+    event.target.value = '';
+    if (files.length) onPick(files);
+  }
+
+  return (
+    <>
+      <input ref={fileRef} type="file" accept="video/*" multiple hidden onChange={pickFiles} />
+      <Btn onClick={onRecord}>앱에서 바로 촬영하기</Btn>
+      <Btn kind="line" onClick={() => fileRef.current?.click()}>앨범에서 영상 선택</Btn>
+    </>
+  );
+}
+
 /* ---------- R-02 ---------- */
 export function VideoGuidePage() {
   const navigate = useNavigate();
-  const fileRef = useRef(null);
   const { setPickedVideos } = useRecipe();
 
-  // 앨범(파일 선택창)에서 고른 영상. 아직 업로드 API 가 없어 브라우저 메모리(blob URL)에만 둔다.
-  const onPick = (e) => {
-    const files = Array.from(e.target.files ?? []);
-    e.target.value = ''; // 같은 파일을 다시 골라도 change 가 뜨도록
-    if (!files.length) return;
+  const onPick = (files) => {
     setPickedVideos(files);
     navigate('/recipe/video/organize');
   };
@@ -53,9 +66,7 @@ export function VideoGuidePage() {
         </button>
       </Body>
       <Foot note="이미 찍어둔 영상도 괜찮아요 · 여러 개 선택 가능">
-        <input ref={fileRef} type="file" accept="video/*" multiple hidden onChange={onPick} />
-        <Btn onClick={() => navigate('/recipe/video/record')}>앱에서 바로 촬영하기</Btn>
-        <Btn kind="line" onClick={() => fileRef.current?.click()}>앨범에서 영상 선택</Btn>
+        <VideoSourceButtons onRecord={() => navigate('/recipe/video/record')} onPick={onPick} />
         {/* 테스트용 영상이 없을 때: 개발 서버에서만 보인다. 목업 영상 3개로 바로 다음 화면. */}
         {import.meta.env.DEV && (
           <Btn kind="line" onClick={() => { setPickedVideos([]); navigate('/recipe/video/organize'); }}>샘플 영상으로 테스트 (개발용)</Btn>
@@ -68,23 +79,38 @@ export function VideoGuidePage() {
 /* ---------- R-03 ---------- */
 export function VideoOrganizePage() {
   const navigate = useNavigate();
-  const { pickedVideos, setGapScene, gapDone, markSource, videoReading, videoReadingValid, setVideoReading, videoSegs, gapInfo } = useRecipe();
+  const { pickedVideos, addPickedVideos, setGapScene, gapDone, markSource, videoReading, videoReadingValid, setVideoReading, videoSegs, gapInfo } = useRecipe();
 
   const realVideo = pickedVideos.length > 0; // 고른 영상이 있으면 실제 영상 (자료로 담기 전이라 sources.video 는 아직 false)
-  // 앨범에서 고르거나 앱에서 찍은 영상은 AI 가 읽어서 장면을 나눈다 (처음 한 번만, 결과는 저장해 둔다)
-  const [rs, setRs] = useState(realVideo && !videoReadingValid ? 'loading' : 'idle'); // idle | loading | error
+  const [addingVideo, setAddingVideo] = useState(false);
+  const [failedVideos, setFailedVideos] = useState(null);
+  const [retryCount, setRetryCount] = useState(0);
   const [progress, setProgress] = useState('');
-  const started = useRef(false);
-  const run = async () => {
-    setRs('loading');
-    const agg = await readAllVideos(pickedVideos.map((v) => ({ id: v.id, name: v.name, url: v.url })), setProgress);
-    if (!agg) { setRs('error'); return; }
-    setVideoReading(agg);
-    setRs('idle');
-  };
+  const rs = !realVideo || videoReadingValid ? 'idle' : failedVideos === pickedVideos ? 'error' : 'loading';
+
+  // 영상 목록이 바뀌면 다시 분석하고 이전 목록의 결과는 적용하지 않는다.
   useEffect(() => {
-    if (realVideo && !videoReadingValid && !started.current) { started.current = true; run(); }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!pickedVideos.length || videoReadingValid) return undefined;
+    let active = true;
+    const timer = setTimeout(async () => {
+      setProgress('');
+      const result = await readAllVideos(pickedVideos, (message) => {
+        if (active) setProgress(message);
+      });
+      if (!active) return;
+      if (result) setVideoReading(result);
+      else setFailedVideos(pickedVideos);
+    }, 0);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [pickedVideos, retryCount, setVideoReading, videoReadingValid]);
+
+  function retryReading() {
+    setFailedVideos(null);
+    setRetryCount((count) => count + 1);
+  }
 
   // 영상 목록: 실제 영상은 AI(또는 사용자가 고친) 구간으로 막대를 그리고, 샘플은 목업 그대로
   const videos = realVideo
@@ -141,7 +167,7 @@ export function VideoOrganizePage() {
           <div className="r-notice">
             <Icon name="warn" size={18} />
             <span className="r-grow">영상을 읽지 못했어요. 영상 형식이 열리지 않거나 서버에 연결되지 않았어요.</span>
-            <Btn small kind="line" onClick={run}>다시 읽기</Btn>
+            <Btn small kind="line" onClick={retryReading}>다시 읽기</Btn>
           </div>
         )}
         {!gapDone && (realVideo ? Boolean(gapInfo) : true) && (
@@ -150,11 +176,26 @@ export function VideoOrganizePage() {
           <span>{realVideo ? videos[gapInfo.videoIndex]?.name : (videos[1]?.name ?? videos[0].name)} {GAP.from}~{GAP.to} 소리가 작아요 · <button type="button" className="r-link" onClick={() => { setGapScene(null); setCheck(true); }}>이 부분 다시 보기</button></span>
         </div>
         )}
-        <Btn kind="line">+ 영상 추가하기</Btn>
+        <Btn kind="line" onClick={() => setAddingVideo(true)}>+ 영상 추가하기</Btn>
       </Body>
       <Foot note="원본 영상은 그대로 보관돼요 · QR에 넣을 부분은 나중에 골라요">
         <Btn disabled={rs === 'loading'} onClick={() => { markSource('video'); navigate('/recipe/collect'); }}>{rs === 'loading' ? 'AI가 읽는 중…' : '다음: 자료 모으기'}</Btn>
       </Foot>
+
+      <BottomSheet open={addingVideo} onClose={() => setAddingVideo(false)} title="영상 추가하기">
+        <div className="r-sheet">
+          <VideoSourceButtons
+            onRecord={() => {
+              setAddingVideo(false);
+              navigate('/recipe/video/record', { state: { fromOrganize: true } });
+            }}
+            onPick={(files) => {
+              addPickedVideos(files);
+              setAddingVideo(false);
+            }}
+          />
+        </div>
+      </BottomSheet>
 
       <BottomSheet open={check} onClose={() => setCheck(false)} title={`소리가 작은 부분 (${GAP.from}~${GAP.to})`}>
         <div className="r-sheet">

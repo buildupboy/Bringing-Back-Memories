@@ -3,8 +3,6 @@
 import { lazy, Suspense } from 'react';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import AppLayout from './components/layout/AppLayout.jsx';
-import AlbumStartPage from './pages/album/AlbumStartPage.jsx';
-import AlbumTutorialPage from './pages/album/AlbumTutorialPage.jsx';
 import AlbumMethodPage from './pages/album/AlbumMethodPage.jsx';
 import AlbumCollectPage from './pages/album/AlbumCollectPage.jsx';
 import AlbumRecurringPage from './pages/album/AlbumRecurringPage.jsx';
@@ -84,8 +82,8 @@ export const router = createBrowserRouter([
       { path: '/album/login', element: <AlbumLoginPage /> }, // 사진첩용 로그인·가입 (앱 공통 로그인이 생기기 전까지)
       { path: '/join/:token', element: <AlbumJoinPage /> }, // 가족 초대 주소(로그인 없이 사진 올리기)
       { path: '/qr/:mediaId', element: <DeferredAlbumPage Page={AlbumQrPlayPage} /> }, // 사진첩 목소리·동영상 QR (로그인 없이)
-      { path: '/album/start', element: <AlbumStartPage /> },
-      { path: '/album/tutorial', element: <AlbumTutorialPage /> },
+      { path: '/album/start', element: <Navigate to="/album/method" replace /> },
+      { path: '/album/tutorial', element: <Navigate to="/album/method" replace /> },
       { path: '/album/method', element: <AlbumMethodPage /> },
       { path: '/album/collect', element: <AlbumCollectPage /> },
       { path: '/album/recurring', element: <AlbumRecurringPage /> },

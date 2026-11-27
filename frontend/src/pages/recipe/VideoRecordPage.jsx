@@ -1,6 +1,6 @@
 // 앱 안에서 바로 요리 영상을 촬영한다. 여러 번 나눠 찍을 수 있고, 끝나면 찍은 영상들이 "올린 영상"으로 담긴다.
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useRecipe } from './RecipeContext.jsx';
 import { Body, Btn, Foot, Icon, RHeader, Screen } from './ui.jsx';
 import { fixWebmDuration } from './videoFix.js';
@@ -15,6 +15,7 @@ function pickMime() {
 
 export function VideoRecordPage() {
   const navigate = useNavigate();
+  const fromOrganize = useLocation().state?.fromOrganize;
   const { addPickedVideos } = useRecipe();
   const videoRef = useRef(null);
   const streamRef = useRef(null);
@@ -107,13 +108,19 @@ export function VideoRecordPage() {
     const ext = clips[0].blob.type.includes('mp4') ? 'mp4' : 'webm';
     const files = clips.map((c, i) => new File([c.blob], `촬영한 영상 ${i + 1}.${ext}`, { type: c.blob.type }));
     addPickedVideos(files);
-    navigate('/recipe/video/organize', { replace: true });
+    if (fromOrganize) navigate(-1);
+    else navigate('/recipe/video/organize', { replace: true });
+  };
+
+  const close = () => {
+    if (fromOrganize) navigate(-1);
+    else navigate('/recipe/video/guide', { replace: true });
   };
 
   const live = state !== 'idle';
   return (
     <Screen>
-      <RHeader title="영상 촬영" left="close" onLeft={() => navigate('/recipe/video/guide', { replace: true })} right={live ? fmt(sec) : clips.length ? `${clips.length}개 촬영함` : undefined} />
+      <RHeader title="영상 촬영" left="close" onLeft={close} right={live ? fmt(sec) : clips.length ? `${clips.length}개 촬영함` : undefined} />
       <Body>
         <div className="r-camera" style={{ overflow: 'hidden', minHeight: 260 }}>
           <video ref={videoRef} playsInline muted style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: camOn ? 'block' : 'none', transform: facing === 'user' ? 'scaleX(-1)' : undefined }} />

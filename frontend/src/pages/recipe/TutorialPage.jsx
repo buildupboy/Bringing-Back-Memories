@@ -1,9 +1,9 @@
 // T-01~04. 레시피북 튜토리얼
 import { useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { TUTORIAL } from './mock.js';
 import TutorialArt from './TutorialArt.jsx';
-import { Btn, Body, Foot, Screen } from './ui.jsx';
+import { Btn, Body, Foot, RHeader, Screen } from './ui.jsx';
 
 // 그림은 TutorialArt.jsx 의 SVG 일러스트. 남는 높이를 채우는 크림색 판 안에 가운데로 놓는다.
 function Art({ kind }) {
@@ -16,6 +16,7 @@ function Art({ kind }) {
 
 export default function TutorialPage() {
   const navigate = useNavigate();
+  const { state } = useLocation();
   const [page, setPage] = useState(0);
   const startX = useRef(null);
   const last = page === TUTORIAL.length - 1;
@@ -24,20 +25,32 @@ export default function TutorialPage() {
   const finish = () => navigate('/recipe/new', { replace: true, state: { skippedTutorial: !last } });
   const go = (delta) => setPage((p) => Math.min(TUTORIAL.length - 1, Math.max(0, p + delta)));
 
+  function goBack() {
+    if (page > 0) {
+      go(-1);
+    } else if (state?.fromCreate) {
+      navigate('/', { replace: true, state: { openCreate: true } });
+    } else if (window.history.state?.idx > 0) {
+      navigate(-1);
+    } else {
+      navigate('/', { replace: true });
+    }
+  }
+
   return (
     <Screen>
-      <header className="r-head" style={{ gridTemplateColumns: '1fr auto' }}>
-        <div className="r-dots" aria-label={`${page + 1} / ${TUTORIAL.length}`}>
-          {TUTORIAL.map((_, i) => (
-            <i key={i} className={i === page ? 'is-on' : ''} />
-          ))}
-        </div>
-        {!last && (
-          <button type="button" className="r-head__side" onClick={finish}>
-            건너뛰기
-          </button>
+      <RHeader
+        title={(
+          <span className="r-dots" aria-label={`${page + 1} / ${TUTORIAL.length}`}>
+            {TUTORIAL.map((_, i) => (
+              <i key={i} className={i === page ? 'is-on' : ''} />
+            ))}
+          </span>
         )}
-      </header>
+        onLeft={goBack}
+        right={last ? undefined : '건너뛰기'}
+        onRight={finish}
+      />
       <Body className="r-body--fit">
         <div
           className="r-tut"

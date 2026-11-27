@@ -16,6 +16,9 @@ export function HomeTopBar({ unreadCount }) {
           <Icon name="bell" size={22} />
           {unreadCount > 0 && <i className="home-top__dot" />}
         </Link>
+        <Link to="/cart" className="home-top__btn" aria-label="장바구니">
+          <Icon name="cart" size={22} />
+        </Link>
       </nav>
     </header>
   );

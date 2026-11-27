@@ -6,6 +6,7 @@ import './HomeUI.css';
 const PATHS = {
   search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm9 16-4-4',
   bell: 'M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zm4 5h4',
+  cart: 'M3 4h2l2.4 11h11.7l2.2-8H5.7M10 20a1 1 0 1 0 0-.01M18 20a1 1 0 1 0 0-.01',
   back: 'm15 4-8 8 8 8',
   close: 'M6 6l12 12M18 6 6 18',
   chevron: 'm9 5 7 7-7 7',
