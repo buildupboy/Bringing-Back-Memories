@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { mergeSources } from '../../api/recipe.api.js';
-import { completeMeasureCheck } from '../../api/records.api.js'; // 내 기록 · My 파트: 계량 확인 끝 → 주문 추적
+import { useQueryClient } from '@tanstack/react-query';
+import { completeMeasureCheck, recordKeys } from '../../api/records.api.js'; // 내 기록 · My 파트: 계량 확인 끝 → 주문 추적
 import { readAllVideos } from './videoRead.js';
 import BottomSheet from '../../components/common/BottomSheet.jsx';
 import { useRecipe } from './RecipeContext.jsx';
@@ -144,11 +145,15 @@ export function ResultPage() {
   const recordsProjectId = openMeasure ? searchParams.get('projectId') : null;
   const [finishing, setFinishing] = useState(false);
   const [finishError, setFinishError] = useState(null);
+  const queryClient = useQueryClient();
   const finishMeasureCheck = async () => {
     setFinishing(true);
     setFinishError(null);
     try {
-      await completeMeasureCheck(recordsProjectId);
+      const project = await completeMeasureCheck(recordsProjectId);
+      // 주문 추적 · 진행 중 목록이 예전(1분 캐시) 화면을 보여주지 않게 바로 바꾼다
+      queryClient.setQueryData(recordKeys.project(recordsProjectId), project);
+      queryClient.invalidateQueries({ queryKey: recordKeys.all });
       navigate(`/records/${recordsProjectId}`, { replace: true });
     } catch (e) {
       setFinishError(e.message ?? '내 기록에 반영하지 못했어요. 잠시 뒤 다시 시도해 주세요.');
