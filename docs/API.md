@@ -197,7 +197,7 @@ API 를 추가하면 이 문서의 "구현됨" 섹션에 요청/응답 예시를
 ### 1:1 문의 (Y-07) 🔒
 
 화면: `/my/support/inquiry` (남기기, `?orderId=` · `?projectId=` 로 주문 미리 선택) · `/my/support/inquiries` (내 문의) · `/my/support/inquiries/:id`.
-아직 DB 테이블이 없어 시연 저장소에 둔다 — 설계안 `backend/supabase/drafts/my_inquiries.sql` (팀 확인 후 적용).
+DB `inquiries` 에 저장한다 (`backend/supabase/migrations/20261128_my_inquiries.sql`, RE 프로젝트 적용 완료). Supabase 가 없으면 시연 저장소.
 
 | 메서드 | 경로 | 설명 |
 | --- | --- | --- |

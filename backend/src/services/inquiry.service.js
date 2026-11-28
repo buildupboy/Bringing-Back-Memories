@@ -4,6 +4,7 @@
 import { INQUIRY_RULES, INQUIRY_STATUS, INQUIRY_STATUS_LABEL, INQUIRY_TYPES } from '../constants/support.js';
 import * as inquiryRepository from '../repositories/inquiry.repository.js';
 import * as orderRepository from '../repositories/order.repository.js';
+import * as userAccountRepository from '../repositories/userAccount.repository.js';
 import { AppError } from '../utils/AppError.js';
 import { createLimiter } from '../utils/rateLimit.js';
 import { oneOf, str } from '../utils/validate.js';
@@ -67,6 +68,7 @@ export async function createInquiry(user, body = {}) {
   const project = projectId ? await getOwnedProject(user.id, String(projectId)) : null;
 
   limiter.hit(user.id); // 검증을 통과한 문의만 센다
+  await userAccountRepository.ensureRow({ id: user.id, email: user.email }); // inquiries.user_id → users(id)
   const row = await inquiryRepository.insert({
     user_id: user.id,
     type,
