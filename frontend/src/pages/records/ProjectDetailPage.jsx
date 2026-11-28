@@ -95,12 +95,12 @@ export default function ProjectDetailPage() {
                   <Icon name="chevron" size={16} className="row-link__chevron" />
                 </Link>
               )}
-              {/* 가족과 함께 모으기 — 사진첩은 만드는 중(draft)에도 모을 수 있다 (사진첩 화면과 같은 데이터) */}
+              {/* 함께 모으기 — 사진첩은 만드는 중(draft)에도 모을 수 있다 (사진첩 화면과 같은 데이터) */}
               {(p.status === 'collecting' || (p.status === 'draft' && p.productType === 'photo-album')) && (
                 <Link to={`/gather/${p.id}`} className="row-link">
                   <Icon name="people" className="row-link__icon" />
                   <span className="row-link__body">
-                    <span className="row-link__title">가족과 함께 모으기</span>
+                    <span className="row-link__title">함께 모으기</span>
                     <span className="row-link__desc">수집 현황 · 초대 링크</span>
                   </span>
                   <Icon name="chevron" size={16} className="row-link__chevron" />

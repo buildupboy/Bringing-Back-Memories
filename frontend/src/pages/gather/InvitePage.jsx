@@ -26,7 +26,7 @@ export default function InvitePage() {
 
   return (
     <section className="page">
-      <PageHeader title="가족에게 링크 보내기" backTo={`/gather/${projectId}`} />
+      <PageHeader title="함께할 사람에게 링크 보내기" backTo={`/gather/${projectId}`} />
       <QueryState query={query}>
         {(s) => {
           const resolved = resolveInvite(s);
@@ -52,7 +52,7 @@ export default function InvitePage() {
                       type="button"
                       className="btn btn--primary"
                       onClick={async () => {
-                        const r = await shareInvite({ url, title: s.project.title, ownerName: me.data?.nickname ?? '가족' });
+                        const r = await shareInvite({ url, title: s.project.title, ownerName: me.data?.nickname ?? 'RE 회원' });
                         if (r === 'copied') toast.show('링크와 안내 문구를 복사했어요. 카톡에 붙여넣어 주세요');
                       }}
                     >
@@ -132,7 +132,7 @@ export default function InvitePage() {
                   ))}
                 </div>
                 <p className="text-xs muted invite-perm">
-                  가족은 사진을 올리고 자기가 올린 사진만 지울 수 있어요. 다른 사람이 올린 사진은 지우지 못해요.
+                  함께하는 사람은 사진을 올리고 자기가 올린 사진만 지울 수 있어요. 다른 사람이 올린 사진은 지우지 못해요.
                 </p>
               </section>
 

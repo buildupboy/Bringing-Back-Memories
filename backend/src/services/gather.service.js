@@ -169,7 +169,7 @@ export async function getJoinInfo(token, guestKey) {
   const { member, photos } = await myUploads(project.id, guestKey);
   return {
     projectTitle: project.title,
-    ownerName: owner?.nickname ?? '가족',
+    ownerName: owner?.nickname ?? 'RE 회원',
     expiresAt: link.expires_at,
     myName: member?.display_name ?? null,
     myCount: photos.length,

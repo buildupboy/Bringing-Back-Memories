@@ -93,7 +93,7 @@ export default function AlbumJoinPage() {
           <>
             <div className="album-flow__heading">
               <h1>{info.albumTitle}</h1>
-              <p>가족이 함께 만드는 사진첩이에요. 이름을 쓰고 사진을 올려 주세요. 로그인은 필요 없어요.</p>
+              <p>함께 만드는 사진첩이에요. 이름을 쓰고 사진을 올려 주세요. 로그인은 필요 없어요.</p>
             </div>
             {!guest ? (
               <label className="album-stage__field">내 이름

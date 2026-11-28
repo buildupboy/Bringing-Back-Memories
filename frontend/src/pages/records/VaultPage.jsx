@@ -1,4 +1,4 @@
-// N-06 가족 공동 보관함 — 완성된 책을 형제자매가 같이 보고, 그 뒤에도 사진을 계속 더하는 곳.
+// N-06 공동 보관함 — 완성된 책을 가족 · 연인 · 친구와 같이 보고, 그 뒤에도 사진을 계속 더하는 곳.
 //   함께 보는 가족 · 보관 중인 책 · 가족이 새로 올린 사진 · 사진 추가 받기 · 다음 제안(개정판 · 명절 미니 캘린더)
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -54,21 +54,21 @@ function InviteCard({ book, toast, dayOptions }) {
   const url = link ? inviteUrl(link.path) : null;
 
   const share = async () => {
-    const r = await shareInvite({ url, title: book.title, ownerName: me.data?.nickname ?? '가족' });
-    if (r === 'copied') toast.show('링크를 복사했어요. 가족 단톡방에 붙여 넣어 주세요');
+    const r = await shareInvite({ url, title: book.title, ownerName: me.data?.nickname ?? 'RE 회원' });
+    if (r === 'copied') toast.show('링크를 복사했어요. 단톡방에 붙여 넣어 주세요');
   };
 
   return (
     <div className="card vault-invite">
       <p className="text-strong">「{book.title}」에 사진 더 받기</p>
-      <p className="muted text-sm">링크를 받은 가족은 앱 설치 · 회원가입 없이 사진을 올릴 수 있어요. 책은 바뀌지 않고 보관함에만 쌓여요.</p>
+      <p className="muted text-sm">링크를 받은 사람은 앱 설치 · 회원가입 없이 사진을 올릴 수 있어요. 책은 바뀌지 않고 보관함에만 쌓여요.</p>
       {link ? (
         <>
           <p className="vault-invite__url text-xs">{url}</p>
           <p className="text-xs muted">{formatMonthDay(link.expiresAt)}까지 쓸 수 있어요</p>
           <div className="btn-row">
             <button type="button" className="btn btn--primary" onClick={share}>
-              가족에게 보내기
+              링크 보내기
             </button>
             <button
               type="button"
@@ -107,8 +107,8 @@ function Vault({ vault, toast }) {
   if (vault.books.length === 0) {
     return (
       <div className="card vault-empty">
-        <p className="text-strong">아직 가족과 나눈 책이 없어요</p>
-        <p className="muted text-sm">책이 완성되면 형제자매와 같이 보고, 사진을 계속 더할 수 있어요.</p>
+        <p className="text-strong">아직 함께 나눈 책이 없어요</p>
+        <p className="muted text-sm">책이 완성되면 가족 · 연인 · 친구와 같이 보고, 사진을 계속 더할 수 있어요.</p>
         <Link to="/records/shelf" className="btn btn--plain btn--sm">
           책장으로
         </Link>
@@ -122,12 +122,12 @@ function Vault({ vault, toast }) {
         <p className="vault-hero__count">
           <b>{vault.photos.total}</b>장
         </p>
-        <p className="muted text-sm">책을 만든 뒤 가족이 더 올린 사진이에요. 다음 책의 재료가 돼요.</p>
+        <p className="muted text-sm">책을 만든 뒤 함께 더 올린 사진이에요. 다음 책의 재료가 돼요.</p>
       </section>
 
       <section className="vault-section" aria-labelledby="vault-family">
         <h2 id="vault-family" className="section-title">
-          함께 보는 가족 {vault.members.length}명
+          함께 보는 사람 {vault.members.length}명
         </h2>
         <ul className="vault-members">
           {vault.members.map((m) => (
@@ -148,7 +148,7 @@ function Vault({ vault, toast }) {
           새로 쌓인 사진
         </h2>
         {vault.photos.recent.length === 0 ? (
-          <p className="muted text-sm">아직 없어요. 아래 링크로 가족에게 사진을 받아 보세요.</p>
+          <p className="muted text-sm">아직 없어요. 아래 링크로 사진을 받아 보세요.</p>
         ) : (
           <ul className="vault-photos">
             {vault.photos.recent.map((p) => (
@@ -178,7 +178,7 @@ function Vault({ vault, toast }) {
               <span className="row-link__body">
                 <span className="row-link__title">{b.title}</span>
                 <span className="row-link__desc">
-                  {b.productLabel} · {b.year} · {b.sharedWith.join(' · ') || '가족'}과 함께 · 새 사진 {b.newPhotoCount}장
+                  {b.productLabel} · {b.year} · {b.sharedWith.join(' · ') || '함께하는 사람'}과 함께 · 새 사진 {b.newPhotoCount}장
                 </span>
               </span>
               <Icon name="chevron" size={16} className="row-link__chevron" />
@@ -195,7 +195,7 @@ export default function VaultPage() {
   const toast = useToast();
   return (
     <section className="page">
-      <PageHeader title="가족 공동 보관함" backTo="/records/shelf" />
+      <PageHeader title="공동 보관함" backTo="/records/shelf" />
       <QueryState query={query}>{(vault) => <Vault vault={vault} toast={toast} />}</QueryState>
       <Toast state={toast} />
     </section>

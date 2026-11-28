@@ -29,7 +29,7 @@ function duplicateGroups(photos) {
   return [...bySha.values()].filter((list) => list.length > 1);
 }
 
-const uploaderOf = (p) => p.contributor_name ?? (p.uploaded_by_member_id ? '가족' : '나');
+const uploaderOf = (p) => p.contributor_name ?? (p.uploaded_by_member_id ? '함께하는 사람' : '나');
 
 async function toPhoto(p) {
   return {

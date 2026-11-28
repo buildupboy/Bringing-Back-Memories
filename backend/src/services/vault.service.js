@@ -1,4 +1,4 @@
-// N-06 가족 공동 보관함 — 완성된 책을 형제자매가 같이 보고, 그 뒤에도 사진을 계속 더하는 곳.
+// N-06 공동 보관함 — 완성된 책을 가족 · 연인 · 친구와 같이 보고, 그 뒤에도 사진을 계속 더하는 곳.
 //   노션 「3차 발표」: 연인 보관함은 없애고 보관함은 내 기록의 공동 보관함으로 / 가족이 올린 사진은 다음 제안의 재료
 //   - 1년이 지나거나 새 사진이 쌓이면 → 개정판 제안
 //   - 명절이 다가오면 → 보관함 사진으로 미니 캘린더 제안
@@ -50,7 +50,7 @@ export async function getVault(userId) {
     if (shared.length === 0 && bookPhotos.length === 0) continue; // 가족과 나누지 않은 책은 보관함에 없다
 
     for (const m of shared) {
-      const name = m.display_name ?? '가족';
+      const name = m.display_name ?? '함께하는 사람';
       const prev = members.get(name);
       members.set(name, {
         name,
@@ -71,7 +71,7 @@ export async function getVault(userId) {
       coverTone: book.cover_tone ?? book.thumb_tone ?? 0,
       year: (book.completed_at ?? book.created_at).slice(0, 4),
       completedAt: book.completed_at ?? null,
-      sharedWith: shared.map((m) => m.display_name ?? '가족'),
+      sharedWith: shared.map((m) => m.display_name ?? '함께하는 사람'),
       newPhotoCount: bookPhotos.length,
       monthsSinceMade: monthsSince(book.completed_at),
       invite: active ? toLink(active) : null,
@@ -90,7 +90,7 @@ export async function getVault(userId) {
         title: `「${book.title}」 개정판`,
         description:
           book.newPhotoCount > 0
-            ? `만든 지 ${book.monthsSinceMade}개월 · 가족이 새로 올린 사진 ${book.newPhotoCount}장을 더해 다시 만들어요`
+            ? `만든 지 ${book.monthsSinceMade}개월 · 함께 새로 올린 사진 ${book.newPhotoCount}장을 더해 다시 만들어요`
             : `만든 지 ${book.monthsSinceMade}개월 · 그동안 모은 사진으로 다시 만들어요`,
         to: `/records/${book.id}/reorder?type=revision`,
       });
@@ -118,7 +118,7 @@ export async function getVault(userId) {
         id: p.id,
         tone: p.tone ?? 0,
         thumbDataUrl: p.thumb_data_url ?? null,
-        uploaderName: p.uploader_name ?? '가족',
+        uploaderName: p.uploader_name ?? '함께하는 사람',
         bookTitle: p.bookTitle,
         createdAt: p.created_at,
       })),

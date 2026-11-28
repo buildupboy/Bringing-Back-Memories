@@ -135,7 +135,7 @@ function ShelfBooks({ query }) {
                 <RowLink
                   to="/records/shelf/vault"
                   icon="people"
-                  title="가족 공동 보관함"
+                  title="공동 보관함"
                   desc={`${shelf.vault.members.join(' · ')} ${shelf.vault.sharedCount}명과 공유 중 · 사진 추가 받기`}
                 />
               )}

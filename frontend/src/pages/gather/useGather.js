@@ -1,5 +1,6 @@
 // 가족 공동 수집 화면들의 react-query 훅
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { fetchMe, myKeys } from '../../api/my.api.js';
 import {
   createInviteLink,
   fetchDuplicates,
@@ -99,4 +100,41 @@ export async function shareInvite({ url, title, ownerName }) {
   }
   await navigator.clipboard.writeText(`${text}\n${url}`);
   return 'copied';
+}
+
+// 링크 보내기 · 복사 — 링크가 없거나 이 기기가 주소를 모르면 새로 만들어서 보낸다
+export function useGatherShare(projectId, notify) {
+  const me = useQuery({ queryKey: myKeys.me(), queryFn: fetchMe });
+  const createInvite = useCreateInvite(projectId);
+
+  const ensureLink = async (summary) => {
+    const link = resolveInvite(summary);
+    return link?.path ? link : createInvite.mutateAsync(undefined);
+  };
+
+  const onShare = async (summary) => {
+    try {
+      const link = await ensureLink(summary);
+      const result = await shareInvite({
+        url: inviteUrl(link.path),
+        title: summary.project.title,
+        ownerName: me.data?.nickname ?? 'RE 회원',
+      });
+      if (result === 'copied') notify?.('링크와 안내 문구를 복사했어요. 카톡에 붙여넣어 주세요');
+    } catch (e) {
+      notify?.(e.message ?? '링크를 만들지 못했어요. 잠시 뒤 다시 시도해 주세요');
+    }
+  };
+
+  const onCopy = async (summary) => {
+    try {
+      const link = await ensureLink(summary);
+      await navigator.clipboard.writeText(inviteUrl(link.path));
+      notify?.('링크를 복사했어요');
+    } catch (e) {
+      notify?.(e.message ?? '링크를 복사하지 못했어요');
+    }
+  };
+
+  return { onShare, onCopy, pending: createInvite.isPending };
 }
