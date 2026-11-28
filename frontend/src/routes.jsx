@@ -3,8 +3,6 @@
 import { lazy, Suspense } from 'react';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import AppLayout from './components/layout/AppLayout.jsx';
-import AlbumStartPage from './pages/album/AlbumStartPage.jsx';
-import AlbumTutorialPage from './pages/album/AlbumTutorialPage.jsx';
 import AlbumMethodPage from './pages/album/AlbumMethodPage.jsx';
 import AlbumCollectPage from './pages/album/AlbumCollectPage.jsx';
 import AlbumRecurringPage from './pages/album/AlbumRecurringPage.jsx';
@@ -27,6 +25,7 @@ import CheckoutCompletePage from './pages/checkout/CheckoutCompletePage.jsx';
 import CheckoutLayout from './pages/checkout/CheckoutLayout.jsx';
 import CheckoutPage from './pages/checkout/CheckoutPage.jsx';
 import DuplicatesPage from './pages/gather/DuplicatesPage.jsx';
+import CartPage from './pages/cart/CartPage.jsx';
 import GatherPage from './pages/gather/GatherPage.jsx';
 import InvitePage from './pages/gather/InvitePage.jsx';
 import JoinUploadPage from './pages/gather/JoinUploadPage.jsx';
@@ -34,9 +33,17 @@ import HomePage from './pages/home/HomePage.jsx';
 import AddressesPage from './pages/my/AddressesPage.jsx';
 import AnniversariesPage from './pages/my/AnniversariesPage.jsx';
 import FamilyPage from './pages/my/FamilyPage.jsx';
+import NotificationsPage from './pages/home/NotificationsPage.jsx';
+import RecommendationPage from './pages/home/RecommendationPage.jsx';
+import SearchPage from './pages/home/SearchPage.jsx';
+import SeasonGuidePage from './pages/home/SeasonGuidePage.jsx';
+import ShowcaseBookPage from './pages/home/ShowcaseBookPage.jsx';
+import StoryDetailPage from './pages/home/StoryDetailPage.jsx';
+import StoryListPage from './pages/home/StoryListPage.jsx';
+import StoryWatchPage from './pages/home/StoryWatchPage.jsx';
 import LoginPage from './pages/my/LoginPage.jsx';
 import MyPage from './pages/my/MyPage.jsx';
-import NotificationsPage from './pages/my/NotificationsPage.jsx';
+import MyNotificationsPage from './pages/my/NotificationsPage.jsx'; // 홈 알림함(pages/home)과 이름이 겹쳐 My 를 붙였다
 import ProfileCompletePage from './pages/my/ProfileCompletePage.jsx';
 import ProfilePage from './pages/my/ProfilePage.jsx';
 import InquiriesPage from './pages/my/InquiriesPage.jsx';
@@ -99,12 +106,21 @@ export const router = createBrowserRouter([
     element: <AppLayout />,
     children: [
       { path: '/', element: <HomePage /> },
+      { path: '/home/stories', element: <StoryListPage /> },
+      { path: '/home/stories/:storyId', element: <StoryDetailPage /> },
+      { path: '/home/stories/:storyId/watch', element: <StoryWatchPage /> },
+      { path: '/home/books/:bookId', element: <ShowcaseBookPage /> },
+      { path: '/home/recommendations/:recoId', element: <RecommendationPage /> },
+      { path: '/home/guides/:guideId', element: <SeasonGuidePage /> },
+      { path: '/home/notifications', element: <NotificationsPage /> },
+      { path: '/home/search', element: <SearchPage /> },
+      { path: '/cart', element: <CartPage /> },
       { path: '/product/:type', element: <ProductPage /> },
       { path: '/album/login', element: <AlbumLoginPage /> }, // 사진첩용 로그인·가입 (앱 공통 로그인이 생기기 전까지)
       { path: '/join/:token', element: <AlbumJoinPage /> }, // 가족 초대 주소(로그인 없이 사진 올리기)
       { path: '/qr/:mediaId', element: <DeferredAlbumPage Page={AlbumQrPlayPage} /> }, // 사진첩 목소리·동영상 QR (로그인 없이)
-      { path: '/album/start', element: <AlbumStartPage /> },
-      { path: '/album/tutorial', element: <AlbumTutorialPage /> },
+      { path: '/album/start', element: <Navigate to="/album/method" replace /> },
+      { path: '/album/tutorial', element: <Navigate to="/album/method" replace /> },
       { path: '/album/method', element: <AlbumMethodPage /> },
       { path: '/album/collect', element: <AlbumCollectPage /> },
       { path: '/album/recurring', element: <AlbumRecurringPage /> },
@@ -176,7 +192,7 @@ export const router = createBrowserRouter([
       { path: '/my/family', element: <FamilyPage /> }, //                    Y-02
       { path: '/my/anniversaries', element: <AnniversariesPage /> }, //      Y-03
       { path: '/my/storage', element: <StoragePage /> }, //                  Y-04
-      { path: '/my/notifications', element: <NotificationsPage /> }, //      Y-05
+      { path: '/my/notifications', element: <MyNotificationsPage /> }, //      Y-05
       { path: '/my/support', element: <SupportPage /> }, //                  Y-07
       { path: '/my/support/inquiry', element: <InquiryPage /> }, //          Y-07 1:1 문의하기 (?orderId= · ?projectId=)
       { path: '/my/support/inquiries', element: <InquiriesPage /> }, //      Y-07 내 문의

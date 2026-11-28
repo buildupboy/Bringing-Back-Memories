@@ -15,6 +15,7 @@ function Icon({ d }) {
 
 const ICON = {
   home: 'M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z',
+  plus: 'M12 5v14M5 12h14',
   records: 'M6 3h9l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm3 8h6m-6 4h6',
   my: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 9a7 7 0 0 1 14 0',
 };
@@ -27,8 +28,8 @@ export default function BottomNav({ onCreateClick }) {
         <span>홈</span>
       </NavLink>
 
-      <button type="button" className="bottom-nav__tab bottom-nav__create" onClick={onCreateClick}>
-        <span className="bottom-nav__create-circle" aria-hidden="true">＋</span>
+      <button type="button" className="bottom-nav__tab" onClick={onCreateClick}>
+        <Icon d={ICON.plus} />
         <span>만들기</span>
       </button>
 

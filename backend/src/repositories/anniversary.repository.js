@@ -1,5 +1,8 @@
+// 위: MY › 기념일 (시연 저장소) / 아래: 홈이 읽는 기념일 (DB)
 // 테이블: anniversaries
+import { supabase } from '../lib/supabase.js';
 import * as db from './_mock/db.js';
+import { unwrap } from './_supabaseErrors.js';
 
 const T = 'anniversaries';
 
@@ -28,4 +31,15 @@ export async function remove(id) {
 export async function clearFamilyMember(ownerId, familyMemberId) {
   const rows = db.findMany(T, (r) => r.owner_id === ownerId && r.family_member_id === familyMemberId);
   for (const row of rows) db.update(T, row.id, { family_member_id: null });
+}
+
+// ── 홈 (읽기 전용, Supabase) ──
+export async function findAllByUser(userId) {
+  return unwrap(await supabase.from('anniversaries').select('id, name, date, repeat_yearly').eq('user_id', userId));
+}
+
+export async function findByIdForUser(userId, id) {
+  return unwrap(
+    await supabase.from('anniversaries').select('id, name, date, repeat_yearly').eq('user_id', userId).eq('id', id).maybeSingle(),
+  );
 }

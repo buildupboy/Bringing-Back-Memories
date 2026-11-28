@@ -59,3 +59,13 @@ export function pick(body, keys) {
   for (const key of keys) if (body && Object.hasOwn(body, key)) out[key] = body[key];
   return out;
 }
+
+// ── uuid (홈 · 장바구니) ──
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export const isUuid = (value) => typeof value === 'string' && UUID.test(value);
+
+// uuid 가 아니면 DB 까지 가지 않고 바로 404 (Postgres 가 형식 오류를 500 으로 내지 않게)
+export function assertUuid(value, notFoundCode, message) {
+  if (!isUuid(value)) throw new AppError(404, notFoundCode, message);
+}

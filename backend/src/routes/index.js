@@ -4,6 +4,7 @@ import { ok } from '../utils/response.js';
 
 import anniversaryRoutes from './anniversary.routes.js';
 import authRoutes from './auth.routes.js';
+import cartRoutes from './cart.routes.js';
 import gatherRoutes from './gather.routes.js';
 import homeRoutes from './home.routes.js';
 import letterOcrRoutes from './letter_ocr.routes.js';
@@ -42,6 +43,7 @@ router.use('/orders', orderRoutes);
 router.use('/shelf', shelfRoutes);
 router.use('/anniversaries', anniversaryRoutes);
 router.use('/my', myRoutes);
+router.use('/cart', cartRoutes);
 router.use('/me', meRoutes); // 지갑 (결제 수단 · 쿠폰 · 적립금)
 
 export default router;

@@ -113,10 +113,41 @@ export async function update(id, patch) {
   return toProject(saved);
 }
 
+// ── 홈 · 장바구니 (읽기 전용, Supabase) ──
+const COLUMNS = 'id, title, product_type, status, current_step, total_steps, estimated_arrival_at, updated_at, created_at';
+
 // ── 사진첩 · 서간집 (Supabase) ──
 export function listCompletedAlbums(ownerId) {
   return supabase.from('projects').select('id,title,photo_albums!inner(project_id)').eq('user_id', ownerId).eq('product_type', 'photobook').eq('status', 'completed').order('updated_at', { ascending: false });
 }
+
 export function findCompletedAlbum(ownerId, id) {
   return supabase.from('projects').select('id,title,photo_albums!inner(project_id)').eq('user_id', ownerId).eq('id', id).eq('product_type', 'photobook').eq('status', 'completed').maybeSingle();
+}
+
+export async function findAllByUser(userId) {
+  return unwrap(
+    await supabase.from('projects').select(COLUMNS).eq('user_id', userId).order('updated_at', { ascending: false }),
+  );
+}
+
+export async function findByIdsForUser(userId, ids) {
+  if (!ids.length) return [];
+  return unwrap(await supabase.from('projects').select(COLUMNS).eq('user_id', userId).in('id', ids));
+}
+
+export async function findByIdForUser(userId, id) {
+  return unwrap(await supabase.from('projects').select(COLUMNS).eq('user_id', userId).eq('id', id).maybeSingle());
+}
+
+export async function searchByTitle(userId, term, limit = 10) {
+  return unwrap(
+    await supabase
+      .from('projects')
+      .select(COLUMNS)
+      .eq('user_id', userId)
+      .neq('status', 'draft')
+      .ilike('title', `%${term}%`)
+      .limit(limit),
+  );
 }

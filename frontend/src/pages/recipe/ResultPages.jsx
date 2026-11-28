@@ -146,7 +146,8 @@ export function ResultPage() {
   const [srcOpen, setSrcOpen] = useState(false); // 담긴 자료 시트
   const [srcFocus, setSrcFocus] = useState(''); // 태그에서 열었을 때 강조할 출처 ('영상' 등)
   const openSources = (focus = '') => { setSrcFocus(focus); setSrcOpen(true); };
-  const [stepsOpen, setStepsOpen] = useState(false); // 조리 순서 전체 수정 시트
+  const [stepsOpen, setStepsOpen] = useState(false);
+  const [stepsSaved, setStepsSaved] = useState(false);
   const [edit, setEdit] = useState(null); // { kind: 'ing' | 'step', index } 재료·순서 수정 시트
 
   const byId = Object.fromEntries(measures.map((m) => [m.id, m]));
@@ -190,9 +191,6 @@ export function ResultPage() {
             {sources.write && <button type="button" className="r-chip r-chip--line" onClick={() => openSources('글')}>직접 쓴 글</button>}
             <button type="button" className="r-chip is-on" onClick={() => navigate('/recipe/add-source')}>+ 자료 더하기</button>
           </div>
-          {(sources.video || sources.memo || sources.voice || sources.write) && (
-            <button type="button" className="r-link" style={{ alignSelf: 'flex-start' }} onClick={() => openSources()}>어떤 자료인지 보기</button>
-          )}
           {mockBacked && !gapDone && (
             <button type="button" className="r-card" style={{ textAlign: 'left' }} onClick={() => navigate('/recipe/add-source')}>
               <b>말로 설명을 더하면 계량이 더 정확해져요</b>
@@ -248,8 +246,9 @@ export function ResultPage() {
         <section>
           <div className="r-row r-row--between">
             <h3 className="r-h3">조리 순서 <span className="r-small">{steps.length}단계</span></h3>
-            <button type="button" className="r-link" onClick={() => setStepsOpen(true)}>전체 수정 ✎</button>
+            <button type="button" className="r-link" onClick={() => { setStepsSaved(false); setStepsOpen(true); }}>수정</button>
           </div>
+          <p className="r-steps-save-status" role="status">{stepsSaved && '조리 순서를 저장했어요'}</p>
           <ol className="r-order">
             {steps.map((s, i) => (
               <li key={`${i}-${s.t}`}>
@@ -288,7 +287,11 @@ export function ResultPage() {
       <MeasureSheet openId={sheetAt} onClose={() => setSheetAt(null)} onGo={setSheetAt} />
       <SourcesSheet open={srcOpen} onClose={() => setSrcOpen(false)} pickedVideos={pickedVideos} focus={srcFocus} sources={sources} voice={voice} />
       <EditSheet edit={edit} onClose={() => setEdit(null)} />
-      <StepsSheet open={stepsOpen} onClose={() => setStepsOpen(false)} />
+      <StepsSheet
+        open={stepsOpen}
+        onClose={() => setStepsOpen(false)}
+        onSave={() => { setStepsOpen(false); setStepsSaved(true); }}
+      />
     </Screen>
   );
 }
@@ -428,7 +431,7 @@ export function SourcesSheet({ open, onClose, pickedVideos, focus, sources, voic
 }
 
 /* ---------- 조리 순서 전체 수정: 문장 고치기 · 순서 바꾸기 · 강조 · 추가/삭제를 한 번에 ---------- */
-function StepsSheet({ open, onClose }) {
+function StepsSheet({ open, onClose, onSave }) {
   const { steps, setSteps } = useRecipe();
   const [draft, setDraft] = useState([]);
 
@@ -448,36 +451,40 @@ function StepsSheet({ open, onClose }) {
     });
   const save = () => {
     setSteps(draft.filter((x) => x.t.trim()).map((x) => ({ ...x, t: x.t.trim() })));
-    onClose();
+    onSave();
   };
 
   return (
     <BottomSheet open={open} onClose={onClose} title="조리 순서 수정">
-      <div className="r-sheet">
-        <p className="r-small">문장을 고치고, ★로 강조할 단계를 고르고, ↑↓로 순서를 바꿀 수 있어요. 비워 둔 단계는 저장할 때 빠져요.</p>
-        <div style={{ maxHeight: '50vh', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 12, paddingRight: 8 }}>
-          {draft.map((s, i) => {
-            const tool = { width: 32, height: 32, display: 'grid', placeItems: 'center', borderRadius: 8, fontSize: 16 };
-            return (
-              <div key={i} className="r-card" style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 12, background: s.em ? 'var(--r-hl-y)' : undefined }}>
-                <div className="r-row r-row--between">
-                  <span className="r-num">{i + 1}</span>
-                  <span className="r-row" style={{ gap: 4 }}>
-                    <button type="button" style={{ ...tool, fontWeight: 800 }} onClick={() => patch(i, { em: !s.em })} aria-pressed={Boolean(s.em)} aria-label="강조">{s.em ? '★' : '☆'}</button>
-                    <button type="button" style={tool} onClick={() => move(i, -1)} disabled={i === 0} aria-label="위로">↑</button>
-                    <button type="button" style={tool} onClick={() => move(i, 1)} disabled={i === draft.length - 1} aria-label="아래로">↓</button>
-                    <button type="button" style={tool} onClick={() => setDraft((d) => d.filter((_, k) => k !== i))} aria-label="삭제">✕</button>
-                  </span>
-                </div>
-                <textarea className="r-field" rows={2} value={s.t} onChange={(e) => patch(i, { t: e.target.value })} aria-label={`${i + 1}번 순서`} />
-              </div>
-            );
-          })}
-          <Btn kind="line" onClick={() => setDraft((d) => [...d, { t: '', at: '', em: false }])}>+ 단계 추가</Btn>
+      <div className="r-steps-editor">
+        <div className="r-steps-editor__actions">
+          <Btn kind="ghost" small onClick={onClose}>취소</Btn>
+          <Btn small onClick={save}>변경사항 저장</Btn>
         </div>
-        <div className="r-foot__row">
-          <Btn kind="ghost" onClick={onClose}>취소</Btn>
-          <Btn onClick={save}>저장</Btn>
+        <div className="r-steps-editor__scroll">
+          <ol className="r-steps-editor__list">
+            {draft.map((s, i) => (
+              <li key={i} className="r-steps-editor__item">
+                <span className="r-steps-editor__number" aria-hidden="true">{i + 1}</span>
+                <div className="r-steps-editor__content">
+                  <textarea
+                    rows={2}
+                    value={s.t}
+                    onChange={(e) => patch(i, { t: e.target.value })}
+                    aria-label={`${i + 1}번 단계 내용`}
+                    placeholder="조리 방법 입력"
+                  />
+                  <div className="r-steps-editor__tools">
+                    <button type="button" onClick={() => patch(i, { em: !s.em })} aria-pressed={Boolean(s.em)} aria-label={`${i + 1}번 단계 강조`}>{s.em ? '★' : '☆'}</button>
+                    <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`${i + 1}번 단계 위로 이동`}>↑</button>
+                    <button type="button" onClick={() => move(i, 1)} disabled={i === draft.length - 1} aria-label={`${i + 1}번 단계 아래로 이동`}>↓</button>
+                    <button type="button" onClick={() => setDraft((d) => d.filter((_, k) => k !== i))} aria-label={`${i + 1}번 단계 삭제`}>×</button>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <button type="button" className="r-link r-steps-editor__add" onClick={() => setDraft((d) => [...d, { t: '', at: '', em: false }])}>＋ 단계 추가</button>
         </div>
       </div>
     </BottomSheet>
