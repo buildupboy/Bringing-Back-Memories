@@ -93,3 +93,8 @@ export function createVaultInvite(body) {
 export function fetchVoices() {
   return client.get('/shelf/voices');
 }
+
+// 레시피 R-06 계량 확인을 모두 승인 → 「계량 확인」 단계 완료 (레시피 화면에서 부른다)
+export function completeMeasureCheck(projectId) {
+  return client.post(`/projects/${projectId}/measure-check/complete`);
+}

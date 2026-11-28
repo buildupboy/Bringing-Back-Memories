@@ -43,3 +43,8 @@ export async function demoRedeliverProof(req, res) {
 export async function demoAdvance(req, res) {
   res.json(ok(await recordService.demoAdvance(req.user.id, req.params.projectId)));
 }
+
+// POST /projects/:projectId/measure-check/complete — 레시피 계량 확인 끝 → 단계 넘기기
+export async function completeMeasureCheck(req, res) {
+  res.json(ok(await recordService.completeMeasureCheck(req.user.id, req.params.projectId)));
+}

@@ -18,6 +18,7 @@ router.get('/:projectId/proof', recordController.getProof); //         N-03 시�
 router.post('/:projectId/proof/approve', recordController.approveProof);
 router.post('/:projectId/proof/cancel-approval', recordController.cancelProofApproval); // 확정 1시간 안 취소
 router.post('/:projectId/proof/revisions', recordController.requestRevision); //          N-04 수정 요청
+router.post('/:projectId/measure-check/complete', recordController.completeMeasureCheck); // 레시피 계량 확인 끝 → 다음 단계
 
 // 시연 전용 — 운영자 재작업 완료를 흉내낸다. 운영에서는 등록하지 않는다.
 if (!env.isProd) {

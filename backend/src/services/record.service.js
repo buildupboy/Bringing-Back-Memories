@@ -139,3 +139,19 @@ export async function demoAdvance(userId, projectId) {
   }
   return getProject(userId, projectId);
 }
+
+// POST /projects/:projectId/measure-check/complete
+//   레시피 파트 R-06 계량 확인 시트에서 계량을 모두 승인하면 부른다 → 「계량 확인」 단계 완료, 다음 단계(편집 · 디자인) 진행
+//   계량 승인 내용 자체는 레시피 파트가 저장한다. 내 기록은 단계만 넘긴다.
+export async function completeMeasureCheck(userId, projectId) {
+  const project = await getOwnedProject(userId, projectId);
+  const steps = await historyRepository.findAllByProject(project.id);
+  const step = steps.find((s) => s.action === 'recipe_measure');
+  if (!step) throw new AppError(404, 'STEP_NOT_FOUND', '계량 확인 단계가 없는 책이에요.');
+  if (step.state === 'done') return getProject(userId, projectId); // 이미 끝났으면 그대로 (두 번 눌러도 괜찮게)
+  if (step.state !== 'current') {
+    throw new AppError(409, 'STEP_NOT_CURRENT', '아직 계량을 확인할 차례가 아니에요.');
+  }
+  await completeStep(project.id, step.key, new Date().toISOString());
+  return getProject(userId, projectId);
+}

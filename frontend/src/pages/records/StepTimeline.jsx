@@ -73,7 +73,7 @@ export default function StepTimeline({ steps, variant = 'full', projectId, proje
                 </Link>
               )}
               {measureReady && (
-                <Link to="/recipe/result?measure=1" className="btn btn--primary btn--sm timeline__cta">
+                <Link to={`/recipe/result?measure=1&projectId=${projectId}`} className="btn btn--primary btn--sm timeline__cta">
                   계량 확인하기
                   <Icon name="chevron" size={14} strokeWidth={2.2} />
                 </Link>

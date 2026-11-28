@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { mergeSources } from '../../api/recipe.api.js';
+import { completeMeasureCheck } from '../../api/records.api.js'; // 내 기록 · My 파트: 계량 확인 끝 → 주문 추적
 import { readAllVideos } from './videoRead.js';
 import BottomSheet from '../../components/common/BottomSheet.jsx';
 import { useRecipe } from './RecipeContext.jsx';
@@ -139,6 +140,21 @@ export function ResultPage() {
   // 내 기록 「계량 확인」에서 들어오면(?measure=1) 확인할 계량 시트를 바로 연다 — 내 기록 · My 파트 연결
   const [searchParams] = useSearchParams();
   const openMeasure = searchParams.get('measure') === '1';
+  // 내 기록의 주문에서 왔으면(?projectId=) 다 승인한 뒤 책 만들기로 넘어가지 않고 그 주문 추적으로 돌아간다
+  const recordsProjectId = openMeasure ? searchParams.get('projectId') : null;
+  const [finishing, setFinishing] = useState(false);
+  const [finishError, setFinishError] = useState(null);
+  const finishMeasureCheck = async () => {
+    setFinishing(true);
+    setFinishError(null);
+    try {
+      await completeMeasureCheck(recordsProjectId);
+      navigate(`/records/${recordsProjectId}`, { replace: true });
+    } catch (e) {
+      setFinishError(e.message ?? '내 기록에 반영하지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+      setFinishing(false);
+    }
+  };
   const firstPendingId = pending[0]?.id ?? null;
   useEffect(() => {
     if (openMeasure && firstPendingId) setSheetAt((cur) => cur ?? firstPendingId);
@@ -155,7 +171,7 @@ export function ResultPage() {
 
   return (
     <Screen>
-      <RHeader title="AI 정리 결과" />
+      <RHeader title="AI 정리 결과" onLeft={recordsProjectId ? () => navigate(`/records/${recordsProjectId}`) : undefined} />
       <Body>
         <div>
           <h2 className="r-h1" style={{ margin: '6px 0' }}>{recipeTitle}</h2>
@@ -276,12 +292,15 @@ export function ResultPage() {
       </Body>
       <Foot>
         <div className="r-foot__row">
-          {allDone ? (
+          {allDone && recordsProjectId ? (
+            <Btn onClick={finishMeasureCheck} disabled={finishing}>{finishing ? '반영하는 중…' : '확인 끝 · 내 기록으로'}</Btn>
+          ) : allDone ? (
             <Btn onClick={() => navigate('/recipe/done')}>다음: 이야기·사진</Btn>
           ) : (
             <Btn onClick={() => setSheetAt(pending[0].id)}>확인 필요 {pending.length}개 보기</Btn>
           )}
         </div>
+        {finishError && <p className="r-small" role="alert">{finishError}</p>}
       </Foot>
 
       <MeasureSheet openId={sheetAt} onClose={() => setSheetAt(null)} onGo={setSheetAt} />

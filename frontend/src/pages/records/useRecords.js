@@ -85,7 +85,7 @@ export function useReorder(projectId) {
 export function todoLink(todo) {
   if (todo.type === 'proof') return `/records/${todo.projectId}/proof`;
   // 계량 확인은 레시피 파트 R-05 결과 화면의 계량 시트 — ?measure=1 이면 확인할 계량을 바로 연다
-  if (todo.type === 'recipe_measure') return '/recipe/result?measure=1';
+  if (todo.type === 'recipe_measure') return `/recipe/result?measure=1&projectId=${todo.projectId}`;
   return `/records/${todo.projectId}`;
 }
 
