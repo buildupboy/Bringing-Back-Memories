@@ -45,7 +45,9 @@ export default function LoginPage() {
     setPending(false);
     if (err) return setError(AUTH_ERRORS[err.message] ?? '로그인하지 못했어요. 잠시 뒤 다시 시도해 주세요.');
     queryClient.invalidateQueries();
-    navigate('/my', { replace: true });
+    // 결제하기 등에서 로그인하러 왔으면 그 화면으로 돌려보낸다 (앱 안 경로만)
+    const from = location.state?.from;
+    navigate(typeof from === 'string' && from.startsWith('/') && !from.startsWith('//') ? from : '/my', { replace: true });
   };
 
   return (

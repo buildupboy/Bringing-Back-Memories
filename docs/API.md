@@ -134,16 +134,19 @@
 
 ### 주문 · 결제 — 굿즈픽(2차) C-01 · C-02 · C-05 를 RE 에 맞게 🔒
 
-화면: `/checkout/:orderId` (결제) → `/checkout/:orderId/complete` (완료). 주문서는 각 화면이 만든다 (지금은 N-09 다시 만들기).
+화면: `/checkout/:orderId` (결제) → `/checkout/:orderId/complete` (완료). 주문서는 각 화면이 만든다: 만들기 4종(사진첩 · 레시피북 · 서간집 · 키링)의 마지막 「결제하기」(`POST /orders`)와 N-09 다시 만들기.
 노션 DB 통합본 기준 `orders` · `order_items` · `payments` 는 **결제 파트 소유** — 지금은 `repositories/order.repository.js`(인메모리)에 한 행으로 둔다.
 
 - 금액(상품 · 배송비 · 쿠폰 할인 · 적립금 · 최종 금액 · 적립 예정)은 전부 서버가 계산한다. 결제 요청의 `expectedTotal` 이 서버 계산과 다르면 `409 PRICE_CHANGED`.
 - 카드 정보는 받지 않는다. 저장된 결제 수단(빌링키)으로 `lib/pg.js` 목업이 승인한다. 쿠폰 사용 · 적립금 차감 · 제작 시작은 승인 뒤에만.
 - 저장된 배송지가 하나도 없을 때 결제하면 그 주소를 기본 배송지로 저장한다.
 - 배송비 3,000원 · 2만원 이상 무료 · 주문서 24시간 만료 — `constants/checkout.js` (★ 제안값).
+- 만들기 주문 가격은 DB `product_options` 로 서버가 정한다: 기본가 + 표지 + 디지털 함께 받기(실물+디지털) · 둘째 권부터 20% 할인 · 선물 포장 주문당 1회. 디지털만 받는 가격은 미정이라 기본가(★). Supabase 가 없으면 `constants/products.js` 사본.
+- 결제가 끝나면 내 기록 「진행 중」에 프로젝트가 생긴다 (`services/productOrder.service.js`). Supabase 연결 시 `projects` · `project_status_histories` · `orders` · `order_items` · `payments` 에 저장한다. 사진첩처럼 작업 중에 만든 DB 프로젝트(`projectId`)가 있으면 그걸 제작 진행으로 바꾼다.
 
 | 메서드 | 경로 | 설명 |
 | --- | --- | --- |
+| POST | `/orders` | 만들기 → 주문서. `{ productType: photobook\|recipebook\|letterbook\|keyring, projectId?, title, deliveryType: print\|digital\|print_digital, quantity, cover?: hard\|soft\|cloth, giftWrap?, shipping?(미리 채우기용) }` → `201 { orderId, amount }`. 금액은 받지 않는다. 키링은 print 만. 이미 주문한 프로젝트면 `409 PROJECT_ALREADY_ORDERED` |
 | GET | `/orders/:id/checkout` | `{ order, shipping(기본 배송지 → 지난 배송지 → 내 정보 순으로 미리 채움), addresses(저장된 배송지), coupons[{ ..., discount, usable, unusableReason, isBest }], paymentMethods, quote, rules }` |
 | POST | `/orders/:id/quote` | `{ couponId, pointsToUse }` → `{ itemsAmount, shippingFee, couponDiscount, pointBalance, maxPoints, pointsUsed, total, earnPoints, earnRate }` |
 | POST | `/orders/:id/pay` | `{ couponId, pointsToUse, paymentMethodId, shipping: { name, phone, address, addressDetail, memo }, agreed: true, expectedTotal }` → `{ orderId, orderNo, total }` |

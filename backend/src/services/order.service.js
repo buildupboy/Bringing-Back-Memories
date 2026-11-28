@@ -22,9 +22,12 @@ import { listAddresses, parseShipping, rememberIfFirst } from './address.service
 import * as couponService from './coupon.service.js';
 import { getOwnedMethod, methodLabel, toMethod } from './paymentMethod.service.js';
 import * as pointService from './point.service.js';
+import { createProductOrder, fulfillProductOrder } from './productOrder.service.js';
 import { fulfillReorder } from './shelf.service.js';
 
-const FULFILL = { [ORDER_KIND.REORDER]: fulfillReorder };
+export { createProductOrder }; // POST /orders — 만들기 화면의 「결제하기」
+
+const FULFILL = { [ORDER_KIND.REORDER]: fulfillReorder, [ORDER_KIND.NEW_PRODUCT]: fulfillProductOrder };
 const REORDER_RATE = POINT_RULES.EARN.find((r) => r.key === 'reorder')?.rate ?? 0;
 
 const paying = new Set(); // 같은 주문 결제 버튼 연타 · 중복 요청 막기
@@ -141,7 +144,8 @@ export async function getCheckout(user, orderId) {
   ]);
   return {
     order: toOrder(order),
-    shipping: order.shipping ?? (await suggestedShipping(user, addresses)),
+    // 만들기 화면에서 받은 배송 정보(사진첩 신청서 등)가 있으면 그걸 먼저 채운다
+    shipping: order.shipping ?? order.shipping_hint ?? (await suggestedShipping(user, addresses)),
     addresses, // 배송지 선택 시트 (MY › 배송지 관리와 같은 목록)
     coupons,
     paymentMethods: methods.map(toMethod),
@@ -201,7 +205,14 @@ export async function pay(user, orderId, body = {}) {
       paid_at: paidAt,
     });
     const project = await FULFILL[order.kind]?.(user.id, paid);
-    if (project) await orderRepository.update(order.id, { project_id: project.id });
+    if (project) {
+      await orderRepository.update(order.id, { project_id: project.id });
+      // DB 프로젝트면 주문 · 결제도 DB(orders · order_items · payments)에 남기고 프로젝트에 주문을 붙인다
+      if (projectRepository.isDbProject(project)) {
+        await orderRepository.saveToDb({ ...paid, eta_date: project.expected_arrival_at?.slice(0, 10) }, project.id);
+        await projectRepository.update(project.id, { order_id: order.id });
+      }
+    }
     if (q.earnPoints) {
       await pointService.earnPoints(user.id, q.earnPoints, { reason: '재구매 적립', sourceLabel: usedFor });
     }

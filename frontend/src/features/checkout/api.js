@@ -14,3 +14,8 @@ export const quoteOrder = (orderId, body) => client.post(`/orders/${orderId}/quo
 export const payOrder = (orderId, body) => client.post(`/orders/${orderId}/pay`, body);
 
 export const fetchOrder = (orderId) => client.get(`/orders/${orderId}`);
+
+// 만들기 화면의 「결제하기」 → 주문서 만들기. 가격은 서버가 정한다 (여기선 무엇을 · 몇 개 · 어떻게 받을지만 보낸다)
+//   { productType: 'photobook'|'recipebook'|'letterbook'|'keyring', projectId?, title, deliveryType, quantity, cover?, giftWrap?, shipping? }
+//   → { orderId, amount }
+export const createOrder = (body) => client.post('/orders', body);

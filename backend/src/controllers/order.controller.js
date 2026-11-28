@@ -17,3 +17,8 @@ export async function pay(req, res) {
 export async function getOrder(req, res) {
   res.json(ok(await orderService.getOrder(req.user, req.params.id)));
 }
+
+// POST /orders — 만들기 화면(사진첩 · 레시피북 · 서간집 · 키링)에서 주문서 만들기
+export async function createOrder(req, res) {
+  res.status(201).json(ok(await orderService.createProductOrder(req.user, req.body)));
+}
