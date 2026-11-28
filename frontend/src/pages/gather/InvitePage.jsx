@@ -11,7 +11,7 @@ import QueryState from '../../components/common/QueryState.jsx';
 import Toast, { useToast } from '../../components/common/Toast.jsx';
 import '../../components/common/ui.css';
 import { formatFullDate } from '../../utils/format.js';
-import { inviteUrl, shareInvite, useCreateInvite, useGatherSummary, useRevokeInvite } from './useGather.js';
+import { inviteUrl, resolveInvite, shareInvite, useCreateInvite, useGatherSummary, useRevokeInvite } from './useGather.js';
 import './InvitePage.css';
 
 export default function InvitePage() {
@@ -21,7 +21,7 @@ export default function InvitePage() {
   const createInvite = useCreateInvite(projectId);
   const revokeInvite = useRevokeInvite(projectId);
   const toast = useToast();
-  const [expireDays, setExpireDays] = useState(14);
+  const [pickedDays, setPickedDays] = useState(null);
   const [revokeOpen, setRevokeOpen] = useState(false);
 
   return (
@@ -29,8 +29,13 @@ export default function InvitePage() {
       <PageHeader title="가족에게 링크 보내기" backTo={`/gather/${projectId}`} />
       <QueryState query={query}>
         {(s) => {
-          const link = s.invite;
+          const resolved = resolveInvite(s);
+          // 링크는 있는데 이 기기가 주소를 모름 (다른 기기에서 만든 사진첩 링크)
+          const hiddenLink = resolved && !resolved.path ? resolved : null;
+          const link = resolved?.path ? resolved : null;
           const url = link ? inviteUrl(link.path) : null;
+          const expireDays = pickedDays ?? s.expireDayOptions[0];
+          const setExpireDays = setPickedDays;
           return (
             <>
               <p className="text-sm muted">앱을 안 깔아도 웹에서 사진을 올릴 수 있어요. 링크를 받은 사람은 「{s.project.title}」에만 들어올 수 있어요.</p>
@@ -68,6 +73,11 @@ export default function InvitePage() {
                     이 링크 회수하기
                   </button>
                 </section>
+              ) : hiddenLink ? (
+                <p className="notice text-sm">
+                  {formatFullDate(hiddenLink.expiresAt)}까지 쓸 수 있는 링크가 있어요. 링크 주소는 만든 기기에서만 다시 볼 수 있어요 — 이 기기에서
+                  보내려면 아래에서 새 링크를 만들어 주세요 (지금 링크는 끝나요).
+                </p>
               ) : (
                 <p className="notice text-sm">지금 쓸 수 있는 링크가 없어요. 아래에서 새로 만들어 주세요.</p>
               )}

@@ -78,8 +78,10 @@ export const STORAGE_RULES = Object.freeze({
 
 // 가족 초대 링크 (노션 G-02)
 export const INVITE_RULES = Object.freeze({
-  DEFAULT_EXPIRE_DAYS: 14,
-  EXPIRE_DAY_OPTIONS: [3, 7, 14, 30],
+  // 사진첩 파트(album.service)와 같은 규칙 — 어느 화면에서 만들든 같은 링크 · 같은 규칙
+  DEFAULT_EXPIRE_DAYS: 7,
+  EXPIRE_DAY_OPTIONS: [7],
+  MAX_PER_PERSON: 50, // 한 사람이 올릴 수 있는 사진 수
 });
 
 // 가족 공동 보관함 (N-06, 노션 3차 발표 › 보관함은 내 기록의 공동 보관함으로)

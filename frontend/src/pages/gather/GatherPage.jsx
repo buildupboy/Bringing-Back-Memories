@@ -9,7 +9,7 @@ import PhotoTile from '../../components/common/PhotoTile.jsx';
 import QueryState from '../../components/common/QueryState.jsx';
 import Toast, { useToast } from '../../components/common/Toast.jsx';
 import '../../components/common/ui.css';
-import { inviteUrl, shareInvite, useCreateInvite, useGatherSummary } from './useGather.js';
+import { inviteUrl, resolveInvite, shareInvite, useCreateInvite, useGatherSummary } from './useGather.js';
 import './GatherPage.css';
 
 export default function GatherPage() {
@@ -19,8 +19,11 @@ export default function GatherPage() {
   const createInvite = useCreateInvite(projectId);
   const toast = useToast();
 
-  // 링크가 없으면 만들어서 보낸다
-  const ensureLink = async (summary) => summary.invite ?? (await createInvite.mutateAsync(undefined));
+  // 링크가 없으면(또는 이 기기가 원문을 모르면) 만들어서 보낸다
+  const ensureLink = async (summary) => {
+    const link = resolveInvite(summary);
+    return link?.path ? link : createInvite.mutateAsync(undefined);
+  };
 
   const onShare = async (summary) => {
     const link = await ensureLink(summary);

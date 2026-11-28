@@ -46,10 +46,10 @@ function Suggestions({ list, toast }) {
   );
 }
 
-function InviteCard({ book, toast }) {
+function InviteCard({ book, toast, dayOptions }) {
   const me = useMe();
   const create = useCreateVaultInvite();
-  const [days, setDays] = useState(14);
+  const [days, setDays] = useState(dayOptions[0] ?? 7);
   const link = book.invite;
   const url = link ? inviteUrl(link.path) : null;
 
@@ -83,7 +83,7 @@ function InviteCard({ book, toast }) {
       ) : (
         <div className="btn-row">
           <select className="input vault-invite__days" value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label="링크 기간">
-            {[3, 7, 14, 30].map((d) => (
+            {dayOptions.map((d) => (
               <option key={d} value={d}>
                 {d}일 동안
               </option>
@@ -163,7 +163,7 @@ function Vault({ vault, toast }) {
         )}
       </section>
 
-      <InviteCard book={main} toast={toast} />
+      <InviteCard book={main} toast={toast} dayOptions={vault.expireDayOptions} />
 
       <Suggestions list={vault.suggestions} toast={toast} />
 

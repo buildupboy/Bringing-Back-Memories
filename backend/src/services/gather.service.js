@@ -15,6 +15,7 @@ import * as userRepository from '../repositories/user.repository.js';
 import { AppError } from '../utils/AppError.js';
 import { addDays } from '../utils/dates.js';
 import { int, str } from '../utils/validate.js';
+import * as gatherAlbum from './gatherAlbum.service.js';
 import { getOwnedProject } from './projectTimeline.js';
 
 const COLLECTABLE = ['draft', 'collecting'];
@@ -44,6 +45,8 @@ const toPhoto = (p) => ({
 // ── G-01 수집 현황 ──────────────────────────────────────────
 export async function getSummary(userId, projectId) {
   const project = await getOwnedProject(userId, projectId);
+  // 실제 DB 프로젝트(사진첩) → 사진첩 데이터를 그대로 보여준다
+  if (projectRepository.isDbProject(project)) return gatherAlbum.getSummary(project);
   const [photos, members, links] = await Promise.all([
     photoRepository.findAllByProject(project.id),
     projectMemberRepository.findAllByProject(project.id),
@@ -102,6 +105,7 @@ export async function getSummary(userId, projectId) {
 // 새 링크를 만들면 이전 링크는 회수된다 (링크는 프로젝트당 1개만 살아 있다)
 export async function createInvite(userId, projectId, body = {}) {
   const project = await getOwnedProject(userId, projectId);
+  if (projectRepository.isDbProject(project)) return gatherAlbum.createInvite(userId, project);
   if (!COLLECTABLE.includes(project.status)) {
     throw new AppError(409, 'GATHER_CLOSED', '제작이 시작된 프로젝트에는 사진을 더 모을 수 없어요.');
   }
@@ -124,6 +128,7 @@ export async function createInvite(userId, projectId, body = {}) {
 // 링크가 외부로 새면 회수 버튼으로 즉시 무효화
 export async function revokeInvite(userId, projectId, token) {
   const project = await getOwnedProject(userId, projectId);
+  if (projectRepository.isDbProject(project)) return gatherAlbum.revokeInvite(project);
   const link = await inviteLinkRepository.findByToken(token);
   if (!link || link.project_id !== project.id) {
     throw new AppError(404, 'INVITE_NOT_FOUND', '초대 링크를 찾을 수 없습니다.');
@@ -261,6 +266,12 @@ export async function uploadPhoto(token, body = {}) {
 
   // 이어 올리기: 이미 올라간 파일이면 다시 만들지 않는다
   const existing = await photoRepository.findByClientId(project.id, clientId);
+  if (!existing) {
+    const mineSoFar = (await photoRepository.findAllByProject(project.id)).filter((p) => p.member_id === member.id).length;
+    if (mineSoFar >= INVITE_RULES.MAX_PER_PERSON) {
+      throw new AppError(409, 'UPLOAD_LIMIT', `사진은 한 사람당 ${INVITE_RULES.MAX_PER_PERSON}장까지 올릴 수 있어요.`);
+    }
+  }
   if (existing) {
     const mine = await myUploads(project.id, guestKey);
     return { photo: toPhoto(existing), duplicate: existing.hidden_as_duplicate, lowRes: toPhoto(existing).lowRes, alreadyUploaded: true, myCount: mine.photos.length };
@@ -337,6 +348,7 @@ export async function deleteMyPhoto(token, photoId, guestKeyValue) {
 // ── G-04 중복 합침 확인 ─────────────────────────────────────
 export async function getDuplicates(userId, projectId) {
   const project = await getOwnedProject(userId, projectId);
+  if (projectRepository.isDbProject(project)) return gatherAlbum.getDuplicates(project);
   const photos = new Map((await photoRepository.findAllByProject(project.id)).map((p) => [p.id, p]));
   const groups = (await photoDuplicateRepository.findAllByProject(project.id))
     .filter((g) => !g.split_at && photos.has(g.representative_photo_id))
@@ -358,6 +370,7 @@ export async function getDuplicates(userId, projectId) {
 // 잘못 합쳐졌으면 「따로 두기」 — 숨긴 사진을 다시 보이게 한다
 export async function splitDuplicate(userId, projectId, groupId) {
   const project = await getOwnedProject(userId, projectId);
+  if (projectRepository.isDbProject(project)) return gatherAlbum.splitDuplicate();
   const group = await photoDuplicateRepository.findById(groupId);
   if (!group || group.project_id !== project.id || group.split_at) {
     throw new AppError(404, 'DUPLICATE_NOT_FOUND', '합쳐진 사진 묶음을 찾을 수 없어요.');

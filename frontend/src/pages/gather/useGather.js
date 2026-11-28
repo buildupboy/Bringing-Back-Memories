@@ -9,6 +9,7 @@ import {
   splitDuplicate,
 } from '../../api/gather.api.js';
 import { recordKeys } from '../../api/records.api.js';
+import { albumDraft } from '../album/albumDraft.js';
 
 export const useGatherSummary = (projectId) =>
   useQuery({ queryKey: gatherKeys.summary(projectId), queryFn: () => fetchGatherSummary(projectId) });
@@ -25,9 +26,50 @@ function useInvalidateGather(projectId) {
   };
 }
 
+// ── 초대 링크 원문 기억하기 ──
+// 실제 DB 프로젝트(사진첩)의 링크는 서버에 해시만 남아서, 원문은 만든 기기만 안다 (사진첩 화면과 같은 방식).
+//   사진첩 화면에서 만든 링크(albumDraft)와 내 기록에서 만든 링크를 서로 같이 쓴다.
+const STORE_KEY = (projectId) => `re-gather-invite:${projectId}`;
+const sameTime = (a, b) => Boolean(a && b) && Math.abs(new Date(a).getTime() - new Date(b).getTime()) < 1000;
+
+function rememberInvite(projectId, link) {
+  if (!link?.token) return;
+  try {
+    localStorage.setItem(STORE_KEY(projectId), JSON.stringify({ path: link.path, expiresAt: link.expiresAt }));
+  } catch {
+    /* 저장 못 해도 이번 화면에서는 쓸 수 있다 */
+  }
+  const draft = albumDraft.snapshot();
+  if (draft.serverProjectId === projectId) albumDraft.setInvite(link.token, link.expiresAt);
+}
+
+// 화면에 보여줄 링크. 서버가 원문을 모르면 이 기기에 기억해 둔 것을 찾는다. 없으면 path: null (새로 만들어야 함)
+export function resolveInvite(summary) {
+  const invite = summary?.invite;
+  if (!invite || invite.path) return invite ?? null;
+  const projectId = summary.project.id;
+  const draft = albumDraft.snapshot();
+  if (draft.serverProjectId === projectId && draft.inviteCode && sameTime(draft.inviteExpiresAt, invite.expiresAt)) {
+    return { ...invite, path: `/join/${encodeURIComponent(draft.inviteCode)}` };
+  }
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE_KEY(projectId)) ?? 'null');
+    if (saved?.path && sameTime(saved.expiresAt, invite.expiresAt)) return { ...invite, path: saved.path };
+  } catch {
+    /* 없으면 새로 만든다 */
+  }
+  return invite; // path: null
+}
+
 export function useCreateInvite(projectId) {
   const invalidate = useInvalidateGather(projectId);
-  return useMutation({ mutationFn: (expireDays) => createInviteLink(projectId, expireDays), onSuccess: invalidate });
+  return useMutation({
+    mutationFn: (expireDays) => createInviteLink(projectId, expireDays),
+    onSuccess: (link) => {
+      rememberInvite(projectId, link);
+      invalidate();
+    },
+  });
 }
 
 export function useRevokeInvite(projectId) {
@@ -40,7 +82,7 @@ export function useSplitDuplicate(projectId) {
   return useMutation({ mutationFn: (groupId) => splitDuplicate(projectId, groupId), onSuccess: invalidate });
 }
 
-// 초대 링크 전체 주소 (/gather/join/:token)
+// 초대 링크 전체 주소 (실제 DB 프로젝트는 사진첩과 같은 /join/:token, 시연 데이터는 /gather/join/:token)
 export const inviteUrl = (path) => `${window.location.origin}${path}`;
 
 // 카톡으로 보내기 — 휴대폰 공유창(Web Share)에서 카카오톡을 고르게 한다. 공유창이 없으면 링크 복사.
