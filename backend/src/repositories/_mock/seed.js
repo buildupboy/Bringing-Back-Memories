@@ -1,5 +1,5 @@
 // 시연용 시드 데이터. 노션 「4. 내 기록, My」 화면 시안의 숫자를 그대로 맞췄다.
-//   진행 중: 엄마 아빠의 35년(4/7단계, 원본 수거형) · 할머니 김치 레시피북(계량 확인) · 우리 가족 첫 여행(시안 도착)
+//   진행 중: 엄마 아빠의 35년(4/7단계, 원본 수거형) · 할머니 김치 레시피북(인쇄 파일 검수) · 우리 가족 첫 여행(시안 도착)
 //            · 외할머니의 봄날(가족 공동 수집 118장 → 중복 23장 → 95장 → 38장 선택)
 //   책장:   엄마 아빠의 젊은 날 · 할머니 손맛 노트(디지털만) · 그해 여름의 편지
 // 실제 개인정보는 넣지 않는다. 이름은 전부 호칭이다.
@@ -137,7 +137,7 @@ export function seedUser(db, userId, profile = {}) {
     return_expected_at: p1Eta,
   });
 
-  // ── P2. 할머니 김치 레시피북 — 계량 확인 대기 ───────────────
+  // ── P2. 할머니 김치 레시피북 — 결제 뒤 인쇄 파일 검수 중 (계량 · 편집은 결제 전에 레시피 탭에서 끝냄) ──
   const p2 = db.insert('projects', {
     owner_id: userId,
     product_type: 'recipe-book',
@@ -149,9 +149,7 @@ export function seedUser(db, userId, profile = {}) {
     page_count: 24,
     created_at: at(-8),
   });
-  const p2Eta = insertSteps(db, p2.id, STEP_TEMPLATES['recipe-book:assisted'], 1, [-8], {
-    measure_check: { detail: '설탕 양을 알려주세요 (레시피 질문 1개)', due_at: at(5) },
-  });
+  const p2Eta = insertSteps(db, p2.id, STEP_TEMPLATES['recipe-book'], 1, [-8]);
   db.update('projects', p2.id, { expected_arrival_at: p2Eta });
 
   // ── P3. 우리 가족 첫 여행 — 시안 도착, 확인 대기 ────────────
@@ -196,7 +194,7 @@ export function seedUser(db, userId, profile = {}) {
     created_at: at(-6),
   });
   insertSteps(db, p4.id, stepTemplateFor('photo-album', 'mobile'), 0, [], {
-    received: { label: '자료 모으기', detail: '가족 4명이 사진을 올리고 있어요' },
+    received: { label: '자료 모으기', detail: '4명이 함께 사진을 올리고 있어요' },
   });
   seedGather(db, userId, p4.id, nickname);
 

@@ -41,7 +41,7 @@ const STEP_HEADLINE = {
 };
 
 const STATUS_HEADLINE = {
-  collecting: '가족과 함께 사진을 모으고 있어요',
+  collecting: '함께 사진을 모으고 있어요',
   revising: '요청하신 내용으로 다시 만들고 있어요',
   confirmed: '확정했어요 · 곧 인쇄를 시작해요',
   printing: '인쇄하고 있어요',

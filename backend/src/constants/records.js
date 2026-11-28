@@ -153,19 +153,10 @@ export const STEP_TEMPLATES = {
     STEP('binding', '제본', 1),
     STEP('ship', '배송', 2),
   ],
-  // [시연 데이터 전용] 주문 뒤 RE 가 편집하는 방식 — 노션 N-01 화면 예시(「할머니 김치 레시피북 · 계량 확인」)를 보여주려고 남긴다
-  'recipe-book:assisted': [
-    STEP('received', '접수 완료', 0),
-    STEP('measure_check', '계량 확인', 2, { needsCustomer: true, action: 'recipe_measure' }),
-    STEP('edit', '편집 · 디자인', 4),
-    STEP('proof', '시안 확인', 3, { needsCustomer: true, action: 'proof' }),
-    STEP('print', '인쇄', 3),
-    STEP('ship', '배송', 2),
-  ],
+  // 서간집 — 편집 · 디자인은 고객이 결제 전에 서간집 화면에서 한다 (결제 뒤 RE 편집 단계 없음)
   'letter-book': [
     STEP('received', '접수 완료', 0),
     STEP('ai_cleanup', 'AI 정리 · 손편지 복원', 3),
-    STEP('edit', '편집 · 디자인', 4),
     STEP('proof', '시안 확인', 3, { needsCustomer: true, action: 'proof' }),
     STEP('print_ship', '인쇄 → 배송', 5),
   ],
