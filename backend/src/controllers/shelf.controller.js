@@ -1,5 +1,6 @@
 // controller: req 에서 값을 꺼내 service 를 부르고 ok() 로 응답한다. try/catch 금지.
 import * as shelfService from '../services/shelf.service.js';
+import * as vaultService from '../services/vault.service.js';
 import { ok } from '../utils/response.js';
 
 export async function getShelf(req, res) {
@@ -20,4 +21,13 @@ export async function getReorderOptions(req, res) {
 
 export async function reorder(req, res) {
   res.status(201).json(ok(await shelfService.reorder(req.user.id, req.params.projectId, req.body)));
+}
+
+// N-06 가족 공동 보관함
+export async function getVault(req, res) {
+  res.json(ok(await vaultService.getVault(req.user.id)));
+}
+
+export async function createVaultInvite(req, res) {
+  res.status(201).json(ok(await vaultService.createVaultInvite(req.user.id, req.body)));
 }

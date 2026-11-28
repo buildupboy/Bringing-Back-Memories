@@ -8,6 +8,8 @@ const router = Router();
 router.use(requireAuth);
 
 router.get('/', shelfController.getShelf); //                           N-06 책장
+router.get('/vault', shelfController.getVault); //                       N-06 가족 공동 보관함 (함께 보는 가족 · 책 · 새로 쌓인 사진 · 제안)
+router.post('/vault/invite', shelfController.createVaultInvite); //      { projectId, expireDays } 사진 추가 받기 링크
 router.get('/photos', shelfController.getRestoredPhotos); //            N-08 복원 사진 모음
 router.get('/:projectId/viewer', shelfController.getViewer); //         N-07 디지털 앨범
 router.get('/:projectId/reorder', shelfController.getReorderOptions); // N-09 다시 만들기 선택지

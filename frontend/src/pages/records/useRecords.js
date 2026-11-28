@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   approveProof,
   cancelProofApproval,
+  createVaultInvite,
   demoAdvanceProject,
   demoRedeliverProof,
   fetchIntake,
@@ -12,6 +13,7 @@ import {
   fetchReorderOptions,
   fetchRestoredPhotos,
   fetchShelf,
+  fetchVault,
   fetchViewer,
   recordKeys,
   reorderBook,
@@ -84,4 +86,15 @@ export function todoLink(todo) {
   // 계량 확인은 레시피 파트 R-05 결과 화면의 계량 시트 — ?measure=1 이면 확인할 계량을 바로 연다
   if (todo.type === 'recipe_measure') return '/recipe/result?measure=1';
   return `/records/${todo.projectId}`;
+}
+
+// N-06 가족 공동 보관함
+export const useVault = () => useQuery({ queryKey: recordKeys.vault(), queryFn: fetchVault });
+
+export function useCreateVaultInvite() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: createVaultInvite,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: recordKeys.vault() }),
+  });
 }

@@ -294,14 +294,34 @@ export function seedUser(db, userId, profile = {}) {
   });
 
   // 가족 공동 보관함 — 형제 3명과 공유 중 (보기 + 사진 추가)
+  const vaultPhotos = { 누나: 6, 형: 5, 동생: 3 }; // 책을 만든 뒤 형제들이 더 올린 사진 → 개정판 재료
+  let vaultDay = 0;
   for (const name of ['누나', '형', '동생']) {
-    db.insert('project_members', {
+    const member = db.insert('project_members', {
       project_id: s1.id,
       user_id: null,
       display_name: name,
       role: 'viewer_uploader',
       guest_key: null,
     });
+    for (let i = 0; i < vaultPhotos[name]; i += 1) {
+      vaultDay += 9;
+      db.insert('photos', {
+        project_id: s1.id,
+        uploader_id: null,
+        member_id: member.id,
+        uploader_name: name,
+        original_path: null,
+        restored_path: null,
+        status: 'uploaded',
+        width: 2400,
+        height: 1800,
+        tone: (vaultDay + i) % 6,
+        hidden_as_duplicate: false,
+        selected: false,
+        created_at: new Date(Date.parse('2025-10-25T09:00:00.000Z') + vaultDay * DAY).toISOString(),
+      });
+    }
   }
 }
 

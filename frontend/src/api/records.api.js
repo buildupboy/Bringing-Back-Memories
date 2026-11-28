@@ -12,6 +12,7 @@ export const recordKeys = {
   viewer: (id) => [...recordKeys.all, 'viewer', id],
   restoredPhotos: () => [...recordKeys.all, 'restored-photos'],
   reorder: (id) => [...recordKeys.all, 'reorder', id],
+  vault: () => [...recordKeys.all, 'vault'],
 };
 
 // GET /projects?scope=in_progress|shelf|all → { items, todos, counts }
@@ -75,4 +76,14 @@ export function reorderBook(projectId, body) {
 // [시연 전용] 운영자 대신 제작 단계 하나 진행 (개발 서버에만 있다)
 export function demoAdvanceProject(projectId) {
   return client.post(`/projects/${projectId}/_demo/advance`);
+}
+
+// N-06 가족 공동 보관함 → { members, books, photos: { total, recent }, suggestions, expireDayOptions }
+export function fetchVault() {
+  return client.get('/shelf/vault');
+}
+
+// 완성된 책에 가족 사진을 더 받을 링크 { projectId, expireDays } → { token, path, expiresAt }
+export function createVaultInvite(body) {
+  return client.post('/shelf/vault/invite', body);
 }

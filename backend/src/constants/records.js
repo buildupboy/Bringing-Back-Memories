@@ -82,6 +82,19 @@ export const INVITE_RULES = Object.freeze({
   EXPIRE_DAY_OPTIONS: [3, 7, 14, 30],
 });
 
+// 가족 공동 보관함 (N-06, 노션 3차 발표 › 보관함은 내 기록의 공동 보관함으로)
+export const VAULT_RULES = Object.freeze({
+  REVISION_AFTER_MONTHS: 12, //   만든 지 1년이 지나면 개정판 제안
+  REVISION_MIN_NEW_PHOTOS: 10, // ★ 또는 가족이 새로 올린 사진이 10장 이상이면
+  CALENDAR_LEAD_DAYS: 120, //     ★ 명절 120일 전부터 미니 캘린더 제안
+  // 명절 (양력 환산) — 해마다 갱신
+  HOLIDAYS: [
+    { name: '설', date: '2027-02-06' },
+    { name: '추석', date: '2027-09-15' },
+    { name: '설', date: '2028-01-26' },
+  ],
+});
+
 // 저화질 경고 기준 (노션 5. 예외 상황 › 가족이 링크로 올린 사진이 저화질)
 export const LOW_RES_PIXELS = 1200 * 900;
 

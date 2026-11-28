@@ -1,0 +1,102 @@
+.vault-section {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.vault-hero {
+  display: grid;
+  gap: var(--space-1);
+  text-align: center;
+}
+.vault-hero__count {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: var(--text-xl);
+  color: var(--ink);
+}
+.vault-hero__count b {
+  font-size: 40px;
+  color: var(--primary);
+}
+
+.vault-members {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: var(--space-2);
+}
+.vault-member {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: var(--space-3) var(--space-2);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  text-align: center;
+}
+.vault-member__avatar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-full);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 700;
+}
+.vault-member__name {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.vault-photos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+}
+.vault-photos li {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.vault-photos__tile {
+  aspect-ratio: 1;
+  border-radius: var(--radius-sm);
+}
+
+.vault-invite {
+  display: grid;
+  gap: var(--space-2);
+}
+.vault-invite__url {
+  margin: 0;
+  padding: var(--space-2);
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  overflow-wrap: anywhere;
+  color: var(--sub);
+}
+.vault-invite__days {
+  width: auto;
+  min-height: 44px;
+}
+
+.vault-book__cover {
+  width: 44px;
+  height: 56px;
+  flex: none;
+  border-radius: var(--radius-sm);
+}
+
+.vault-empty {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: center;
+  text-align: center;
+}

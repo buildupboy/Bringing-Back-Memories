@@ -141,7 +141,9 @@ async function resolveToken(token) {
     throw new AppError(410, 'INVITE_EXPIRED', '링크 기간이 끝났어요. 보낸 분께 새 링크를 받아주세요.');
   }
   const project = await projectRepository.findById(link.project_id);
-  if (!project || !COLLECTABLE.includes(project.status)) {
+  // 보관함 링크(purpose: 'vault')는 완성된 책에도 사진을 더 받는다 (N-06 가족 공동 보관함)
+  const vaultOpen = link.purpose === 'vault' && project?.status === 'completed';
+  if (!project || (!COLLECTABLE.includes(project.status) && !vaultOpen)) {
     throw new AppError(410, 'GATHER_CLOSED', '사진 모으기가 끝났어요. 함께해 주셔서 고마워요.');
   }
   return { link, project };
