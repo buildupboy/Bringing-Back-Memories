@@ -111,7 +111,7 @@ export async function getIntake(userId, projectId) {
 // 운영자 화면이 없어서, 시연할 때 「다음 단계로」를 눌러 제작을 진행시킨다. 운영(isProd)에서는 라우트가 없다.
 //   고객이 해야 하는 단계(시안 확인 · 계량 확인)는 넘기지 않는다 — 그 화면에서 직접 해야 한다.
 //   시안 확인 단계가 되면 고객이 만든 내용으로 시안이 도착한다 (proof.service deliverProof).
-const STATUS_WHEN_STEP_STARTS = { print: 'printing', print_ship: 'printing', make: 'printing', ship: 'shipping' };
+const STATUS_WHEN_STEP_STARTS = { print: 'printing', print_ship: 'printing', make: 'printing', binding: 'printing', ship: 'shipping' };
 
 export async function demoAdvance(userId, projectId) {
   const project = await getOwnedProject(userId, projectId);

@@ -36,6 +36,8 @@ const STEP_HEADLINE = {
   ai_cleanup: 'AI가 편지를 정리하고 있어요',
   content: '콘텐츠를 확인하고 있어요',
   make: '키링을 만들고 있어요',
+  file_review: '인쇄 파일을 검수하고 있어요',
+  binding: '제본하고 있어요',
 };
 
 const STATUS_HEADLINE = {
@@ -113,6 +115,8 @@ export function toProjectSummary(project, steps, todos = []) {
     updatedAt: project.updated_at,
     progress: { done, total: steps.length },
     headline:
+      // 인쇄 · 배송 중에는 지금 단계(제본 등)를 더 자세히 보여준다
+      ((['printing', 'shipping'].includes(project.status) && current && STEP_HEADLINE[current.key]) || null) ??
       STATUS_HEADLINE[project.status] ??
       current?.headline ??
       STEP_HEADLINE[current?.key] ??

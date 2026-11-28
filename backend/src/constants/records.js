@@ -144,8 +144,17 @@ export const STEP_TEMPLATES = {
     STEP('proof', '시안 확인', 3, { needsCustomer: true, action: 'proof' }),
     STEP('print_ship', '인쇄 → 배송', 5),
   ],
-  // 레시피북은 스캔·복원이 없고 계량 확인이 들어간다
+  // 레시피북 — 레시피 파트 흐름과 같다 (recipe/mock.js PRINT_STEPS).
+  //   계량 확인 · 책 편집 · 최종 확인(R-21)은 고객이 결제 전에 레시피 탭에서 끝낸다 → 결제 뒤에는 인쇄만 남는다.
   'recipe-book': [
+    STEP('received', '주문 완료', 0),
+    STEP('file_review', '인쇄 파일 검수', 1),
+    STEP('print', '인쇄', 3),
+    STEP('binding', '제본', 1),
+    STEP('ship', '배송', 2),
+  ],
+  // [시연 데이터 전용] 주문 뒤 RE 가 편집하는 방식 — 노션 N-01 화면 예시(「할머니 김치 레시피북 · 계량 확인」)를 보여주려고 남긴다
+  'recipe-book:assisted': [
     STEP('received', '접수 완료', 0),
     STEP('measure_check', '계량 확인', 2, { needsCustomer: true, action: 'recipe_measure' }),
     STEP('edit', '편집 · 디자인', 4),

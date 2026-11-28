@@ -34,8 +34,8 @@ import { getOwnedProject } from './projectTimeline.js';
 // 주문할 수 있는 프로젝트 상태 (이미 결제한 프로젝트는 다시 주문서를 만들지 않는다)
 const ORDERABLE_STATUSES = ['draft', 'collecting'];
 
-// 만들기 화면에서 결제 전에 이미 끝낸 단계 — 레시피북은 최종 확인(R-21)에서 계량을 모두 승인해야 결제할 수 있다
-const DONE_BEFORE_PAYMENT = { 'recipe-book': ['measure_check'] };
+// 만들기 화면에서 결제 전에 이미 끝낸 단계 (지금은 없음 — 레시피북은 템플릿 자체가 결제 뒤 단계만 갖는다)
+const DONE_BEFORE_PAYMENT = {};
 
 async function optionsFor(productType) {
   const rows = supabase ? await productOptionRepository.findActiveByProductTypes([productType]) : [];

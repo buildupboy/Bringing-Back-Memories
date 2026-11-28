@@ -149,7 +149,7 @@ export function seedUser(db, userId, profile = {}) {
     page_count: 24,
     created_at: at(-8),
   });
-  const p2Eta = insertSteps(db, p2.id, STEP_TEMPLATES['recipe-book'], 1, [-8], {
+  const p2Eta = insertSteps(db, p2.id, STEP_TEMPLATES['recipe-book:assisted'], 1, [-8], {
     measure_check: { detail: '설탕 양을 알려주세요 (레시피 질문 1개)', due_at: at(5) },
   });
   db.update('projects', p2.id, { expected_arrival_at: p2Eta });
