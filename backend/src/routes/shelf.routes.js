@@ -8,6 +8,7 @@ const router = Router();
 router.use(requireAuth);
 
 router.get('/', shelfController.getShelf); //                           N-06 책장
+router.get('/voices', shelfController.listVoices); //                    N-06 목소리 모음 (모든 책 · 사진첩 목소리 QR)
 router.get('/vault', shelfController.getVault); //                       N-06 가족 공동 보관함 (함께 보는 가족 · 책 · 새로 쌓인 사진 · 제안)
 router.post('/vault/invite', shelfController.createVaultInvite); //      { projectId, expireDays } 사진 추가 받기 링크
 router.get('/photos', shelfController.getRestoredPhotos); //            N-08 복원 사진 모음

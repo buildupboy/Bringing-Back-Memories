@@ -1,6 +1,7 @@
 // controller: req 에서 값을 꺼내 service 를 부르고 ok() 로 응답한다. try/catch 금지.
 import * as shelfService from '../services/shelf.service.js';
 import * as vaultService from '../services/vault.service.js';
+import * as voiceService from '../services/voice.service.js';
 import { ok } from '../utils/response.js';
 
 export async function getShelf(req, res) {
@@ -30,4 +31,9 @@ export async function getVault(req, res) {
 
 export async function createVaultInvite(req, res) {
   res.status(201).json(ok(await vaultService.createVaultInvite(req.user.id, req.body)));
+}
+
+// N-06 목소리 모음
+export async function listVoices(req, res) {
+  res.json(ok(await voiceService.listVoices(req.user.id)));
 }

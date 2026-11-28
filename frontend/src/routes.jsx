@@ -67,6 +67,7 @@ import ReorderPage from './pages/records/ReorderPage.jsx';
 import RestoredPhotosPage from './pages/records/RestoredPhotosPage.jsx';
 import ShelfPage from './pages/records/ShelfPage.jsx';
 import VaultPage from './pages/records/VaultPage.jsx';
+import VoicesPage from './pages/records/VoicesPage.jsx';
 import ViewerPage from './pages/records/ViewerPage.jsx';
 import { recipeRoutes } from './pages/recipe/recipe.routes.jsx';
 
@@ -177,6 +178,7 @@ export const router = createBrowserRouter([
           },
           { path: 'shelf/photos', element: <RestoredPhotosPage /> }, //      N-08
           { path: 'shelf/vault', element: <VaultPage /> }, //               N-06 가족 공동 보관함
+          { path: 'shelf/voices', element: <VoicesPage /> }, //             N-06 목소리 모음
           { path: ':projectId', element: <ProjectDetailPage /> }, //        N-02
           { path: ':projectId/proof', element: <ProofPage /> }, //          N-03
           { path: ':projectId/proof/revise', element: <ProofRevisionPage /> }, // N-04

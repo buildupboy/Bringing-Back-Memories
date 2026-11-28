@@ -276,11 +276,22 @@ export function seedUser(db, userId, profile = {}) {
   }
 
   // 목소리 7개 · 총 12분 — 할머니 손맛 노트의 QR 콘텐츠
+  const voiceTranscripts = [
+    '고춧가루는 눈대중으로 한 주먹, 거기에 마늘을 넉넉히…',
+    '배추는 소금물에 하룻밤, 중간에 한 번 뒤집어 줘야 돼.',
+    null,
+    '장독대는 해 잘 드는 데 둬야 맛이 들어.',
+    null,
+    '부침개는 반죽을 묽게 해야 바삭해.',
+    '우리 강아지, 밥 잘 먹고 아프지 말고…',
+  ];
   [95, 120, 88, 132, 101, 96, 88].forEach((sec, i) => {
     db.insert('project_media', {
       project_id: s2.id,
       kind: 'voice',
       title: ['김치 양념 비율', '배추 절이는 법', '젓갈 고르는 법', '할머니의 장독대', '동치미 이야기', '명절 전 부침개', '손주에게 하는 말'][i],
+      speaker: i === 5 ? '엄마' : '할머니',
+      transcript: voiceTranscripts[i],
       duration_sec: sec,
       page_no: 3 + i * 3,
     });

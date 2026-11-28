@@ -14,6 +14,7 @@ import {
   fetchRestoredPhotos,
   fetchShelf,
   fetchVault,
+  fetchVoices,
   fetchViewer,
   recordKeys,
   reorderBook,
@@ -98,3 +99,6 @@ export function useCreateVaultInvite() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: recordKeys.vault() }),
   });
 }
+
+// N-06 목소리 모음 (재생 주소가 1시간짜리라 오래 두지 않는다)
+export const useVoices = () => useQuery({ queryKey: recordKeys.voices(), queryFn: fetchVoices, staleTime: 10 * 60 * 1000 });

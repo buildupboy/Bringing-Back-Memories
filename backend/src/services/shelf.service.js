@@ -9,6 +9,7 @@ import {
 import { CHECKOUT_RULES, ORDER_KIND, ORDER_STATUS } from '../constants/checkout.js';
 import * as orderRepository from '../repositories/order.repository.js';
 import * as photoRepository from '../repositories/photo.repository.js';
+import { listVoices } from './voice.service.js';
 import * as projectMediaRepository from '../repositories/projectMedia.repository.js';
 import * as projectMemberRepository from '../repositories/projectMember.repository.js';
 import * as projectRepository from '../repositories/project.repository.js';
@@ -59,8 +60,7 @@ export async function getShelf(userId) {
   const books = await completedBooks(userId);
   const ids = books.map((b) => b.id);
   const photos = (await photoRepository.findAllByProjects(ids)).filter((p) => p.status === 'restored');
-  const media = await projectMediaRepository.findAllByProjects(ids);
-  const voices = media.filter((m) => m.kind === 'voice');
+  const voiceSummary = await listVoices(userId);
 
   // 가족 공동 보관함: 가장 많이 공유된 책 기준
   let vault = null;
@@ -77,11 +77,8 @@ export async function getShelf(userId) {
   return {
     books: books.map(toBook),
     restoredPhotos: { count: photos.length },
-    voices: {
-      count: voices.length,
-      totalMinutes: Math.round(voices.reduce((sum, v) => sum + v.duration_sec, 0) / 60),
-      projectId: voices[0]?.project_id ?? null, // 목소리가 담긴 책 (뷰어에서 바로 재생)
-    },
+    // 목소리 모음 요약 — 모든 책 · 사진첩 목소리 QR (화면은 /records/shelf/voices)
+    voices: { count: voiceSummary.count, totalMinutes: Math.round(voiceSummary.totalSec / 60) },
     vault,
     reorder: featured && {
       projectId: featured.id,

@@ -102,6 +102,7 @@
 | POST | `/projects/:id/proof/revisions` | N-04 | `{ pages: number[], chips: string[], message, acceptExtraFee? }` |
 | POST | `/projects/:id/proof/_demo/redeliver` | | [개발 전용] 운영자 재작업 완료 흉내 |
 | GET | `/shelf` | N-06 | 책장 + 복원 사진 수 + 목소리 + 가족 공동 보관함 + 다시 만들기 |
+| GET | `/shelf/voices` | N-06 | 목소리 모음 `{ count, totalSec, voices[{ id, title, durationSec, speaker, transcript, bookTitle, pageNo, viewerTo, url }] }` — 사진첩 목소리 QR(DB `photo_media` kind=voice, 재생 주소 1시간) + 시연 데이터(`url: null`) |
 | GET | `/shelf/vault` | N-06 | 가족 공동 보관함 `{ members[{ name, roleLabel, photoCount }], books[{ id, title, sharedWith, newPhotoCount, monthsSinceMade, invite }], photos: { total, recent }, suggestions[{ type: revision|calendar, title, description, to }] }` — 책을 만든 뒤 가족이 올린 사진만 센다. 1년 지남 · 새 사진 10장 이상 → 개정판, 명절 120일 전 → 미니 캘린더 (`VAULT_RULES` ★) |
 | POST | `/shelf/vault/invite` | N-06 | `{ projectId, expireDays }` → `{ token, path, expiresAt }` 완성된 책에 사진 더 받기 링크 (`purpose: vault`, G-03 업로드 화면 재사용). 이전 링크는 회수 |
 | GET | `/shelf/photos` | N-08 | 복원 사진 연도별 묶음 + 보관 기간 |

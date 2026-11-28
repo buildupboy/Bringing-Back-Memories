@@ -125,7 +125,7 @@ function ShelfBooks({ query }) {
               />
               {shelf.voices.count > 0 && (
                 <RowLink
-                  to={`/records/${shelf.voices.projectId}/viewer`}
+                  to="/records/shelf/voices"
                   icon="mic"
                   title="목소리 모음"
                   desc={`목소리 ${shelf.voices.count}개 · 총 ${shelf.voices.totalMinutes}분`}

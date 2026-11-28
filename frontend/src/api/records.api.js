@@ -13,6 +13,7 @@ export const recordKeys = {
   restoredPhotos: () => [...recordKeys.all, 'restored-photos'],
   reorder: (id) => [...recordKeys.all, 'reorder', id],
   vault: () => [...recordKeys.all, 'vault'],
+  voices: () => [...recordKeys.all, 'voices'],
 };
 
 // GET /projects?scope=in_progress|shelf|all → { items, todos, counts }
@@ -86,4 +87,9 @@ export function fetchVault() {
 // 완성된 책에 가족 사진을 더 받을 링크 { projectId, expireDays } → { token, path, expiresAt }
 export function createVaultInvite(body) {
   return client.post('/shelf/vault/invite', body);
+}
+
+// N-06 목소리 모음 → { count, totalSec, voices: [{ id, title, durationSec, speaker, transcript, bookTitle, pageNo, viewerTo, url }] }
+export function fetchVoices() {
+  return client.get('/shelf/voices');
 }
