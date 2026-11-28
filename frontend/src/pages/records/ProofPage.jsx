@@ -98,6 +98,15 @@ export default function ProofPage() {
           const current = Math.min(spreadIndex, spreads.length - 1);
           return (
             <>
+              {data.source === 'album' && (
+                <div className="card proof-cover">
+                  {data.cover?.imageUrl && <img className="proof-cover__image" src={data.cover.imageUrl} alt="표지 사진" />}
+                  <div>
+                    <p className="text-strong">표지 · {data.cover?.title}</p>
+                    <p className="muted text-sm">사진첩에서 만든 표지와 고른 사진 순서 그대로예요</p>
+                  </div>
+                </div>
+              )}
               <ProofSpread
                 spreads={spreads}
                 index={current}

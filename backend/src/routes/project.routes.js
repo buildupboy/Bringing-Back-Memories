@@ -22,6 +22,7 @@ router.post('/:projectId/proof/revisions', recordController.requestRevision); //
 // 시연 전용 — 운영자 재작업 완료를 흉내낸다. 운영에서는 등록하지 않는다.
 if (!env.isProd) {
   router.post('/:projectId/proof/_demo/redeliver', recordController.demoRedeliverProof);
+  router.post('/:projectId/_demo/advance', recordController.demoAdvance); // 운영자 대신 제작 단계 진행
 }
 
 export default router;

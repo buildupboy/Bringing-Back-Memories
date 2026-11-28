@@ -142,3 +142,36 @@
   box-shadow: inset 0 0 0 2px var(--primary);
   color: var(--primary);
 }
+
+/* 사진첩에서 고른 사진으로 만든 쪽 */
+.proof-page--photo {
+  justify-content: center;
+}
+.proof-page__image {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+.proof-page__caption {
+  font-size: var(--text-xs);
+  color: var(--sub);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 표지 */
+.proof-cover {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+.proof-cover__image {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  flex: none;
+}

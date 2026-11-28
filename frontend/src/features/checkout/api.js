@@ -19,3 +19,6 @@ export const fetchOrder = (orderId) => client.get(`/orders/${orderId}`);
 //   { productType: 'photobook'|'recipebook'|'letterbook'|'keyring', projectId?, title, deliveryType, quantity, cover?, giftWrap?, shipping? }
 //   → { orderId, amount }
 export const createOrder = (body) => client.post('/orders', body);
+
+// Y-06 주문 내역 (결제 완료 · 취소) → [{ id, orderNo, title, productLabel, summary, status, statusLabel, total, paidAt, projectId }]
+export const fetchOrders = () => client.get('/orders');

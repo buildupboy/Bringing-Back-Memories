@@ -71,3 +71,8 @@ export function fetchReorderOptions(projectId) {
 export function reorderBook(projectId, body) {
   return client.post(`/shelf/${projectId}/reorder`, body);
 }
+
+// [시연 전용] 운영자 대신 제작 단계 하나 진행 (개발 서버에만 있다)
+export function demoAdvanceProject(projectId) {
+  return client.post(`/projects/${projectId}/_demo/advance`);
+}

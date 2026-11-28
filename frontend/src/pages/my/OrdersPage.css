@@ -1,0 +1,72 @@
+.orders {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+.orders__item {
+  display: grid;
+  gap: var(--space-1);
+  color: inherit;
+  text-decoration: none;
+  min-height: 44px;
+}
+.orders__head,
+.orders__foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+}
+.orders__title {
+  font-weight: 700;
+  color: var(--ink);
+}
+.orders__total {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-weight: 700;
+  color: var(--ink);
+}
+.orders-empty {
+  display: grid;
+  gap: var(--space-1);
+  text-align: center;
+}
+
+/* 영수증 */
+.receipt__lead {
+  display: grid;
+  gap: var(--space-1);
+  text-align: center;
+  padding: var(--space-4) 0;
+}
+.receipt__total {
+  font-size: var(--text-xl);
+  font-weight: 800;
+  color: var(--ink);
+}
+.receipt__item {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+}
+.receipt__item-title {
+  font-weight: 700;
+  color: var(--ink);
+}
+.receipt__note {
+  font-size: var(--text-xs);
+  color: var(--sub);
+}
+
+/* 인쇄 · PDF 저장: 영수증 내용만 */
+@media print {
+  .receipt__actions,
+  nav {
+    display: none !important;
+  }
+}

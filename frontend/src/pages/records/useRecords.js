@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   approveProof,
   cancelProofApproval,
+  demoAdvanceProject,
   demoRedeliverProof,
   fetchIntake,
   fetchProject,
@@ -57,6 +58,18 @@ export const useCancelApproval = (projectId) => useProofMutation(projectId, canc
 export const useRequestRevision = (projectId) => useProofMutation(projectId, requestProofRevision);
 export const useDemoRedeliver = (projectId) => useProofMutation(projectId, demoRedeliverProof);
 
+// [시연 전용] 운영자 대신 제작 단계 하나 진행
+export function useDemoAdvance(projectId) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => demoAdvanceProject(projectId),
+    onSuccess: (project) => {
+      queryClient.setQueryData(recordKeys.project(projectId), project);
+      queryClient.invalidateQueries({ queryKey: recordKeys.all });
+    },
+  });
+}
+
 export function useReorder(projectId) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -68,6 +81,7 @@ export function useReorder(projectId) {
 // 할 일 → 이동할 화면
 export function todoLink(todo) {
   if (todo.type === 'proof') return `/records/${todo.projectId}/proof`;
-  // TODO(레시피 파트): 계량 확인 화면 경로가 정해지면 연결. 지금은 주문 추적으로 보낸다.
+  // 계량 확인은 레시피 파트 R-05 결과 화면의 계량 시트 — ?measure=1 이면 확인할 계량을 바로 연다
+  if (todo.type === 'recipe_measure') return '/recipe/result?measure=1';
   return `/records/${todo.projectId}`;
 }

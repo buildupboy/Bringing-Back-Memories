@@ -1,5 +1,6 @@
 // Y-09 결제 수단 — 기본 결제 수단을 맨 위에 크게. 결제 수단이 0개면 「결제 수단 추가」 단독 화면.
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import BottomSheet from '../../components/common/BottomSheet.jsx';
 import ConfirmDialog from '../../components/common/ConfirmDialog.jsx';
 import Icon from '../../components/common/Icon.jsx';
@@ -78,13 +79,13 @@ export default function PaymentTab({ toast }) {
         }
       </QueryState>
 
-      {/* TODO(결제 파트): Y-06 주문 내역 · 영수증 화면 */}
-      <button type="button" className="row-link" onClick={() => toast.show('주문 내역 · 영수증은 준비 중이에요')}>
+      {/* Y-06 주문 내역 · 영수증 */}
+      <Link to="/my/orders" className="row-link">
         <span className="row-link__body">
           <span className="row-link__title">주문 내역 · 영수증</span>
         </span>
         <Icon name="chevron" size={15} className="row-link__chevron" />
-      </button>
+      </Link>
 
       <AddPaymentMethodSheet
         open={addOpen}

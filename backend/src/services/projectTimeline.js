@@ -106,6 +106,7 @@ export function toProjectSummary(project, steps, todos = []) {
     status: project.status,
     statusLabel: STATUS_LABEL[project.status],
     orderNo: project.order_no,
+    orderId: project.order_id ?? null, // 영수증 (MY › 주문 내역)
     thumbTone: project.thumb_tone ?? 0,
     expectedArrivalAt: project.expected_arrival_at ?? null,
     createdAt: project.created_at,

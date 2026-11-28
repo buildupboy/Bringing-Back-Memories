@@ -8,13 +8,14 @@ import Toast, { useToast } from '../../components/common/Toast.jsx';
 import '../../components/common/ui.css';
 import { formatDday, formatMonthDay } from '../../utils/format.js';
 import StepTimeline from './StepTimeline.jsx';
-import { todoLink, useProject } from './useRecords.js';
+import { todoLink, useDemoAdvance, useProject } from './useRecords.js';
 import './ProjectDetailPage.css';
 
 export default function ProjectDetailPage() {
   const { projectId } = useParams();
   const query = useProject(projectId);
   const toast = useToast();
+  const advance = useDemoAdvance(projectId);
 
   return (
     <section className="page">
@@ -106,7 +107,7 @@ export default function ProjectDetailPage() {
               )}
             </div>
 
-            {/* TODO(결제 · 배송 파트): 배송 조회 · 영수증 화면이 생기면 연결 */}
+            {/* TODO(결제 · 배송 파트): 배송 조회 화면이 생기면 연결 */}
             <div className="btn-row">
               <button
                 type="button"
@@ -116,18 +117,36 @@ export default function ProjectDetailPage() {
               >
                 배송 조회
               </button>
-              <button
-                type="button"
-                className="btn btn--plain"
-                disabled={!p.hasReceipt}
-                onClick={() => toast.show('영수증은 결제 내역에서 볼 수 있어요 (준비 중)')}
-              >
-                영수증
-              </button>
-              <Link to="/my/support" className="btn btn--plain">
+              {p.hasReceipt ? (
+                <Link to={`/my/orders/${p.orderId}`} className="btn btn--plain">
+                  영수증
+                </Link>
+              ) : (
+                <button type="button" className="btn btn--plain" disabled>
+                  영수증
+                </button>
+              )}
+              <Link to={`/my/support/inquiry?projectId=${p.id}`} className="btn btn--plain">
                 문의하기
               </Link>
             </div>
+
+            {/* [시연 전용] 운영자 화면이 없어서, 제작 단계를 한 칸씩 진행시킨다. 고객이 할 단계(시안 · 계량)는 넘기지 않는다. */}
+            {import.meta.env.DEV && p.currentStep && !p.currentStep.needsCustomer && (
+              <button
+                type="button"
+                className="btn btn--plain btn--sm"
+                disabled={advance.isPending}
+                onClick={() =>
+                  advance.mutate(undefined, {
+                    onSuccess: (next) => toast.show(`「${next.currentStep?.label ?? '완료'}」 단계로 넘어갔어요`),
+                    onError: (e) => toast.show(e.message),
+                  })
+                }
+              >
+                시연: 다음 제작 단계로
+              </button>
+            )}
           </>
         )}
       </QueryState>

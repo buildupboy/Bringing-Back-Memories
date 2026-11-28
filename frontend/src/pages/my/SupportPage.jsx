@@ -1,8 +1,8 @@
 // Y-07 고객센터 — FAQ · 1:1 문의 · 원본 분실 보상 정책 (노션: MVP 범위 밖이라 안내 수준으로만)
-//   TODO(운영): 1:1 문의 접수 API · 채팅 상담 연결
+//   1:1 문의: /my/support/inquiry (남기기) · /my/support/inquiries (내 문의). TODO(운영): 채팅 상담 연결
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import PageHeader from '../../components/common/PageHeader.jsx';
-import Toast, { useToast } from '../../components/common/Toast.jsx';
 import '../../components/common/ui.css';
 import './SupportPage.css';
 
@@ -16,7 +16,6 @@ const FAQ = [
 
 export default function SupportPage() {
   const [open, setOpen] = useState(0);
-  const toast = useToast();
 
   return (
     <section className="page">
@@ -52,10 +51,12 @@ export default function SupportPage() {
         </div>
       </section>
 
-      <button type="button" className="btn btn--primary btn--block" onClick={() => toast.show('1:1 문의는 준비 중이에요')}>
+      <Link to="/my/support/inquiry" className="btn btn--primary btn--block">
         1:1 문의하기
-      </button>
-      <Toast state={toast} />
+      </Link>
+      <Link to="/my/support/inquiries" className="btn btn--plain btn--block">
+        내 문의 · 답변 보기
+      </Link>
     </section>
   );
 }

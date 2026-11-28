@@ -2,11 +2,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { recordKeys } from '../../api/records.api.js';
 import { walletKeys } from '../wallet/queries.js';
-import { fetchCheckout, fetchOrder, payOrder, quoteOrder } from './api.js';
+import { fetchCheckout, fetchOrder, fetchOrders, payOrder, quoteOrder } from './api.js';
 
 export const checkoutKeys = {
   checkout: (orderId) => ['checkout', orderId],
   order: (orderId) => ['order', orderId],
+  orders: () => ['orders'],
 };
 
 // 4xx(만료 · 없는 주문 · 로그인 필요)는 다시 시도해도 같다
@@ -23,6 +24,8 @@ export const useCheckout = (orderId) =>
 export const useOrder = (orderId) =>
   useQuery({ queryKey: checkoutKeys.order(orderId), queryFn: () => fetchOrder(orderId), retry: noRetryOn4xx });
 
+export const useOrders = () => useQuery({ queryKey: checkoutKeys.orders(), queryFn: fetchOrders, retry: noRetryOn4xx });
+
 export const useQuote = (orderId) => useMutation({ mutationFn: (body) => quoteOrder(orderId, body) });
 
 export function usePay(orderId) {
@@ -34,6 +37,7 @@ export function usePay(orderId) {
       queryClient.invalidateQueries({ queryKey: walletKeys.all });
       queryClient.invalidateQueries({ queryKey: recordKeys.all });
       queryClient.invalidateQueries({ queryKey: checkoutKeys.checkout(orderId) });
+      queryClient.invalidateQueries({ queryKey: checkoutKeys.orders() });
     },
   });
 }

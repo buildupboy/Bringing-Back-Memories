@@ -11,7 +11,23 @@ export function toSpreads(pages) {
   return spreads;
 }
 
+function PhotoPage({ page }) {
+  // 고객이 고른 사진 한 장 + 사진 정보 한 줄 (사진첩에서 만든 내용 그대로)
+  return (
+    <div className="proof-page proof-page--photo">
+      {page.imageUrl ? (
+        <img className="proof-page__image" src={page.imageUrl} alt={page.caption ?? `${page.no}쪽 사진`} loading="lazy" />
+      ) : (
+        <PhotoTile tone={page.no % 6} className="proof-page__photo proof-page__photo--tall" />
+      )}
+      {page.caption && <span className="proof-page__caption">{page.caption}</span>}
+      <span className="proof-page__no">{page.no}</span>
+    </div>
+  );
+}
+
 function MockPage({ page }) {
+  if (page.photoId) return <PhotoPage page={page} />;
   // 레이아웃 3종을 돌려 쓴다 (운영자가 실제 쪽 이미지를 올리면 이미지로 교체)
   return (
     <div className={`proof-page proof-page--layout-${page.layout ?? 0}`}>

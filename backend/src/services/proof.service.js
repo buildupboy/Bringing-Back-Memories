@@ -10,6 +10,7 @@
 // 프로젝트를 읽을 때마다 syncTimedTransitions 로 따라잡는다. (TODO: 운영에서는 cron / Edge Function)
 import { PROOF_RULES, REVISION_CHIPS } from '../constants/records.js';
 import * as projectRepository from '../repositories/project.repository.js';
+import * as proofMaterialRepository from '../repositories/proofMaterial.repository.js';
 import * as proofRepository from '../repositories/proof.repository.js';
 import * as proofRevisionRepository from '../repositories/proofRevision.repository.js';
 import { AppError } from '../utils/AppError.js';
@@ -68,6 +69,93 @@ export async function syncTimedTransitions(project, now = Date.now()) {
   return project;
 }
 
+// ── 시안 = 고객이 만든 내용 ──────────────────────────────────
+// 운영자 화면이 생기기 전까지 시안은 고객이 만든 재료로 만든다.
+//   사진첩(DB 프로젝트): book_specs 의 표지 + 책에 넣기로 고른 사진을 순서대로 한 쪽에 한 장씩
+//   그 밖(시연 데이터 · 사진 없음): 레이아웃 예시 쪽
+//   TODO(운영 · 사진첩 파트): 실제 인쇄용 쪽 이미지(proofs.preview_path_prefix)가 생기면 그걸 보여준다.
+const PLACEHOLDER_PAGE_COUNT = 24;
+const placeholderPage = (no) => ({ no, tone: ((no - 1) * 7) % 6, layout: (no - 1) % 3 });
+
+async function buildProofMaterial(project) {
+  if (project.source === 'db' && project.product_type === 'photo-album') {
+    const [spec, photos] = await Promise.all([
+      proofMaterialRepository.findBookSpec(project.id),
+      proofMaterialRepository.listBookPhotos(project.id),
+    ]);
+    if (photos.length) {
+      const pageCount = Math.max(spec?.page_count ?? 0, photos.length);
+      const pages = Array.from({ length: pageCount }, (_, i) => {
+        const photo = photos[i];
+        if (!photo) return { ...placeholderPage(i + 1), blank: true };
+        return { no: i + 1, photoId: photo.id, caption: photo.title || photo.place || photo.taken_on || null };
+      });
+      return {
+        source: 'album',
+        page_count: pageCount,
+        pages,
+        cover: {
+          title: spec?.cover_title || project.title,
+          style: spec?.cover_style ?? null,
+          size: spec?.size ?? null,
+          photoId: spec?.cover_photo_id ?? photos[0].id,
+        },
+      };
+    }
+  }
+  return {
+    source: 'placeholder',
+    page_count: PLACEHOLDER_PAGE_COUNT,
+    pages: Array.from({ length: PLACEHOLDER_PAGE_COUNT }, (_, i) => placeholderPage(i + 1)),
+    cover: { title: project.title, style: null, size: null, photoId: null },
+  };
+}
+
+// 새 시안 도착 (시안 확인 단계가 시작될 때)
+export async function deliverProof(project, now = new Date().toISOString()) {
+  const material = await buildProofMaterial(project);
+  const latest = await proofRepository.findLatestByProject(project.id);
+  return proofRepository.insert({
+    project_id: project.id,
+    version: (latest?.version ?? 0) + 1,
+    ...material,
+    arrived_at: now,
+    status: 'awaiting',
+    confirmed_at: null,
+    confirmed_by: null,
+    reminders: [],
+  });
+}
+
+// 시안 기록은 아직 시연 저장소에 둔다. 서버를 다시 켜서 사라진 DB 프로젝트의 시안은 고객이 만든 내용으로 다시 만든다.
+const PROOF_STATUS_BY_PROJECT = { awaiting_approval: 'awaiting', revising: 'revising', confirmed: 'confirmed', printing: 'printing' };
+export async function ensureProof(project) {
+  const proof = await proofRepository.findLatestByProject(project.id);
+  if (proof || project.source !== 'db' || !PROOF_STATUS_BY_PROJECT[project.status]) return proof;
+  const created = await deliverProof(project);
+  const status = PROOF_STATUS_BY_PROJECT[project.status];
+  if (status === 'awaiting') return created;
+  return proofRepository.update(created.id, {
+    status,
+    ...(status === 'confirmed' || status === 'printing' ? { confirmed_at: created.arrived_at, confirmed_by: 'customer' } : {}),
+  });
+}
+
+// 쪽 · 표지 사진에 미리보기 주소를 붙인다 (주소는 1시간짜리라 저장하지 않고 볼 때마다 만든다)
+async function withImages(view, proof) {
+  const ids = [...new Set([proof.cover?.photoId, ...view.pages.map((p) => p.photoId)].filter(Boolean))];
+  if (ids.length === 0) return { ...view, cover: proof.cover ?? null };
+  const rows = await proofMaterialRepository.findPhotosByIds(ids);
+  const urls = new Map(
+    await Promise.all(rows.map(async (r) => [r.id, await proofMaterialRepository.signedUrl(r.original_bucket, r.original_path)])),
+  );
+  return {
+    ...view,
+    pages: view.pages.map((p) => (p.photoId ? { ...p, imageUrl: urls.get(p.photoId) ?? null } : p)),
+    cover: { ...proof.cover, imageUrl: urls.get(proof.cover?.photoId) ?? null },
+  };
+}
+
 function toProofView(project, proof, revisions, now = Date.now()) {
   const numbers = proofNumbers(proof, revisions.length);
   const cancelDeadline =
@@ -112,7 +200,7 @@ function toProofView(project, proof, revisions, now = Date.now()) {
 async function loadProofContext(userId, projectId) {
   let project = await getOwnedProject(userId, projectId);
   project = await syncTimedTransitions(project);
-  const proof = await proofRepository.findLatestByProject(project.id);
+  const proof = await ensureProof(project);
   if (!proof) throw new AppError(404, 'PROOF_NOT_FOUND', '아직 도착한 시안이 없어요.');
   const revisions = await proofRevisionRepository.findAllByProject(project.id);
   return { project, proof, revisions };
@@ -120,7 +208,7 @@ async function loadProofContext(userId, projectId) {
 
 export async function getProof(userId, projectId) {
   const { project, proof, revisions } = await loadProofContext(userId, projectId);
-  return toProofView(project, proof, revisions);
+  return withImages({ ...toProofView(project, proof, revisions), source: proof.source ?? 'placeholder' }, proof);
 }
 
 // 이대로 확정 — 되돌릴 수 없다는 경고는 프론트가 한 번 띄운다. 1시간 안에는 취소 가능.
@@ -203,6 +291,8 @@ export async function demoRedeliver(userId, projectId) {
     version: proof.version + 1,
     page_count: proof.page_count,
     pages: proof.pages,
+    cover: proof.cover,
+    source: proof.source,
     arrived_at: now,
     status: 'awaiting',
     confirmed_at: null,

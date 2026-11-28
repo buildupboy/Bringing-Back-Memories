@@ -86,6 +86,9 @@ function Done({ order }) {
             진행 상황 보기
           </Link>
         )}
+        <Link to={`/my/orders/${order.id}`} className="btn btn--plain">
+          영수증 보기
+        </Link>
         <Link to="/" className="btn btn--plain" replace>
           홈으로
         </Link>

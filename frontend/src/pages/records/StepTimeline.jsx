@@ -54,6 +54,7 @@ export default function StepTimeline({ steps, variant = 'full', projectId, proje
         const isLast = i === steps.length - 1;
         const myTurn = s.needsCustomer && s.state !== 'done';
         const proofReady = s.action === 'proof' && s.state === 'current' && projectStatus === 'awaiting_approval';
+        const measureReady = s.action === 'recipe_measure' && s.state === 'current';
         return (
           <li key={s.key} className={`timeline__item is-${s.state}`}>
             <Dot state={s.state} />
@@ -68,6 +69,12 @@ export default function StepTimeline({ steps, variant = 'full', projectId, proje
               {proofReady && (
                 <Link to={`/records/${projectId}/proof`} className="btn btn--primary btn--sm timeline__cta">
                   시안 보기
+                  <Icon name="chevron" size={14} strokeWidth={2.2} />
+                </Link>
+              )}
+              {measureReady && (
+                <Link to="/recipe/result?measure=1" className="btn btn--primary btn--sm timeline__cta">
+                  계량 확인하기
                   <Icon name="chevron" size={14} strokeWidth={2.2} />
                 </Link>
               )}

@@ -38,3 +38,8 @@ export async function requestRevision(req, res) {
 export async function demoRedeliverProof(req, res) {
   res.json(ok(await proofService.demoRedeliver(req.user.id, req.params.projectId)));
 }
+
+// [시연 전용] POST /projects/:projectId/_demo/advance — 제작 단계 하나 진행
+export async function demoAdvance(req, res) {
+  res.json(ok(await recordService.demoAdvance(req.user.id, req.params.projectId)));
+}

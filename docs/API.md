@@ -147,6 +147,7 @@
 | 메서드 | 경로 | 설명 |
 | --- | --- | --- |
 | POST | `/orders` | 만들기 → 주문서. `{ productType: photobook\|recipebook\|letterbook\|keyring, projectId?, title, deliveryType: print\|digital\|print_digital, quantity, cover?: hard\|soft\|cloth, giftWrap?, shipping?(미리 채우기용) }` → `201 { orderId, amount }`. 금액은 받지 않는다. 키링은 print 만. 이미 주문한 프로젝트면 `409 PROJECT_ALREADY_ORDERED` |
+| GET | `/orders` | Y-06 주문 내역 (결제 완료 · 취소) `[{ id, orderNo, title, productLabel, summary, status, statusLabel, total, paidAt, projectId }]` — 영수증은 `GET /orders/:id` (`approvalNo` · `buyer` · `seller` 포함) |
 | GET | `/orders/:id/checkout` | `{ order, shipping(기본 배송지 → 지난 배송지 → 내 정보 순으로 미리 채움), addresses(저장된 배송지), coupons[{ ..., discount, usable, unusableReason, isBest }], paymentMethods, quote, rules }` |
 | POST | `/orders/:id/quote` | `{ couponId, pointsToUse }` → `{ itemsAmount, shippingFee, couponDiscount, pointBalance, maxPoints, pointsUsed, total, earnPoints, earnRate }` |
 | POST | `/orders/:id/pay` | `{ couponId, pointsToUse, paymentMethodId, shipping: { name, phone, address, addressDetail, memo }, agreed: true, expectedTotal }` → `{ orderId, orderNo, total }` |
@@ -192,3 +193,20 @@
 | `/my` | `routes/my.routes.js` | ✅ 위 표 |
 
 API 를 추가하면 이 문서의 "구현됨" 섹션에 요청/응답 예시를 적는다.
+
+### 1:1 문의 (Y-07) 🔒
+
+화면: `/my/support/inquiry` (남기기, `?orderId=` · `?projectId=` 로 주문 미리 선택) · `/my/support/inquiries` (내 문의) · `/my/support/inquiries/:id`.
+아직 DB 테이블이 없어 시연 저장소에 둔다 — 설계안 `backend/supabase/drafts/my_inquiries.sql` (팀 확인 후 적용).
+
+| 메서드 | 경로 | 설명 |
+| --- | --- | --- |
+| GET | `/my/inquiries` | 내 문의 목록 (최근 순) |
+| POST | `/my/inquiries` | `{ type: order\|proof\|original\|payment\|account\|etc, title(≤40), content(10~1000), orderId?, projectId? }` → `201`. 남의 주문 · 프로젝트면 404. 1시간 10건 제한 (`429 TOO_MANY_INQUIRIES`) |
+| GET | `/my/inquiries/:id` | 문의 + 답변 |
+| POST | `/my/inquiries/:id/_demo/answer` | **개발 서버 전용** 운영자 답변 대신 |
+
+### 시연 전용 — 제작 단계 진행
+
+| POST | `/projects/:projectId/_demo/advance` | **개발 서버 전용.** 운영자 대신 현재 단계를 완료하고 다음 단계로. 시안 확인 단계가 되면 고객이 만든 내용(사진첩: `book_specs` 표지 + 고른 사진 순서)으로 시안이 도착한다. 고객이 해야 하는 단계(시안 · 계량)는 `409 CUSTOMER_STEP` |
+| --- | --- | --- |

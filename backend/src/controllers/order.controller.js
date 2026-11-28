@@ -22,3 +22,8 @@ export async function getOrder(req, res) {
 export async function createOrder(req, res) {
   res.status(201).json(ok(await orderService.createProductOrder(req.user, req.body)));
 }
+
+// GET /orders — 주문 내역 (Y-06)
+export async function listOrders(req, res) {
+  res.json(ok(await orderService.listOrders(req.user)));
+}

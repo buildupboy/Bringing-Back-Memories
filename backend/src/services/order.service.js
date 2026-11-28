@@ -225,7 +225,7 @@ export async function pay(user, orderId, body = {}) {
   }
 }
 
-// GET /orders/:id — 결제 완료 화면 (C-05) · 주문 상세
+// GET /orders/:id — 결제 완료 화면 (C-05) · 주문 상세 · 영수증 (Y-06)
 export async function getOrder(user, orderId) {
   const order = await getOwnedOrder(user.id, orderId);
   return {
@@ -234,6 +234,35 @@ export async function getOrder(user, orderId) {
     total: order.total ?? null,
     paidAt: order.paid_at ?? null,
     paymentMethodLabel: order.payment_method_label ?? null,
+    // 승인 번호는 끝 8자리만 (영수증 확인용)
+    approvalNo: order.payment_key ? String(order.payment_key).replace(/[^A-Za-z0-9]/g, '').slice(-8).toUpperCase() : null,
     projectId: order.project_id ?? null,
+    buyer: { email: user.email ?? null },
+    seller: RECEIPT_SELLER,
   };
+}
+
+// 영수증에 찍는 판매자 정보 — TODO(운영): 사업자 등록 후 실제 값으로
+const RECEIPT_SELLER = Object.freeze({ name: 'RE (시연)', businessNo: '000-00-00000', contact: '고객센터 · MY › 고객센터' });
+
+const ORDER_STATUS_LABEL = { paid: '결제 완료', canceled: '취소', expired: '만료' };
+
+// GET /orders — 주문 내역 (Y-06). 결제가 끝난 주문만 보여준다 (결제 전 주문서는 24시간 뒤 사라진다).
+export async function listOrders(user) {
+  const orders = await orderRepository.findAllByUser(user.id);
+  return orders
+    .filter((o) => o.status === ORDER_STATUS.PAID || o.status === ORDER_STATUS.CANCELED)
+    .map((o) => ({
+      id: o.id,
+      orderNo: o.order_no,
+      title: o.items[0]?.title ?? o.title,
+      productLabel: o.items[0]?.productLabel ?? null,
+      summary: o.items.map((i) => `${i.label} · ${i.quantity}권`).join(', '),
+      coverTone: o.items[0]?.coverTone ?? 0,
+      status: o.status,
+      statusLabel: ORDER_STATUS_LABEL[o.status] ?? o.status,
+      total: o.total ?? 0,
+      paidAt: o.paid_at ?? o.created_at,
+      projectId: o.project_id ?? null,
+    }));
 }

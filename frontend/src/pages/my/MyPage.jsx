@@ -197,6 +197,10 @@ export default function MyPage() {
           <span className="list-group__label">결제 수단 · 쿠폰 · 적립금</span>
           <Icon name="chevron" size={15} className="row-link__chevron" />
         </Link>
+        <Link to="/my/orders" className="list-group__item">
+          <span className="list-group__label">주문 내역 · 영수증</span>
+          <Icon name="chevron" size={15} className="row-link__chevron" />
+        </Link>
         <Link to="/my/addresses" className="list-group__item">
           <span className="list-group__label">배송지 관리</span>
           <Icon name="chevron" size={15} className="row-link__chevron" />

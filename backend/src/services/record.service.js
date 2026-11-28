@@ -1,17 +1,17 @@
 // 내 기록 — 진행 중 목록 · 주문 추적 · 지금 해야 할 일 · 원본 인수 확인서 (노션 N-01 · N-02 · N-05)
-import { IN_PROGRESS_STATUSES, SHELF_STATUSES } from '../constants/records.js';
+import { IN_PROGRESS_STATUSES, PROOF_RULES, SHELF_STATUSES } from '../constants/records.js';
 import * as intakeRecordRepository from '../repositories/intakeRecord.repository.js';
 import * as historyRepository from '../repositories/projectStatusHistory.repository.js';
 import * as projectRepository from '../repositories/project.repository.js';
-import * as proofRepository from '../repositories/proof.repository.js';
 import * as proofRevisionRepository from '../repositories/proofRevision.repository.js';
 import { AppError } from '../utils/AppError.js';
 import { oneOf } from '../utils/validate.js';
-import { syncTimedTransitions } from './proof.service.js';
-import { buildTodos, getOwnedProject, proofNumbers, toProjectSummary } from './projectTimeline.js';
+import { addDays } from '../utils/dates.js';
+import { deliverProof, ensureProof, syncTimedTransitions } from './proof.service.js';
+import { buildTodos, completeStep, getOwnedProject, proofNumbers, toProjectSummary, updateStep } from './projectTimeline.js';
 
 async function proofInfoFor(project) {
-  const proof = await proofRepository.findLatestByProject(project.id);
+  const proof = await ensureProof(project);
   if (!proof) return null;
   const revisions = await proofRevisionRepository.findAllByProject(project.id);
   return proofNumbers(proof, revisions.length);
@@ -62,14 +62,14 @@ export async function listProjects(userId, query = {}) {
 export async function getProject(userId, projectId) {
   const project = await getOwnedProject(userId, projectId);
   const summary = await summarize(project);
-  const proof = await proofRepository.findLatestByProject(project.id);
+  const proof = await ensureProof(project);
   return {
     ...summary,
     proof: proof ? { status: proof.status, version: proof.version } : null,
     hasIntakeRecord: project.intake_method === 'pickup',
     // 하단 버튼: 배송 조회는 배송이 시작된 뒤에만 의미가 있다
     canTrackShipping: ['shipping', 'completed'].includes(summary.status),
-    hasReceipt: Boolean(project.order_no),
+    hasReceipt: Boolean(project.order_id),
   };
 }
 
@@ -105,4 +105,37 @@ export async function getIntake(userId, projectId) {
     returnExpectedAt: record.return_expected_at,
     returnWithProduct: true, // 반환은 완성품과 같은 상자로
   };
+}
+
+// ── [시연 전용] 제작 단계 진행 ────────────────────────────────
+// 운영자 화면이 없어서, 시연할 때 「다음 단계로」를 눌러 제작을 진행시킨다. 운영(isProd)에서는 라우트가 없다.
+//   고객이 해야 하는 단계(시안 확인 · 계량 확인)는 넘기지 않는다 — 그 화면에서 직접 해야 한다.
+//   시안 확인 단계가 되면 고객이 만든 내용으로 시안이 도착한다 (proof.service deliverProof).
+const STATUS_WHEN_STEP_STARTS = { print: 'printing', print_ship: 'printing', make: 'printing', ship: 'shipping' };
+
+export async function demoAdvance(userId, projectId) {
+  const project = await getOwnedProject(userId, projectId);
+  const steps = await historyRepository.findAllByProject(project.id);
+  const index = steps.findIndex((s) => s.state === 'current');
+  if (index < 0) throw new AppError(409, 'NO_CURRENT_STEP', '진행 중인 단계가 없어요.');
+  const current = steps[index];
+  if (current.needs_customer) {
+    throw new AppError(409, 'CUSTOMER_STEP', `「${current.label}」은 고객이 직접 해야 넘어가요.`);
+  }
+  const now = new Date().toISOString();
+  await completeStep(project.id, current.key, now);
+  const next = steps[index + 1];
+  if (!next) {
+    await projectRepository.update(project.id, { status: 'completed', completed_at: now });
+  } else if (next.key === 'proof') {
+    const proof = await deliverProof(project, now);
+    await projectRepository.update(project.id, { status: 'awaiting_approval' });
+    await updateStep(project.id, 'proof', {
+      detail: `${proof.page_count}쪽 시안이 도착했어요`,
+      due_at: addDays(now, PROOF_RULES.RESPONSE_DAYS),
+    });
+  } else if (STATUS_WHEN_STEP_STARTS[next.key]) {
+    await projectRepository.update(project.id, { status: STATUS_WHEN_STEP_STARTS[next.key] });
+  }
+  return getProject(userId, projectId);
 }

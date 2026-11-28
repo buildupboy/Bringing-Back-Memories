@@ -39,6 +39,11 @@ import MyPage from './pages/my/MyPage.jsx';
 import NotificationsPage from './pages/my/NotificationsPage.jsx';
 import ProfileCompletePage from './pages/my/ProfileCompletePage.jsx';
 import ProfilePage from './pages/my/ProfilePage.jsx';
+import InquiriesPage from './pages/my/InquiriesPage.jsx';
+import InquiryDetailPage from './pages/my/InquiryDetailPage.jsx';
+import InquiryPage from './pages/my/InquiryPage.jsx';
+import OrdersPage from './pages/my/OrdersPage.jsx';
+import ReceiptPage from './pages/my/ReceiptPage.jsx';
 import SignupPage from './pages/my/SignupPage.jsx';
 import StoragePage from './pages/my/StoragePage.jsx';
 import SupportPage from './pages/my/SupportPage.jsx';
@@ -173,6 +178,11 @@ export const router = createBrowserRouter([
       { path: '/my/storage', element: <StoragePage /> }, //                  Y-04
       { path: '/my/notifications', element: <NotificationsPage /> }, //      Y-05
       { path: '/my/support', element: <SupportPage /> }, //                  Y-07
+      { path: '/my/support/inquiry', element: <InquiryPage /> }, //          Y-07 1:1 문의하기 (?orderId= · ?projectId=)
+      { path: '/my/support/inquiries', element: <InquiriesPage /> }, //      Y-07 내 문의
+      { path: '/my/support/inquiries/:inquiryId', element: <InquiryDetailPage /> },
+      { path: '/my/orders', element: <OrdersPage /> }, //                    Y-06 주문 내역
+      { path: '/my/orders/:orderId', element: <ReceiptPage /> }, //          Y-06 영수증
       { path: '/my/addresses', element: <AddressesPage /> }, //              배송지 관리 (결제 화면 배송지 선택과 같은 목록)
       { path: '/my/wallet', element: <WalletPage /> }, //                    Y-09 ~ Y-11 (?tab=payment|coupon|point)
       { path: '/my/login', element: <LoginPage /> }, //                      Y-08 로그인

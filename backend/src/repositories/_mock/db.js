@@ -7,6 +7,7 @@
 // 데이터는 서버 프로세스 메모리에만 있다. 서버를 재시작하면 시드 상태로 돌아간다.
 import { randomUUID } from 'node:crypto';
 import { DEMO_USER, isDemoMode } from '../../lib/demo.js';
+import { seedOrders } from './seedOrders.js';
 import { seedUser } from './seed.js';
 
 const tables = new Map();
@@ -61,6 +62,7 @@ export function ensureSeed(userId, profile = {}) {
   if (!userId || seeded.has(userId)) return;
   seeded.add(userId);
   seedUser({ insert, findOne, update }, userId, profile);
+  seedOrders({ insert, findOne, findMany, update }, userId); // 시드 프로젝트의 결제 내역 (주문 내역 · 영수증)
 }
 
 // 시연 리허설용: 한 사용자의 데이터를 전부 지우고 다시 시드한다.

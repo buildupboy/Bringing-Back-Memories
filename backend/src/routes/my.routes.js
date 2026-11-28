@@ -1,6 +1,7 @@
 // /api/v1/my — MY (노션 Y-01 ~ Y-05). 노션 API 목록의 /me/* 는 이 라우터 아래 /my/* 로 둔다.
 import { Router } from 'express';
 import { env } from '../config/env.js';
+import * as inquiryController from '../controllers/inquiry.controller.js';
 import * as myController from '../controllers/my.controller.js';
 import { requireAuth } from '../middlewares/requireAuth.js';
 
@@ -34,12 +35,17 @@ router.patch('/addresses/:id', myController.updateAddress);
 router.patch('/addresses/:id/default', myController.setDefaultAddress);
 router.delete('/addresses/:id', myController.removeAddress);
 
+router.get('/inquiries', inquiryController.listInquiries); //           Y-07 1:1 문의 — 내 문의 목록
+router.post('/inquiries', inquiryController.createInquiry); //          { type, title, content, orderId?, projectId? }
+router.get('/inquiries/:id', inquiryController.getInquiry);
+
 router.get('/notifications', myController.getNotifications); //        Y-05 알림 설정
 router.patch('/notifications', myController.updateNotifications);
 
 // 시연 리허설용 — 내 데이터를 시드 상태로 되돌린다. 운영에서는 등록하지 않는다.
 if (!env.isProd) {
   router.post('/_demo/reset', myController.resetDemo);
+  router.post('/inquiries/:id/_demo/answer', inquiryController.demoAnswer); // 운영자 답변 대신
 }
 
 export default router;

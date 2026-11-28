@@ -1,7 +1,7 @@
 // R-04 AI 정리 중 · R-05 AI 정리 결과 · R-17 담긴 자료 · R-06 계량 확인 시트 · R-19 자료 충돌 시트
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { mergeSources } from '../../api/recipe.api.js';
 import { readAllVideos } from './videoRead.js';
 import BottomSheet from '../../components/common/BottomSheet.jsx';
@@ -136,6 +136,13 @@ export function ResultPage() {
   const navigate = useNavigate();
   const { measures, pending, ingredients, steps, pickedVideos, gapDone, recipeTitle, sources, aiBacked, mockBacked, realVideo, videoReading, videoReadingValid, servings, videoCount, voice, memoPhotos } = useRecipe();
   const [sheetAt, setSheetAt] = useState(null); // 열려 있는 계량 id
+  // 내 기록 「계량 확인」에서 들어오면(?measure=1) 확인할 계량 시트를 바로 연다 — 내 기록 · My 파트 연결
+  const [searchParams] = useSearchParams();
+  const openMeasure = searchParams.get('measure') === '1';
+  const firstPendingId = pending[0]?.id ?? null;
+  useEffect(() => {
+    if (openMeasure && firstPendingId) setSheetAt((cur) => cur ?? firstPendingId);
+  }, [openMeasure, firstPendingId]);
   const [srcOpen, setSrcOpen] = useState(false); // 담긴 자료 시트
   const [srcFocus, setSrcFocus] = useState(''); // 태그에서 열었을 때 강조할 출처 ('영상' 등)
   const openSources = (focus = '') => { setSrcFocus(focus); setSrcOpen(true); };
