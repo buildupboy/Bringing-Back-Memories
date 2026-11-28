@@ -118,7 +118,7 @@ export default function ProjectDetailPage() {
                 배송 조회
               </button>
               {p.hasReceipt ? (
-                <Link to={`/my/orders/${p.orderId}`} className="btn btn--plain">
+                <Link to={`/my/orders/${p.orderId}`} state={{ from: `/records/${p.id}` }} className="btn btn--plain">
                   영수증
                 </Link>
               ) : (
@@ -126,7 +126,7 @@ export default function ProjectDetailPage() {
                   영수증
                 </button>
               )}
-              <Link to={`/my/support/inquiry?projectId=${p.id}`} className="btn btn--plain">
+              <Link to={`/my/support/inquiry?projectId=${p.id}`} state={{ from: `/records/${p.id}` }} className="btn btn--plain">
                 문의하기
               </Link>
             </div>

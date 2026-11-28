@@ -1,11 +1,12 @@
 // Y-06 영수증 — 주문 하나의 결제 내역. 금액은 결제할 때 서버가 계산해 둔 값 그대로 보여준다.
 //   카드 번호는 끝 4자리까지만 (결제 수단 이름에 이미 들어 있다).
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import PageHeader from '../../components/common/PageHeader.jsx';
 import QueryState from '../../components/common/QueryState.jsx';
 import '../../components/common/ui.css';
 import { useOrder } from '../../features/checkout/queries.js';
 import { formatDateTime, formatWon } from '../../utils/format.js';
+import { returnTo } from '../../utils/returnTo.js';
 import '../checkout/CheckoutPage.css';
 import './OrdersPage.css';
 
@@ -122,10 +123,11 @@ function Receipt({ order }) {
 
 export default function ReceiptPage() {
   const { orderId } = useParams();
+  const location = useLocation();
   const query = useOrder(orderId);
   return (
     <section className="page">
-      <PageHeader title="영수증" backTo="/my/orders" />
+      <PageHeader title="영수증" backTo={returnTo(location, '/my/orders')} />
       <QueryState query={query}>{(order) => <Receipt order={order} />}</QueryState>
     </section>
   );

@@ -1,20 +1,22 @@
 // Y-07 문의 상세 — 내가 남긴 내용과 답변
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import PageHeader from '../../components/common/PageHeader.jsx';
 import QueryState from '../../components/common/QueryState.jsx';
 import '../../components/common/ui.css';
 import { formatDateTime } from '../../utils/format.js';
+import { returnTo } from '../../utils/returnTo.js';
 import { useDemoAnswer, useInquiry } from './useSupport.js';
 import './SupportPage.css';
 
 export default function InquiryDetailPage() {
   const { inquiryId } = useParams();
+  const location = useLocation();
   const query = useInquiry(inquiryId);
   const demo = useDemoAnswer();
 
   return (
     <section className="page">
-      <PageHeader title="문의 내용" backTo="/my/support/inquiries" />
+      <PageHeader title="문의 내용" backTo={returnTo(location, '/my/support/inquiries')} />
       <QueryState query={query}>
         {(q) => (
           <>

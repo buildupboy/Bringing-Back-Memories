@@ -1,10 +1,11 @@
 // Y-07 1:1 문의하기 — 유형 · 관련 주문 · 제목 · 내용
 //   영수증 · 주문 추적에서 들어오면(?orderId= / ?projectId=) 그 주문을 미리 골라 둔다.
 import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import PageHeader from '../../components/common/PageHeader.jsx';
 import '../../components/common/ui.css';
 import { useOrders } from '../../features/checkout/queries.js';
+import { returnTo } from '../../utils/returnTo.js';
 import { useMe } from './useMy.js';
 import { useCreateInquiry } from './useSupport.js';
 import './SupportPage.css';
@@ -24,6 +25,8 @@ const CONTENT_MAX = 1000;
 
 export default function InquiryPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const back = returnTo(location, '/my/support');
   const [params] = useSearchParams();
   const me = useMe();
   const orders = useOrders();
@@ -50,13 +53,16 @@ export default function InquiryPage() {
         orderId: orderId || undefined,
         projectId: !orderId && fromProject ? fromProject : undefined,
       },
-      { onSuccess: (inquiry) => navigate(`/my/support/inquiries/${inquiry.id}`, { replace: true }) },
+      {
+        onSuccess: (inquiry) =>
+          navigate(`/my/support/inquiries/${inquiry.id}`, { replace: true, state: back !== '/my/support' ? { from: back } : undefined }),
+      },
     );
   };
 
   return (
     <section className="page">
-      <PageHeader title="1:1 문의하기" backTo="/my/support" />
+      <PageHeader title="1:1 문의하기" backTo={back} />
       <form className="inquiry-form" onSubmit={submit} noValidate>
         <fieldset className="field">
           <legend className="field__label">어떤 문의인가요?</legend>
