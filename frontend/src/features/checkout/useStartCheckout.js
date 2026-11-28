@@ -9,7 +9,7 @@
 // 로그인이 안 돼 있으면 로그인 화면으로 보내고, 로그인 뒤 지금 화면으로 돌아온다.
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { createOrder } from './api.js';
+import { createCartOrder, createOrder } from './api.js';
 
 // 화면 이름표 → 주문 받는 방식 (서간집 · 레시피북 화면의 선택지 문구)
 export function deliveryTypeOf(label = '') {
@@ -26,12 +26,13 @@ export function useStartCheckout() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(null);
 
-  const start = async (product) => {
+  // product 를 주면 만들기 주문, 없으면 장바구니 주문 (startFromCart)
+  const run = async (makeOrder) => {
     if (pending) return;
     setError(null);
     setPending(true);
     try {
-      const { orderId } = await createOrder(product);
+      const { orderId } = await makeOrder();
       navigate(`/checkout/${orderId}`);
     } catch (err) {
       if (err.status === 401) {
@@ -46,5 +47,8 @@ export function useStartCheckout() {
     }
   };
 
-  return { start, pending, error };
+  const start = (product) => run(() => createOrder(product));
+  const startFromCart = () => run(createCartOrder);
+
+  return { start, startFromCart, pending, error };
 }

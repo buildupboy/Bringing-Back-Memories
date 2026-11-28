@@ -22,12 +22,17 @@ import { listAddresses, parseShipping, rememberIfFirst } from './address.service
 import * as couponService from './coupon.service.js';
 import { getOwnedMethod, methodLabel, toMethod } from './paymentMethod.service.js';
 import * as pointService from './point.service.js';
-import { createProductOrder, fulfillProductOrder } from './productOrder.service.js';
+import { createCartOrder, createProductOrder, fulfillCartOrder, fulfillProductOrder } from './productOrder.service.js';
 import { fulfillReorder } from './shelf.service.js';
 
-export { createProductOrder }; // POST /orders — 만들기 화면의 「결제하기」
+// POST /orders — 만들기 화면 「결제하기」 · POST /orders/from-cart — 장바구니 「주문하기」
+export { createCartOrder, createProductOrder };
 
-const FULFILL = { [ORDER_KIND.REORDER]: fulfillReorder, [ORDER_KIND.NEW_PRODUCT]: fulfillProductOrder };
+const FULFILL = {
+  [ORDER_KIND.REORDER]: fulfillReorder,
+  [ORDER_KIND.NEW_PRODUCT]: fulfillProductOrder,
+  [ORDER_KIND.CART]: fulfillCartOrder,
+};
 const REORDER_RATE = POINT_RULES.EARN.find((r) => r.key === 'reorder')?.rate ?? 0;
 
 const paying = new Set(); // 같은 주문 결제 버튼 연타 · 중복 요청 막기
@@ -69,7 +74,9 @@ async function couponContext(userId, order) {
 // 결제 금액 계산 — 화면에 보이는 모든 숫자의 출처
 async function computeQuote(userId, order, { couponId = null, pointsToUse = 0 } = {}) {
   const itemsAmount = itemsAmountOf(order);
-  const shippingFee = itemsAmount >= CHECKOUT_RULES.FREE_SHIPPING_MIN ? 0 : CHECKOUT_RULES.SHIPPING_FEE;
+  // 장바구니 주문은 장바구니에서 본 배송비 그대로 (productOrder.service createCartOrder)
+  const shippingFee =
+    order.shipping_fee_fixed ?? (itemsAmount >= CHECKOUT_RULES.FREE_SHIPPING_MIN ? 0 : CHECKOUT_RULES.SHIPPING_FEE);
 
   let coupon = null;
   let couponDiscount = 0;
@@ -204,13 +211,17 @@ export async function pay(user, orderId, body = {}) {
       payment_key: payment?.paymentKey ?? null,
       paid_at: paidAt,
     });
-    const project = await FULFILL[order.kind]?.(user.id, paid);
+    // 만든 · 넘긴 프로젝트 (장바구니 주문은 여러 권 — 첫 권이 대표)
+    const projects = [].concat((await FULFILL[order.kind]?.(user.id, paid)) ?? []);
+    const project = projects[0];
     if (project) {
       await orderRepository.update(order.id, { project_id: project.id });
-      // DB 프로젝트면 주문 · 결제도 DB(orders · order_items · payments)에 남기고 프로젝트에 주문을 붙인다
+      // DB 프로젝트면 주문 · 결제도 DB(orders · order_items · payments)에 남기고 프로젝트들에 주문을 붙인다
       if (projectRepository.isDbProject(project)) {
         await orderRepository.saveToDb({ ...paid, eta_date: project.expected_arrival_at?.slice(0, 10) }, project.id);
-        await projectRepository.update(project.id, { order_id: order.id });
+        for (const p of projects.filter(projectRepository.isDbProject)) {
+          await projectRepository.update(p.id, { order_id: order.id });
+        }
       }
     }
     if (q.earnPoints) {

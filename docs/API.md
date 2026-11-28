@@ -152,6 +152,7 @@
 | 메서드 | 경로 | 설명 |
 | --- | --- | --- |
 | POST | `/orders` | 만들기 → 주문서. `{ productType: photobook\|recipebook\|letterbook\|keyring, projectId?, title, deliveryType: print\|digital\|print_digital, quantity, cover?: hard\|soft\|cloth, giftWrap?, shipping?(미리 채우기용) }` → `201 { orderId, amount }`. 금액은 받지 않는다. 키링은 print 만. 이미 주문한 프로젝트면 `409 PROJECT_ALREADY_ORDERED` |
+| POST | `/orders/from-cart` | 장바구니 「주문하기」 → 고른 책(시안 확정)으로 주문서 `201 { orderId, amount }`. 줄 · 금액 · 배송비는 서버가 장바구니를 다시 계산해 정한다 (배송비는 장바구니 규칙 그대로 고정). 고른 책이 없으면 `400 CART_EMPTY`. 결제가 끝나면 책들은 「인쇄 중」, 장바구니에서 빠진다 |
 | GET | `/orders` | Y-06 주문 내역 (결제 완료 · 취소) `[{ id, orderNo, title, productLabel, summary, status, statusLabel, total, paidAt, projectId }]` — 영수증은 `GET /orders/:id` (`approvalNo` · `buyer` · `seller` 포함) |
 | GET | `/orders/:id/checkout` | `{ order, shipping(기본 배송지 → 지난 배송지 → 내 정보 순으로 미리 채움), addresses(저장된 배송지), coupons[{ ..., discount, usable, unusableReason, isBest }], paymentMethods, quote, rules }` |
 | POST | `/orders/:id/quote` | `{ couponId, pointsToUse }` → `{ itemsAmount, shippingFee, couponDiscount, pointBalance, maxPoints, pointsUsed, total, earnPoints, earnRate }` |
@@ -240,7 +241,7 @@
 
 - 가격은 저장하지 않는다. `product_options` 로 열 때마다 계산한다 (`cart.service.js` 맨 위 계산식).
 - 주문 가능 = `projects.status = 'confirmed'`. 인쇄 이후·취소된 프로젝트는 목록에서 빠진다.
-- 주문하기(`checkout`)는 주문·결제 파트 API 가 생기면 연결한다.
+- 주문하기 → `POST /orders/from-cart` → 결제 화면 `/checkout/:orderId` (주문 · 결제 절 참고). ⚠ 배송비 규칙이 장바구니(3,500원 · 5만원 이상 무료)와 만들기 결제(3,000원 · 2만원 이상 무료)로 두 벌 — 팀 결정 필요.
 
 ---
 

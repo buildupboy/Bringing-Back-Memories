@@ -1,6 +1,7 @@
 // 장바구니 — 시안을 확정한 책만 주문할 수 있다. 권수·표지·선물 포장은 여기서, 결제수단·쿠폰·배송지는 주문서에서.
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useStartCheckout } from '../../features/checkout/useStartCheckout.js'; // 내 기록 · 결제 파트: 주문하기 → 결제 화면
 import CartOptionSheet from './CartOptionSheet.jsx';
 import { CartCheck, CartCover, CartIcon, productLabel, won } from './CartUI.jsx';
 import { useCart, useRemoveCartItems, useSelectCartItems, useUpdateCartItem } from './useCartQueries.js';
@@ -8,6 +9,7 @@ import './CartPage.css';
 
 export default function CartPage() {
   const navigate = useNavigate();
+  const checkout = useStartCheckout();
   const cartQuery = useCart();
   const update = useUpdateCartItem();
   const remove = useRemoveCartItems();
@@ -103,14 +105,21 @@ export default function CartPage() {
               <span>쿠폰은 주문서에서</span>
             </div>
             {notice && <p className="cart__notice">{notice}</p>}
+            {checkout.error && (
+              <p className="cart__notice" role="alert">
+                {checkout.error}
+              </p>
+            )}
             <button
               type="button"
               className="cart__order"
-              disabled={!cart.summary.selectedCount}
-              // 주문서(주문·결제 파트)가 생기면 checkout_cart 를 부르고 그 화면으로 넘긴다
-              onClick={() => setNotice('주문서 화면은 주문·결제 파트와 연결할 예정이에요.')}
+              disabled={!cart.summary.selectedCount || checkout.pending}
+              // 고른 책으로 주문서를 만들고 결제 화면(/checkout/:orderId)으로 넘어간다. 금액은 서버가 다시 계산한다.
+              onClick={checkout.startFromCart}
             >
-              {cart.summary.selectedCount ? (
+              {checkout.pending ? (
+                '결제 화면을 여는 중…'
+              ) : cart.summary.selectedCount ? (
                 <>
                   {cart.summary.selectedCount}개 주문하기 <small>{won(cart.summary.total)}</small>
                 </>

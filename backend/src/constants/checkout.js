@@ -19,5 +19,6 @@ export const CHECKOUT_RULES = Object.freeze({
 
 export const ORDER_KIND = Object.freeze({
   REORDER: 'reorder', // N-09 다시 만들기 (추가 1권 · 실물 전환 · 개정판)
+  CART: 'cart', // 홈 · 장바구니 「주문하기」 (시안을 확정한 책 여러 권)
   NEW_PRODUCT: 'new_product', // 만들기(사진첩 · 레시피북 · 서간집 · 키링) 마지막 「결제하기」
 });

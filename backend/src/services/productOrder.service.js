@@ -18,6 +18,7 @@ import {
 } from '../constants/products.js';
 import { PRODUCT_LABEL, stepTemplateFor } from '../constants/records.js';
 import { supabase } from '../lib/supabase.js';
+import * as cartItemRepository from '../repositories/cart_item.repository.js';
 import * as historyRepository from '../repositories/projectStatusHistory.repository.js';
 import * as orderRepository from '../repositories/order.repository.js';
 import * as productOptionRepository from '../repositories/product_option.repository.js';
@@ -27,6 +28,7 @@ import { AppError } from '../utils/AppError.js';
 import { DAY_MS } from '../utils/dates.js';
 import { bool, int, oneOf, str } from '../utils/validate.js';
 import { parseShipping } from './address.service.js';
+import { getCart } from './cart.service.js';
 import { getOwnedProject } from './projectTimeline.js';
 
 // 주문할 수 있는 프로젝트 상태 (이미 결제한 프로젝트는 다시 주문서를 만들지 않는다)
@@ -194,4 +196,102 @@ export async function fulfillProductOrder(userId, order) {
     });
   }
   return project;
+}
+
+// ── 장바구니 → 결제 ─────────────────────────────────────────
+// 장바구니는 시안을 확정한 책(projects.status = confirmed)만 주문할 수 있고, 금액은 cart.service 가 열 때마다 계산한다.
+// 주문서는 그 계산을 서버에서 다시 불러 만든다 (프론트가 보낸 금액 · 줄은 받지 않는다).
+// 배송비도 장바구니에서 본 금액 그대로 고정한다 (shipping_fee_fixed) — 장바구니와 결제 화면 금액이 다르지 않게.
+//   TODO(팀): 배송비 규칙이 두 벌이다 — 장바구니 3,500원 · 5만원 이상 무료 / 결제 3,000원 · 2만원 이상 무료 (둘 다 ★ 제안값)
+
+// POST /orders/from-cart → { orderId, amount }
+export async function createCartOrder(user) {
+  const cart = await getCart(user);
+  const lines = cart.items.filter((line) => line.isSelected && line.orderable);
+  if (lines.length === 0) throw new AppError(400, 'CART_EMPTY', '주문할 책을 골라 주세요.');
+
+  const first = lines[0];
+  const title =
+    lines.length > 1 ? `${first.title} 외 ${lines.length - 1}권` : `${first.title} ${PRODUCT_LABEL[first.productType] ?? ''}`.trim();
+  const order = await orderRepository.insert({
+    user_id: user.id,
+    kind: ORDER_KIND.CART,
+    status: ORDER_STATUS.PENDING,
+    title,
+    items: lines.map((line) => ({
+      label: [line.spec, line.extra, line.discountLabel].filter(Boolean).join(' · ') || '실물',
+      title: line.title,
+      productType: line.productType,
+      productLabel: PRODUCT_LABEL[line.productType],
+      deliveryType: line.addDigital ? 'print_digital' : 'print',
+      coverTone: 0,
+      unitPrice: Math.round(line.lineTotal / line.quantity),
+      quantity: line.quantity,
+      amount: line.lineTotal,
+      options: { cover: line.coverOption, giftWrap: line.giftWrap, giftMessage: line.giftMessage, addDigital: line.addDigital },
+    })),
+    payload: { cartItemIds: lines.map((l) => l.id), projectIds: lines.map((l) => l.projectId) },
+    coupon_kind: 'new',
+    shipping_fee_fixed: cart.summary.shipping,
+    expires_at: new Date(Date.now() + CHECKOUT_RULES.ORDER_EXPIRE_HOURS * 3600 * 1000).toISOString(),
+  });
+  return { orderId: order.id, amount: cart.summary.total };
+}
+
+// 인쇄 시작 단계 — 시안까지는 이미 끝난 책이다
+const PRINT_STEP_KEYS = ['print', 'print_ship', 'make'];
+
+async function startPrinting(project, order, now) {
+  const steps = await historyRepository.findAllByProject(project.id);
+  if (steps.length > 0) return projectRepository.update(project.id, { status: 'printing' });
+
+  // 다른 파트 화면으로 만든 책이라 단계 이력이 없다 → 템플릿으로 만들고 시안까지 완료로 채운다
+  const template = stepTemplateFor(project.product_type, 'mobile');
+  const printIndex = Math.max(0, template.findIndex((step) => PRINT_STEP_KEYS.includes(step.key)));
+  let expected = Date.now();
+  for (const [i, step] of template.entries()) {
+    const state = i < printIndex ? 'done' : i === printIndex ? 'current' : 'pending';
+    if (state !== 'done') expected += step.days * DAY_MS;
+    await historyRepository.insert({
+      project_id: project.id,
+      seq: i + 1,
+      key: step.key,
+      label: step.label,
+      state,
+      needs_customer: step.needsCustomer,
+      action: step.action,
+      occurred_at: state === 'done' ? now : null,
+      expected_at: state === 'done' ? null : new Date(expected).toISOString(),
+      detail: state === 'current' ? `장바구니 주문 ${order.order_no} · 결제 완료` : null,
+      progress_text: null,
+      due_at: null,
+    });
+  }
+  return projectRepository.update(project.id, {
+    status: 'printing',
+    expected_arrival_at: new Date(expected).toISOString(),
+    current_step: printIndex + 1,
+    total_steps: template.length,
+  });
+}
+
+// 결제 완료 → 장바구니의 책들을 인쇄로 넘기고 장바구니에서 뺀다. 첫 번째 책이 주문의 대표 프로젝트다.
+export async function fulfillCartOrder(userId, order) {
+  const now = new Date().toISOString();
+  const projects = [];
+  for (const projectId of order.payload.projectIds) {
+    const project = await getOwnedProject(userId, projectId);
+    if (project.status !== 'confirmed') {
+      // 결제 사이에 상태가 바뀐 책 — 결제는 이미 끝났으니 멈추지 않고 인쇄로 넘긴다 (운영자 확인용 기록)
+      console.warn('[cart-order] 확정 상태가 아닌 책', projectId, project.status);
+    }
+    let printing = await startPrinting(project, order, now);
+    // 시연 저장소의 책은 여기서 주문을 붙인다 (DB 책은 주문 행을 만든 뒤 order.service 가 붙인다 — FK 순서)
+    if (!projectRepository.isDbProject(printing)) {
+      printing = await projectRepository.update(project.id, { order_id: order.id, order_no: order.order_no });
+    }
+    projects.push(printing);
+  }
+  await cartItemRepository.removeMany(userId, order.payload.cartItemIds);
+  return projects;
 }

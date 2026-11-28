@@ -11,6 +11,7 @@ router.use(requireAuth);
 
 router.get('/', orderController.listOrders); //                 Y-06 주문 내역 (결제 완료 · 취소)
 router.post('/', orderController.createOrder); //               { productType, projectId?, title, deliveryType, quantity, cover?, giftWrap?, shipping? } → { orderId }
+router.post('/from-cart', orderController.createCartOrder); // 장바구니에서 고른 책(시안 확정)으로 주문서 → { orderId, amount }
 router.get('/:id/checkout', orderController.getCheckout); //  C-01 결제 화면 데이터 (주문 · 배송지 · 쿠폰 · 결제 수단 · 금액)
 router.post('/:id/quote', orderController.quote); //           { couponId, pointsToUse } → 금액 다시 계산
 router.post('/:id/pay', orderController.pay); //               { couponId, pointsToUse, paymentMethodId, shipping, agreed, expectedTotal }

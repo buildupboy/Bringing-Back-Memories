@@ -22,3 +22,6 @@ export const createOrder = (body) => client.post('/orders', body);
 
 // Y-06 주문 내역 (결제 완료 · 취소) → [{ id, orderNo, title, productLabel, summary, status, statusLabel, total, paidAt, projectId }]
 export const fetchOrders = () => client.get('/orders');
+
+// 장바구니 「주문하기」 → 고른 책(시안 확정)으로 주문서. 금액 · 줄은 서버가 장바구니에서 다시 계산한다 → { orderId, amount }
+export const createCartOrder = () => client.post('/orders/from-cart');

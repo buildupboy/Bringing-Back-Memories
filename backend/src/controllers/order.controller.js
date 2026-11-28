@@ -27,3 +27,8 @@ export async function createOrder(req, res) {
 export async function listOrders(req, res) {
   res.json(ok(await orderService.listOrders(req.user)));
 }
+
+// POST /orders/from-cart — 장바구니에서 고른 책으로 주문서 만들기
+export async function createCartOrder(req, res) {
+  res.status(201).json(ok(await orderService.createCartOrder(req.user)));
+}
