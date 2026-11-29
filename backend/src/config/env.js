@@ -13,11 +13,12 @@ export const env = Object.freeze({
   port: Number(process.env.PORT) || 4000,
   supabaseUrl,
   supabaseServiceRoleKey: (process.env.SUPABASE_SERVICE_ROLE_KEY ?? '').trim(),
-  // AI(LLM) 키 — 레시피북(글 정리)·사진첩(추억 질문)이 함께 쓴다. 키가 비어 있으면 해당 API 가 503 을 돌려준다. backend/.env 에만 둔다
+  // AI 정리에는 Anthropic을 먼저 사용하고, 키가 없으면 OpenAI를 사용한다.
   anthropicApiKey: (process.env.ANTHROPIC_API_KEY ?? '').trim(),
   anthropicModel: (process.env.ANTHROPIC_MODEL ?? '').trim() || 'claude-sonnet-5-5',
-  // 음성 인식(STT) 키 — 레시피북(말로 설명하기)·사진첩(목소리 녹음 → 글)이 함께 쓴다. backend/.env 에만 둔다
+  // OpenAI 키는 음성 인식과 대체 AI 정리에 사용한다. backend/.env 에만 둔다.
   openaiApiKey: (process.env.OPENAI_API_KEY ?? '').trim(),
+  openaiRecipeModel: (process.env.OPENAI_RECIPE_MODEL ?? '').trim() || 'gpt-5.4-mini',
   openaiTranscribeModel: (process.env.OPENAI_TRANSCRIBE_MODEL ?? '').trim() || 'whisper-1',
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
   clovaOcrUrl: (process.env.CLOVA_OCR_INVOKE_URL || process.env.CLOVA_OCR_URL || '').trim(),

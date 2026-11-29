@@ -3,7 +3,9 @@ import { useLocation } from 'react-router-dom';
 import { markBackNavigation, useNavigate } from './albumNavigate.js';
 import { albumDraft, useAlbumDraft } from './albumDraft.js';
 import { useAlbumSession } from './albumSession.js';
-import './AlbumFlow.css';
+import AlbumFlowFrame, { AlbumButton } from './AlbumFlowFrame.jsx';
+
+export { AlbumButton };
 
 export const ALBUM_STAGES = [
   { label: '사진 모으기', prefixes: ['/album/collect', '/album/upload', '/album/mail', '/album/shared', '/album/duplicates', '/album/photos', '/album/recurring'] },
@@ -118,28 +120,13 @@ export function AlbumPage({ title, intro, children, footer, onBack, onBeforeBack
 
   const gate = getAlbumGate(location.pathname, draft, Boolean(session), resumePath);
 
+  const footerContent = gate
+    ? <AlbumButton onClick={() => navigate(gate.to, { replace: true, state: gate.state })}>{gate.action}</AlbumButton>
+    : footer;
   return (
-    <section className="album-flow">
-      <header className="album-flow__header">
-        <button type="button" className="album-flow__back" aria-label="뒤로 가기" onClick={goBack}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4-8 8 8 8" /></svg>
-        </button>
-        <span className="album-flow__brand">RE · 사진첩</span>
-        <span className="album-flow__header-action">{topAction}</span>
-      </header>
-      {stage && <div className="album-flow__progress" role="progressbar" aria-valuemin="1" aria-valuemax={stage.total} aria-valuenow={stage.index + 1} aria-label={`제작 진행 ${stage.index + 1}단계 / ${stage.total}단계 ${stage.label}`}><div className="album-flow__progress-bar">{Array.from({ length: stage.total }, (_, index) => <span key={index} className={index <= stage.index ? 'is-done' : ''} />)}</div><small>{stage.index + 1}/{stage.total} · {stage.label}</small></div>}
-      <div className="album-flow__body">
-        {gate ? <div className="album-flow__heading"><h1>{gate.title}</h1><p>{gate.message}</p></div> : <>
-          {title && <div className="album-flow__heading"><h1>{title}</h1>{intro && <p>{intro}</p>}</div>}
-          {children}
-        </>}
-      </div>
-      {gate ? <div className="album-flow__footer"><AlbumButton onClick={() => navigate(gate.to, { replace: true, state: gate.state })}>{gate.action}</AlbumButton></div> : footer && <div className="album-flow__footer">{footer}</div>}
-      <AlbumToaster />
-    </section>
+    <AlbumFlowFrame stage={stage} title={gate ? gate.title : title} intro={gate ? gate.message : intro}
+      footer={footerContent} onBack={goBack} topAction={topAction} overlay={<AlbumToaster />}>
+      {gate ? null : children}
+    </AlbumFlowFrame>
   );
-}
-
-export function AlbumButton({ children, ...props }) {
-  return <button type="button" className="album-flow__primary" {...props}>{children}</button>;
 }

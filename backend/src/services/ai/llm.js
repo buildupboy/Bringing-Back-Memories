@@ -1,14 +1,52 @@
-// LLM 호출은 전부 이 파일을 거친다. 공급자(지금은 Anthropic Claude)를 바꿀 때 여기만 고친다.
-// 키는 backend/.env 의 ANTHROPIC_API_KEY — 프론트에 절대 넣지 않는다.
+// 구조화된 AI 호출은 Anthropic을 먼저 사용하고, 키가 없으면 OpenAI를 사용한다.
 import { env } from '../../config/env.js';
 import { AppError } from '../../utils/AppError.js';
 
 const API_URL = 'https://api.anthropic.com/v1/messages';
 
+async function callOpenAI({ system, user, images, toolName, toolDescription, schema, maxTokens }) {
+  if (!env.openaiApiKey) throw new AppError(503, 'AI_NOT_CONFIGURED', '서버에 AI 분석 키가 설정되지 않았어요.');
+  let response;
+  try {
+    response = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${env.openaiApiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: env.openaiRecipeModel,
+        store: false,
+        max_completion_tokens: maxTokens + 2000,
+        messages: [
+          { role: 'system', content: system },
+          { role: 'user', content: [{ type: 'text', text: user }, ...images.map(({ mime, base64 }) => ({
+            type: 'image_url', image_url: { url: `data:${mime};base64,${base64}`, detail: 'high' },
+          }))] },
+        ],
+        tools: [{ type: 'function', function: { name: toolName, description: toolDescription, parameters: schema } }],
+        tool_choice: { type: 'function', function: { name: toolName } },
+      }),
+      signal: AbortSignal.timeout(images.length ? 120_000 : 45_000),
+    });
+  } catch {
+    throw new AppError(502, 'AI_UNREACHABLE', 'AI 서버에 연결하지 못했어요.');
+  }
+  if (!response.ok) {
+    const status = response.status;
+    if (status === 401 || status === 403) throw new AppError(502, 'AI_KEY_INVALID', 'AI 분석 키에 접근할 수 없어요.');
+    if (status === 429) throw new AppError(502, 'AI_RATE_LIMIT', 'AI 사용량 한도에 걸렸어요. 잠시 뒤 다시 시도해 주세요.');
+    throw new AppError(502, 'AI_FAILED', 'AI 정리에 실패했어요.');
+  }
+  try {
+    const data = await response.json();
+    return JSON.parse(data.choices[0].message.tool_calls.find(({ function: call }) => call.name === toolName).function.arguments);
+  } catch {
+    throw new AppError(502, 'AI_BAD_RESPONSE', 'AI 응답을 읽지 못했어요.');
+  }
+}
+
 // 지정한 JSON 스키마 모양의 도구 호출로만 답하게 해서 구조화된 결과를 받는다.
 export async function callStructured({ system, user, images = [], toolName, toolDescription, schema, maxTokens = 2000 }) {
   if (!env.anthropicApiKey) {
-    throw new AppError(503, 'AI_NOT_CONFIGURED', 'AI 키가 설정되지 않았습니다. backend/.env 의 ANTHROPIC_API_KEY 를 확인하세요.');
+    return callOpenAI({ system, user, images, toolName, toolDescription, schema, maxTokens });
   }
 
   // 도구를 호출하지 않고 글로만 답하는 경우가 드물게 있어 한 번 더 요청한다. 사진이 있으면 읽는 데 더 걸려서 기다리는 시간도 늘린다.

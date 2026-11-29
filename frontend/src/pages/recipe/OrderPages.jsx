@@ -2,22 +2,26 @@
 // 가격·배송일·할인은 팀 결정 전이라 [자리표시]로 둔다.
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { pageLabel, resolveSpreads, useBookData } from './BookSpread.jsx';
+import { BookReadingCanvas, BookViewMode, useBookReading } from './BookReading.jsx';
 import { useRecipe } from './RecipeContext.jsx';
+import { RECIPE_BOOK_TITLE, RecipeBookCover } from './RecipeBookCover.jsx';
+import { getBookQrsAt } from './RecipeQrImage.jsx';
 import { useStartCheckout } from '../../features/checkout/useStartCheckout.js'; // 내 기록 · 결제 파트: 최종 확인 → 공용 결제 화면
 import { useAddToCart } from '../cart/useAddToCart.js'; // 장바구니: 결제 전 책 담기
-import { DELIVERY, PRINT_STEPS, STEPS } from './mock.js';
+import { DELIVERY, PRINT_STEPS } from './mock.js';
 import { Badge, Body, Btn, Foot, Icon, RHeader, Screen } from './ui.jsx';
 
 /* ---------- R-20 ---------- */
 export function DeliveryPage() {
   const navigate = useNavigate();
-  const { delivery, setDelivery } = useRecipe();
+  const { book, delivery, setDelivery } = useRecipe();
   return (
     <Screen>
       <RHeader title="주문" />
       <Body>
         <div>
-          <p className="r-eyebrow">우리 가족 레시피북 · 48쪽</p>
+          <p className="r-eyebrow">{book.title.trim() || '우리 가족 레시피북'}{book.spreads?.length > 0 && ` · ${book.spreads.length * 2}쪽`}</p>
           <h2 className="r-h1" style={{ marginTop: 6 }}>어떻게 받아보실래요?</h2>
         </div>
         {DELIVERY.map((d) => (
@@ -42,15 +46,20 @@ export function DeliveryPage() {
 /* ---------- R-21 ---------- */
 export function ConfirmPage() {
   const navigate = useNavigate();
-  const { pending, delivery, qty, book } = useRecipe();
+  const { pending, delivery, qty, book, registeredQrs, qrPlaces } = useRecipe();
+  const coverLibrary = useBookData()().photoLibrary;
+  const spreads = book.spreads ?? [];
+  const included = new Set(spreads.map((spread) => spread.recipe).filter(Boolean));
+  const printablePages = new Set(spreads.flatMap((spread, index) => spread.template === 'cover' || spread.template === 'cont' ? [] : [pageLabel(spreads, index)]));
+  const qrCount = registeredQrs.filter((qr) => printablePages.has(qrPlaces[qr.id])).length;
   const [ok, setOk] = useState(false);
   const blocked = pending.length > 0;
   const checkout = useStartCheckout();
   // 가격은 서버가 정한다. 받는 방식 · 수량 · 표지만 보낸다.
-  const COVER_CODE = { 하드커버: 'hard', 소프트커버: 'soft', 린넨: 'cloth' };
+  const COVER_CODE = { 하드커버: 'hard', 소프트커버: 'soft', 린넨: 'cloth', '천 표지': 'cloth' };
   const product = {
     productType: 'recipebook',
-    title: book?.title?.trim() || '우리 집 레시피북',
+    title: book?.title?.trim() || RECIPE_BOOK_TITLE,
     deliveryType: delivery === 'both' ? 'print_digital' : delivery,
     quantity: delivery === 'digital' ? 1 : qty,
     cover: delivery === 'digital' ? undefined : COVER_CODE[book?.cover],
@@ -61,7 +70,7 @@ export function ConfirmPage() {
     [!blocked, blocked ? `확인 필요 계량 ${pending.length}개` : '확인 필요 계량 0개', blocked ? '결제 전에 모두 승인해야 해요' : '모든 계량을 승인했어요'],
     [true, '인쇄 안전선', '잘리는 내용이 없어요'],
     [true, '사진 화질', '모든 사진이 선명하게 인쇄돼요'],
-    [true, 'QR 연결', '14개 모두 기록 페이지와 연결됐어요'],
+    [true, 'QR 배치', qrCount ? `책에 QR ${qrCount}개를 배치했어요` : '책에 배치된 QR이 없어요'],
     ['warn', '맞춤법·오타', '2곳을 확인해 주세요 ›'],
   ];
   return (
@@ -70,11 +79,11 @@ export function ConfirmPage() {
       <Body>
         <h2 className="r-h1">{'주문 전에\n마지막으로 확인해요'}</h2>
         <div className="r-card r-row">
-          <div className="r-book" style={{ width: 72, minWidth: 72, padding: 6, fontSize: 11 }}>할머니의 손맛</div>
+          <div className="r-recipe-cover-tile"><RecipeBookCover book={book} library={coverLibrary} compact /></div>
           <div className="r-grow">
-            <b>레시피 12개 · 48쪽</b>
-            <p className="r-small">정사각형 · 하드커버 · 무광</p>
-            <p className="r-small">QR 14개 (무료 [N]개 포함)</p>
+            <b>레시피 {included.size}개 · {spreads.length * 2}쪽</b>
+            <p className="r-small">{book.size} · {book.cover} · {book.paper}</p>
+            <p className="r-small">QR {qrCount}개</p>
             <button type="button" className="r-link" onClick={() => navigate('/recipe/book/preview')}>책 다시 넘겨보기 ›</button>
           </div>
         </div>
@@ -199,6 +208,8 @@ export function PrintStatusPage() {
 /* ---------- R-24 ---------- */
 export function SharePage() {
   const navigate = useNavigate();
+  const { book } = useRecipe();
+  const coverLibrary = useBookData()().photoLibrary;
   const [copied, setCopied] = useState(false);
   const link = 're.kr/b/hal-meo-ni';
   const copy = async () => {
@@ -217,6 +228,7 @@ export function SharePage() {
           <h2 className="r-h1" style={{ marginBottom: 8 }}>{'디지털 레시피북이\n완성됐어요'}</h2>
           <p className="r-lead">링크로 넘겨보고, 영상과 목소리를 바로 재생할 수 있어요</p>
         </div>
+        <RecipeBookCover book={book} library={coverLibrary} />
         <div className="r-card r-row r-row--between">
           <b>{link}</b>
           <Btn small kind={copied ? 'ghost' : 'dark'} onClick={copy}>{copied ? '복사됨' : '복사'}</Btn>
@@ -244,48 +256,29 @@ export function SharePage() {
 /* ---------- R-25 ---------- */
 export function ViewerPage() {
   const navigate = useNavigate();
-  const [page, setPage] = useState(13);
-  const { measures, recipeTitle } = useRecipe();
-  // 영상이 없는 레시피에는 간장 계량이 없으니 샘플 값으로 보여 준다(책 미리보기 화면)
-  const soy = measures.find((m) => m.id === 'soy') ?? { original: '한 바퀴', amount: 15, unit: 'ml' };
+  const { book, registeredQrs, qrPlaces, qrTitleOf, paid } = useRecipe();
+  const dataOf = useBookData();
+  const spreads = resolveSpreads(book.spreads ?? [], dataOf, book.size);
+  const reading = useBookReading(spreads.length, 0);
+  const at = reading.spreadIndex;
+  const spread = spreads[at];
+  const label = spread ? pageLabel(spreads, at) : '';
+  const qrs = getBookQrsAt(label, qrPlaces, registeredQrs, qrTitleOf, paid);
   return (
     <Screen>
-      <RHeader title="할머니의 손맛" left="close" right="목차" />
+      <RHeader title={book.title.trim() || RECIPE_BOOK_TITLE} left="close" />
       <Body>
-        <div className="r-viewer__img"><Icon name="image" size={40} /></div>
-        <div>
-          <h2 className="r-h1">{recipeTitle}</h2>
-          <p className="r-small">4인분 · 35분 · 만든 사람 할머니</p>
-        </div>
-        <button type="button" className="r-card r-card--dark r-row" style={{ textAlign: 'left' }}>
-          <Icon name="play" size={28} />
-          <span className="r-grow"><b>할머니가 직접 설명하는 비법</b><br /><span className="r-small">목소리 08:24 · 하이라이트 1:33</span></span>
-        </button>
-        <section>
-          <h3 className="r-h3">재료</h3>
-          <ul className="r-list">
-            <li><span>신김치</span><b>300g</b></li>
-            <li><span>돼지고기 앞다리살</span><b>200g</b></li>
-            <li><span>간장 <span className="r-small">(할머니 말로 “{soy.original}”)</span></span><b>{soy.amount}{soy.unit}</b></li>
-          </ul>
-        </section>
-        <section>
-          <h3 className="r-h3">만드는 법</h3>
-          <ol className="r-order">
-            {STEPS.slice(0, 4).map((s, i) => (
-              <li key={s.t}><span className="r-num">{i + 1}</span><span className="r-grow">{s.t}</span><button type="button" className="r-time">▶ {s.at}</button></li>
-            ))}
-          </ol>
-        </section>
+        {spread ? <>
+          <BookViewMode mode={reading.mode} onChange={reading.setMode} />
+          <BookReadingCanvas spread={spread} data={dataOf(spread.recipe)} book={book} side={reading.side} onTurn={reading.turn} qrs={qrs} />
+          <div className="r-row r-row--between">
+            <Btn kind="line" small disabled={!reading.hasPrevious} onClick={() => reading.turn(-1)}>이전 쪽</Btn>
+            <b>{reading.label}</b>
+            <Btn kind="line" small disabled={!reading.hasNext} onClick={() => reading.turn(1)}>다음 쪽</Btn>
+          </div>
+        </> : <p className="r-lead">아직 구성한 레시피북이 없어요.</p>}
       </Body>
-      <Foot>
-        <div className="r-row r-row--between">
-          <Btn kind="ghost" small onClick={() => setPage((p) => Math.max(1, p - 1))}>이전</Btn>
-          <b>{page} / 48</b>
-          <Btn kind="ghost" small onClick={() => setPage((p) => Math.min(48, p + 1))}>다음</Btn>
-        </div>
-        <button type="button" className="r-link" style={{ alignSelf: 'center' }} onClick={() => navigate('/recipe/list')}>레시피 목록으로</button>
-      </Foot>
+      <Foot><Btn kind="line" onClick={() => navigate('/recipe/list')}>내 레시피 보기</Btn></Foot>
     </Screen>
   );
 }

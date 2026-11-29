@@ -100,7 +100,7 @@ export const useUpdateMe = () => useMeMutation(updateMe);
 export const useCompleteProfile = () => useMeMutation(completeProfile);
 
 // 배송지 관리 — 목록이 바뀌면 열려 있는 결제 화면의 배송지 목록도 새로 받는다
-export const useAddresses = () => useQuery({ queryKey: myKeys.addresses(), queryFn: fetchAddresses });
+export const useAddresses = () => useQuery({ queryKey: myKeys.addresses(), queryFn: fetchAddresses, retry: (count, err) => err?.status !== 401 && count < 1 });
 const addressKeys = [myKeys.addresses(), ['checkout']];
 export const useAddAddress = () => useInvalidating(addAddress, addressKeys);
 export const useUpdateAddress = () => useInvalidating(({ id, ...body }) => updateAddress(id, body), addressKeys);

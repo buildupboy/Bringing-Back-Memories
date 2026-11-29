@@ -88,11 +88,10 @@ export const inviteUrl = (path) => `${window.location.origin}${path}`;
 
 // 카톡으로 보내기 — 휴대폰 공유창(Web Share)에서 카카오톡을 고르게 한다. 공유창이 없으면 링크 복사.
 //   TODO: 카카오 JavaScript SDK(Kakao.Share) 앱 키가 생기면 바로 카카오톡 공유로 교체
-export async function shareInvite({ url, title, ownerName }) {
-  const text = `${ownerName}님이 「${title}」 사진을 모으고 있어요. 앱 설치 없이 이 링크에서 옛날 사진을 올려주세요.`;
+export async function shareLink({ url, title, text }) {
   if (navigator.share) {
     try {
-      await navigator.share({ title: `RE · ${title}`, text, url });
+      await navigator.share({ title, text, url });
       return 'shared';
     } catch (e) {
       if (e?.name === 'AbortError') return 'cancelled';
@@ -100,6 +99,14 @@ export async function shareInvite({ url, title, ownerName }) {
   }
   await navigator.clipboard.writeText(`${text}\n${url}`);
   return 'copied';
+}
+
+export function shareInvite({ url, title, ownerName }) {
+  return shareLink({
+    url,
+    title: `RE · ${title}`,
+    text: `${ownerName}님이 「${title}」 사진을 모으고 있어요. 앱 설치 없이 이 링크에서 옛날 사진을 올려주세요.`,
+  });
 }
 
 // 링크 보내기 · 복사 — 링크가 없거나 이 기기가 주소를 모르면 새로 만들어서 보낸다
