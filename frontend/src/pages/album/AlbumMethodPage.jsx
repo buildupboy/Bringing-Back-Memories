@@ -23,11 +23,11 @@ export default function AlbumMethodPage() {
       {ready && !session && <div className="album-resume">
         <strong>사진첩을 만들려면 로그인이 필요해요</strong>
         <small>로그인하면 만든 사진첩이 내 계정에 저장되고, 가족과 함께 사진을 모을 수 있어요.</small>
-        <button type="button" className="album-resume__link" onClick={() => navigate('/album/login?next=/album/method')}>로그인·가입</button>
+        <button type="button" className="album-resume__link" onClick={() => navigate('/my/login', { state: { from: '/album/method' } })}>로그인·가입</button>
       </div>}
       <div className="album-method__list">
         {METHODS.map((method) => (
-          <button key={method.title} type="button" className="album-method__card" onClick={() => { if (!session) { navigate(`/album/login?next=${encodeURIComponent(method.to)}`); return; } albumDraft.setMode(method.mode); navigate(method.to); }}>
+          <button key={method.title} type="button" className="album-method__card" onClick={() => { if (!session) { navigate('/my/login', { state: { from: method.to } }); return; } albumDraft.setMode(method.mode); navigate(method.to); }}>
             <img src={method.art} alt="" className="album-method__art" />
             <span className="album-method__content"><strong>{method.title}</strong><small>{method.description}</small></span>
             <span className="album-method__chevron" aria-hidden="true">›</span>

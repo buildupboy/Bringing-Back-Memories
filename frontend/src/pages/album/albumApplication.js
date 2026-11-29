@@ -10,7 +10,6 @@ export function validateAlbumApplication(values) {
   required('applicantPhone', '신청자 연락처');
   required('recipientName', '받는 사람 이름');
   required('recipientPhone', '받는 사람 연락처');
-  required('postcode', '우편번호');
   required('address', '배송 주소');
   required('addressDetail', '상세 주소');
   const phone = /^0\d{1,2}-?\d{3,4}-?\d{4}$/;

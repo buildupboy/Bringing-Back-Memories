@@ -4,6 +4,7 @@ import { useState } from 'react';
 import BottomSheet from '../../components/common/BottomSheet.jsx';
 import ConfirmDialog from '../../components/common/ConfirmDialog.jsx';
 import Icon from '../../components/common/Icon.jsx';
+import { useLocation } from 'react-router-dom';
 import PageHeader from '../../components/common/PageHeader.jsx';
 import QueryState from '../../components/common/QueryState.jsx';
 import Toast, { useToast } from '../../components/common/Toast.jsx';
@@ -17,6 +18,8 @@ import './AddressesPage.css';
 const LIMIT = 10;
 
 export default function AddressesPage() {
+  const from = useLocation().state?.from; // 사진첩 신청 · 결제 화면에서 왔으면 거기로 돌아간다
+  const backTo = typeof from === 'string' && from.startsWith('/') && !from.startsWith('//') ? from : '/my';
   const query = useAddresses();
   const add = useAddAddress();
   const update = useUpdateAddress();
@@ -50,7 +53,7 @@ export default function AddressesPage() {
 
   return (
     <section className="page">
-      <PageHeader title="배송지 관리" backTo="/my" />
+      <PageHeader title="배송지 관리" backTo={backTo} />
       <p className="page__desc">자주 보내는 곳을 저장해 두면 결제할 때 바로 고를 수 있어요.</p>
       <QueryState query={query}>
         {(addresses) => (

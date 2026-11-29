@@ -52,7 +52,7 @@ export default function LoginPage() {
 
   return (
     <section className="page">
-      <PageHeader title="로그인" backTo="/my" />
+      <PageHeader title="로그인" backTo={typeof location.state?.from === 'string' && location.state.from.startsWith('/') && !location.state.from.startsWith('//') ? location.state.from : '/my'} />
       <p className="login__lead">
         잊고 지낸 기억을,
         <br />
