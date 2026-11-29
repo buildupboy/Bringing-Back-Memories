@@ -11,6 +11,20 @@ export const ALBUM_LAYOUTS = [
   { id: 'four', label: '사진 4장 그리드', capacity: 4 },
 ];
 
+export const ALBUM_PAPERS = [
+  { id: 'matte', label: '무광', description: '빛 반사가 적어 차분한 느낌이에요.' },
+  { id: 'lustre', label: '반광', description: '은은하게 빛나고 색감이 또렷해 보여요.' },
+  { id: 'textured', label: '텍스처', description: '종이결이 느껴지는 질감이에요.' },
+];
+
+export const getAlbumPaper = (id) => ALBUM_PAPERS.find((paper) => paper.id === id) ?? ALBUM_PAPERS[0];
+
+export function matchesAlbumLayoutSpec(design, photoIds) {
+  const spec = design.generatedSpec;
+  return Boolean(spec) && spec.size === design.size && spec.pageCount === design.pageCount
+    && spec.photoIds?.length === photoIds.length && photoIds.every((id) => spec.photoIds.includes(id));
+}
+
 export const emptySlot = () => ({ photoId: null, crop: { scale: 1, x: 50, y: 50, fit: 'cover' } });
 
 // 실제 인쇄 최소 규격은 아직 정해지지 않았다. 이 값은 사진 배치에만 필요한 페이지 수다.
@@ -77,9 +91,12 @@ export function changePageLayout(pages, pageIndex, layout) {
   const capacity = ALBUM_LAYOUTS.find((item) => item.id === layout)?.capacity;
   const page = pages[pageIndex];
   if (!page || !capacity) return { error: '페이지나 레이아웃을 찾을 수 없어요.' };
-  if (page.slots.slice(capacity).some((slot) => slot.photoId)) return { error: '이 레이아웃에 담기지 않는 사진이 있어요. 사진을 먼저 다른 빈칸으로 옮겨 주세요.' };
-  const slots = Array.from({ length: capacity }, (_, index) => page.slots[index] || emptySlot());
-  return { pages: pages.map((item, index) => index === pageIndex ? { ...item, layout, slots } : item) };
+  const shrinking = capacity < page.slots.length;
+  const available = shrinking ? page.slots.filter((slot) => slot.photoId) : page.slots;
+  const slots = Array.from({ length: capacity }, (_, index) => available[index] || emptySlot());
+  // 트레이는 사진 원본 목록과 현재 배치를 비교하므로 잘라 낸 사진은 자동으로 미사용 상태가 된다.
+  const returnedCount = shrinking ? Math.max(0, available.length - capacity) : 0;
+  return { pages: pages.map((item, index) => index === pageIndex ? { ...item, layout, slots } : item), returnedCount };
 }
 
 export function moveAlbumPhoto(pages, source, destination) {

@@ -247,7 +247,7 @@ export const AI_STORY_SOURCE = '영상 03 · 01:52 · 할머니';
 export const AI_STORY = `${FOUND_STORY}\n\n겨울방학이면 가장 먼저 끓이던 찌개. 그 냄새가 우리 집의 겨울이었어요.`;
 
 export const PHOTO_CANDIDATES = {
-  done: [['AI 추천', '11:02'], ['', '11:20'], ['', '10:48']],
+  done: [['완성된 김치찌개', '11:02'], ['그릇에 담기', '11:20'], ['완성된 식탁', '10:48']],
   process: [['고기 볶기', '03:10'], ['양념 넣기', '05:42'], ['육수 붓기', '07:02']],
   family: [['함께 먹는 장면', '01:52']],
 };
@@ -255,10 +255,11 @@ export const PHOTO_CANDIDATES = {
 // 사진 후보 키('done0', 'proc1', 'fam0' …) → 이야기 화면 칸에 쓸 이름과 영상 시각
 export function photoInfo(key) {
   const [, kind, n] = key.match(/^(done|proc|fam)(\d+)$/) ?? [];
-  const i = Number(n);
-  if (kind === 'done') return { label: '완성', at: PHOTO_CANDIDATES.done[i]?.[1] ?? '' };
-  if (kind === 'proc') return { label: PHOTO_CANDIDATES.process[i]?.[0] ?? '과정', at: PHOTO_CANDIDATES.process[i]?.[1] ?? '' };
-  return { label: PHOTO_CANDIDATES.family[i]?.[0] ?? '가족', at: PHOTO_CANDIDATES.family[i]?.[1] ?? '' };
+  const group = { done: 'done', proc: 'process', fam: 'family' }[kind];
+  const candidate = PHOTO_CANDIDATES[group]?.[Number(n)];
+  if (!candidate) return { label: '사진', at: '', src: '' };
+  const [label, at] = candidate;
+  return { label, at, src: `/media/recipe-frames/${kind}${Number(n)}.jpg` };
 }
 
 export const QRS = [

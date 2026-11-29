@@ -56,12 +56,11 @@ function RestoreReview() {
   const draft = useAlbumDraft();
   const targets = getRestoreTargets(draft);
   if (!targets.length) return <EmptySelection />;
-  const photos = getAlbumPhotos(draft);
   const options = RESTORE_OPTIONS.filter((option) => draft.restoration.options.includes(option.id));
   const confirm = () => { if (albumDraft.confirmRestoration()) navigate('/album/restore/done'); };
   return <AlbumPage title="복원 요청 내용 확인" intro="선택한 사진은 복원 요청, 나머지 사진은 원본 그대로 사용해요." onBack={() => navigate('/album/restore/options')} footer={<AlbumButton disabled={!options.length} onClick={confirm}>요청 내용 확인 완료</AlbumButton>}>
     <section className="album-stage__section"><h2>선택한 옵션</h2><p className="album-stage__muted">{options.map((option) => option.title).join(' · ') || '옵션을 선택해 주세요.'}</p><SubtleButton onClick={() => navigate('/album/restore/options')}>옵션 수정하기</SubtleButton></section>
-    <section className="album-stage__section"><h2>사진별 요청</h2><div className="album-restore__list">{photos.map((photo) => <article key={photo.id} className="album-restore__result-card album-stage__card"><div className="album-restore__result-row"><div className="album-restore__thumb"><PhotoImage photo={photo} /></div><div><strong>{draft.photoInfo[photo.id]?.title || photo.name}</strong><small>{isRestorationRequested(draft, photo.id) ? '복원 요청 · 제작 신청 후 처리' : '원본 그대로 사용'}</small></div></div></article>)}</div><SubtleButton onClick={() => navigate('/album/restore/select')}>복원 대상 다시 선택하기</SubtleButton></section>
+    <section className="album-stage__section"><h2>사진별 요청</h2><div className="album-restore__list">{targets.map((photo) => <article key={photo.id} className="album-restore__result-card album-stage__card"><div className="album-restore__result-row"><div className="album-restore__thumb"><PhotoImage photo={photo} /></div><div><strong>{draft.photoInfo[photo.id]?.title || photo.name}</strong><small>복원 요청 · 제작 신청 후 처리</small></div></div></article>)}</div><SubtleButton onClick={() => navigate('/album/restore/select')}>복원 대상 다시 선택하기</SubtleButton></section>
     <p className="album-flow__note">{PROCESS_NOTE}</p>
   </AlbumPage>;
 }

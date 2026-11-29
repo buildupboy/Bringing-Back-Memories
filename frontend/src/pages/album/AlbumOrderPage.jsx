@@ -28,7 +28,7 @@ function DetailList({ rows }) {
 function AlbumSummary({ draft, summary, cover = false }) {
   return <section className="album-order__section"><h2>앨범 기본 정보</h2>{cover && <CoverPreview draft={draft} />}<DetailList rows={[
     ['앨범 제목', summary.title], ['제작 방식', summary.mode], ['앨범 크기', summary.size],
-    ['내지 페이지', `${summary.pageCount}페이지`], ['수록 사진', `${summary.photoCount}장`], ['표지 디자인', summary.coverStyle],
+    ['내지 페이지', `${summary.pageCount}페이지`], ['내지 종이 질감', summary.paper], ['수록 사진', `${summary.photoCount}장`], ['표지 디자인', summary.coverStyle],
     ['표지 사진', summary.coverPhoto?.name || '미선택'], ['실물 사진 보내기', summary.mailRequest],
   ]} /></section>;
 }

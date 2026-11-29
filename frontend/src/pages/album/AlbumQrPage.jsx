@@ -42,7 +42,7 @@ export default function AlbumQrPage({ preview = false }) {
             <div key={photo.id} className="album-stage__card" style={{ display: 'grid', gap: 10 }}>
               <div className="album-story__mini-photo"><PhotoImage photo={photo} /><span>{titleOf(photo)}</span></div>
               <audio controls src={recording.url} className="album-story__audio" aria-label={`${titleOf(photo)}에 연결한 목소리 재생`} />
-              <div className="album-story__qr-demo"><AlbumPhotoQr kind="voice" photoId={photo.id} /><p>완성된 사진첩의 QR코드를 스캔하면 이 목소리를 들을 수 있어요. ({formatDuration(recording.duration)})</p></div>
+              <div className="album-story__qr-demo"><AlbumPhotoQr kind="voice" photoId={photo.id} preview /><p>완성된 사진첩의 QR코드를 스캔하면 이 목소리를 들을 수 있어요. ({formatDuration(recording.duration)})</p></div>
               <div className="album-stage__actions">
                 <SubtleButton onClick={() => navigate(`/album/qr?photo=${encodeURIComponent(photo.id)}`)}>연결 변경</SubtleButton>
                 <SubtleButton onClick={() => askConfirm({ title: '목소리 연결을 해제할까요?', description: '녹음 파일은 그대로 남고, 이 사진과의 연결만 해제돼요.', confirmLabel: '해제하기', danger: true, onConfirm: () => { albumDraft.removeQrLink(photo.id); showAlbumToast('목소리 연결을 해제했어요.'); } })}>연결 해제</SubtleButton>
