@@ -27,6 +27,7 @@
 .album-editor__page-choices,
 .album-editor__layouts,
 .album-editor__cover-styles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
+.album-editor__paper-choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .album-editor__page-choices button,
 .album-editor__layouts button,
 .album-editor__cover-styles button {
@@ -45,6 +46,26 @@
   background: var(--surface); border: 1px solid var(--border); border-radius: 3px;
   box-shadow: 3px 5px 12px rgb(35 31 28 / .09), inset 7px 0 8px rgb(35 31 28 / .035);
 }
+.album-editor__page[data-paper] {
+  background-image: var(--album-page-texture, none);
+  background-blend-mode: multiply;
+}
+.album-editor__page[data-paper='textured'] { background-color: var(--bg); }
+.album-editor__page[data-paper='lustre'] {
+  background-image: linear-gradient(128deg, var(--bg), var(--surface) 44%, var(--border));
+  background-blend-mode: normal;
+}
+.album-editor__page[data-paper] .album-editor__slot:not(.is-empty) { background: transparent; }
+.album-editor__page[data-paper='lustre'] .album-editor__slot-frame { position: relative; }
+.album-editor__page[data-paper='lustre'] .album-editor__slot-frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(128deg, transparent 25%, var(--on-primary) 48%, transparent 68%);
+  opacity: .15;
+}
+.album-editor__paper-label { margin-top: var(--space-2); color: var(--sub); font-size: var(--text-xs); }
 .album-editor__page.is-portrait { width: min(82%, 300px); aspect-ratio: 3 / 4; }
 .album-editor__page.is-landscape { width: min(100%, 380px); aspect-ratio: 4 / 3; }
 .album-editor__page-inner { height: 100%; display: flex; flex-direction: column; gap: 3%; }
@@ -213,7 +234,7 @@
 .album-editor__size-toggle { grid-template-columns: repeat(3, 1fr); margin-top: var(--space-2); }
 
 /* 표지 꾸미기: 미리보기와 탭을 위에 고정해서, 아래 설정을 바꾸는 동안 표지가 계속 보이게 한다. */
-.album-cover-stage { position: sticky; top: 0; z-index: 6; display: grid; gap: var(--space-2); margin: calc(var(--space-5) * -1) calc(var(--space-4) * -1) 0; padding: var(--space-3) var(--space-4) var(--space-2); background: var(--surface); border-bottom: 1px solid var(--border); }
+.album-cover-stage { position: sticky; top: 0; z-index: 6; display: grid; gap: var(--space-2); margin-inline: calc(var(--space-4) * -1); padding: var(--space-3) var(--space-4) var(--space-2); background: var(--surface); border-bottom: 1px solid var(--border); }
 .album-cover-stage .album-cover { width: min(100%, calc(32vh * 0.75), 240px); }
 .album-cover-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 3px; border-radius: var(--radius-md); background: var(--bg); }
 .album-cover-tabs button { min-width: 0; padding: 0 2px; white-space: nowrap; font-size: clamp(12px, 3.6vw, 16px); min-height: 40px; border: 0; border-radius: calc(var(--radius-md) - 2px); background: transparent; color: var(--sub); font: inherit; font-weight: 600; cursor: pointer; transition: background-color .15s ease, color .15s ease; }

@@ -2,7 +2,7 @@
 // 미리보기·페이지 편집이 같은 그림을 쓰므로, 편집에서 템플릿·사진·글을 바꾸면 미리보기에도 그대로 나온다.
 // 글이 한 쪽에 다 안 들어가면 잘라 버리지 않고 "이어지는 쪽"(template 'cont')을 만들어 다음 쪽에 이어 넣는다.
 import { useLayoutEffect, useRef, useState } from 'react';
-import { CHAPTERS, RECIPE_INGREDIENTS, RECIPE_STEPS } from './mock.js';
+import { CHAPTERS, photoInfo, RECIPE_INGREDIENTS, RECIPE_STEPS } from './mock.js';
 import { useRecipe } from './RecipeContext.jsx';
 import { TEX } from './materials.js';
 import { Icon } from './ui.jsx';
@@ -51,7 +51,11 @@ export function useBookData() {
   const { recipeTitle, ingredients, steps, servings, stories, extraPhotos, memoPhotos, videoReading, videoReadingValid } = useRecipe();
   return (key) => {
     if (key === 'cur') {
-      const photos = [...extraPhotos.map((p) => ({ id: p.id, src: p.url, label: p.label })), ...memoPhotos.map((p) => ({ id: p.id, src: p.url, label: '손글씨 메모' }))];
+      const sampleFrames = [...new Set(stories.flatMap((story) => story.photos ?? []))].flatMap((id) => {
+        const { src, label } = photoInfo(id);
+        return src ? [{ id, src, label: `예시 · ${label}` }] : [];
+      });
+      const photos = [...extraPhotos.map((p) => ({ id: p.id, src: p.url, label: p.label })), ...memoPhotos.map((p) => ({ id: p.id, src: p.url, label: '손글씨 메모' })), ...sampleFrames];
       return {
         key,
         title: recipeTitle,

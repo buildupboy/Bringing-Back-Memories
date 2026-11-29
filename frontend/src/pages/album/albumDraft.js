@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { changePageLayout, changeSlotCrop, createAlbumPages, getAlbumCoverage, getMinimumAlbumPages, moveAlbumPhoto, removeAlbumPhoto, replaceAlbumPhoto } from './albumLayout.js';
+import { ALBUM_PAPERS, changePageLayout, changeSlotCrop, createAlbumPages, getAlbumCoverage, getMinimumAlbumPages, matchesAlbumLayoutSpec, moveAlbumPhoto, removeAlbumPhoto, replaceAlbumPhoto } from './albumLayout.js';
 import { emptyAlbumApplication, validateAlbumApplication } from './albumApplication.js';
 import { clearSavedDraft, loadSavedDraft, saveDraft } from './albumStorage.js';
 import { defaultCoverCrop, sanitizeCoverField, withCoverDefaults } from './albumCover.js';
@@ -56,7 +56,7 @@ function createInitialState() {
   contentSkipped: false,
   contentComplete: false,
   restoration: { targetIds: [], options: ['color'], confirmed: false, skipped: false },
-  albumDesign: { size: 'square', pageCount: 1, pageCountCustomized: false, pages: [], generatedSpec: null, confirmed: false, cover: { style: 'classic', title: '우리 가족의 사진첩', photoId: null }, coverComplete: false },
+  albumDesign: { size: 'square', paper: ALBUM_PAPERS[0].id, pageCount: 1, pageCountCustomized: false, pages: [], generatedSpec: null, confirmed: false, cover: { style: 'classic', title: '우리 가족의 사진첩', photoId: null }, coverComplete: false },
   application: { values: { ...emptyAlbumApplication }, revision: 0, reviewedRevision: null, reviewedAlbumSignature: null, submitted: false },
   };
 }
@@ -418,6 +418,10 @@ export const albumDraft = {
     if (!['square', 'portrait', 'landscape'].includes(size)) return;
     change((current) => ({ ...current, albumDesign: { ...current.albumDesign, size, confirmed: false, coverComplete: false } }));
   },
+  setAlbumPaper(paper) {
+    if (!ALBUM_PAPERS.some((item) => item.id === paper)) return;
+    change((current) => ({ ...current, albumDesign: { ...current.albumDesign, paper } }));
+  },
   setAlbumPageCount(value) {
     change((current) => ({ ...current, albumDesign: { ...current.albumDesign, pageCount: value === '' ? '' : Number(value), pageCountCustomized: true, confirmed: false, coverComplete: false } }));
   },
@@ -488,8 +492,8 @@ export const albumDraft = {
     const design = state.albumDesign;
     const ids = getSelectedPhotos(state).map((photo) => photo.id);
     const coverage = getAlbumCoverage(design.pages, ids);
-    const sameSpec = design.generatedSpec?.size === design.size && design.generatedSpec?.pageCount === design.pageCount;
-    if (!sameSpec || design.pages.length !== design.pageCount || coverage.missing.length || coverage.duplicates.length || coverage.extra.length) return { error: '현재 사진과 앨범 사양에 맞게 자동 배치를 다시 확인해 주세요.' };
+    if (!matchesAlbumLayoutSpec(design, ids) || design.pages.length !== design.pageCount || coverage.duplicates.length || coverage.extra.length) return { error: '현재 사진과 앨범 사양에 맞게 자동 배치를 다시 확인해 주세요.' };
+    if (coverage.missing.length) return { error: '트레이에 있는 미사용 사진을 페이지에 배치해 주세요.' };
     change((current) => ({ ...current, albumDesign: { ...current.albumDesign, confirmed: true } }));
     return { ok: true };
   },

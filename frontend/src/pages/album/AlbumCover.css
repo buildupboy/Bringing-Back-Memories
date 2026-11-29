@@ -4,6 +4,7 @@
    구조: .album-cover__photo-slot(남는 공간·위치) > .album-cover__photo-wrap(프레임, 가로·세로 크기) > .album-cover__photo(사진) */
 .album-cover {
   position: relative; width: min(78%, 310px); aspect-ratio: 3 / 4; margin: 0 auto; overflow: hidden;
+  isolation: isolate;
   container-type: inline-size; border: 1px solid var(--border); border-radius: 5px; background: var(--bg); color: var(--ink);
   box-shadow: var(--shadow-card), 4px 5px 0 var(--border);
 }

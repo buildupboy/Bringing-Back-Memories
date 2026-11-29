@@ -6,26 +6,34 @@ import { useRecipe } from './RecipeContext.jsx';
 import { AI_STORY, AI_STORY_SOURCE, FOUND_STORY, METHODS, PHOTO_CANDIDATES, photoInfo, QRS, STORY_QUESTIONS, STORY_TITLES } from './mock.js';
 import { Badge, Body, Btn, Foot, Icon, RHeader, Screen } from './ui.jsx';
 
+const RECIPE_PHOTOS_ID = 's-recipe-photos';
+
+function SampleFrame({ info }) {
+  if (!info.src) return <><Icon name="image" />{info.label}</>;
+  return (
+    <>
+      <img className="r-photo__frame" src={info.src} alt="" draggable={false} />
+      <span className="r-photo__frame-caption">{info.label}<span>{info.at}</span></span>
+    </>
+  );
+}
+
 /* ---------- R-13-1 ---------- */
 export function DonePage() {
   const navigate = useNavigate();
-  const { pending, recipeTitle, stories: allStories, extraPhotos, extraQrs, qrPlaces, aiBacked, sourceLabel } = useRecipe();
+  const { pending, recipeTitle, stories: allStories, extraPhotos, extraQrs, aiBacked, sourceLabel } = useRecipe();
   // 이야기·사진·QR 은 사용자가 더한 만큼 이 화면에 그대로 보인다
   const stories = allStories.filter((st) => st.title || st.body); // 사진만 고르다 만 빈 이야기는 보이지 않는다
   const validPhoto = (id) => /^(done|proc|fam)\d+$/.test(id) || extraPhotos.some((p) => p.id === id);
-  const photoCount = new Set(stories.flatMap((st) => (st.photos ?? []).filter(validPhoto))).size;
+  const photoCount = new Set(allStories.flatMap((st) => (st.photos ?? []).filter(validPhoto))).size;
   const qrCount = QRS.length + extraQrs.length;
-  const unplaced = [...QRS, ...extraQrs].filter((q) => !qrPlaces[q.id]).length;
   const items = [
     // 이야기는 여러 개 쓸 수 있다: 쓴 이야기마다 한 줄씩, 아래에 "이야기 더 추가"
     ...(stories.length
       ? stories.map((st, i) => ({ t: `가족 이야기 ${stories.length > 1 ? i + 1 : ''}`.trim(), d: `“${st.title || '제목 없는 이야기'}”`, b: '작성 완료', done: true, to: '/recipe/story/edit', state: { storyId: st.id } }))
       : [{ t: '가족 이야기', d: '녹음·영상에서 이야기 초안을 찾았어요', b: '초안 있음', to: '/recipe/story' }]),
-    // 사진은 이야기마다 따로 고른다: 이야기가 있으면 그 이야기에서, 없으면 먼저 이야기를 쓴다
-    photoCount > 0
-      ? { t: '사진', d: `이야기에 ${photoCount}장이 들어가요`, b: '추가됨', done: true, to: '/recipe/story/edit', state: { storyId: stories[0]?.id } }
-      : { t: '사진', d: '이야기를 쓰고 그 이야기에 사진을 넣어요', b: '선택', to: stories.length ? '/recipe/story/edit' : '/recipe/story', state: stories.length ? { storyId: stories[0].id } : undefined },
-    { t: 'QR 콘텐츠', d: `QR ${qrCount}개${unplaced ? ` · 책에 넣지 않은 QR ${unplaced}개` : ' · 모두 책에 배치됨'}`, b: unplaced ? `${unplaced}개 미배치` : '준비됨', warn: unplaced > 0, done: unplaced === 0, to: '/recipe/qr' },
+    { t: '사진', d: photoCount ? `추가한 사진 ${photoCount}장` : '레시피와 함께 남길 사진을 골라요', b: photoCount ? '추가됨' : '선택', done: photoCount > 0, to: '/recipe/photos', state: { storyId: RECIPE_PHOTOS_ID } },
+    { t: 'QR 콘텐츠', d: `QR ${qrCount}개`, b: '등록됨', done: true, to: '/recipe/qr' },
     // 영상·메모·녹음이 없는 레시피(글만 쓴 경우)는 확인할 계량이 없다
     ...(aiBacked ? [{ t: '확인 필요 계량', d: '책 주문 전까지만 확인하면 돼요', b: pending.length ? `${pending.length}개 남음` : '완료', to: '/recipe/result', warn: pending.length > 0, done: pending.length === 0 }] : []),
   ];
@@ -55,10 +63,7 @@ export function DonePage() {
         )}
       </Body>
       <Foot note="레시피를 다 모았다면 목록에서 책 초안을 만들 수 있어요">
-        <div className="r-foot__row">
-          <Btn kind="ghost" onClick={() => navigate('/recipe/list')}>앨범 만들기</Btn>
-          <Btn onClick={() => navigate('/recipe/story')}>이야기·사진 더하기</Btn>
-        </div>
+        <Btn onClick={() => navigate('/recipe/list')}>앨범 만들기</Btn>
       </Foot>
     </Screen>
   );
@@ -103,7 +108,7 @@ export function AddSourcePage() {
 export function StoryStartPage() {
   const navigate = useNavigate();
   const { stories } = useRecipe();
-  const found = stories.length === 0; // AI 가 찾은 이야기는 첫 이야기에만 제안한다. 더 쓸 때는 직접 쓰거나 질문·말로 남긴다 // 자료에서 찾은 이야기가 없으면 카드 없이 '질문에 답하며 쓰기'를 추천
+  const found = !stories.some((story) => story.id !== RECIPE_PHOTOS_ID); // 사진만 저장한 경우에도 첫 이야기 초안을 제안한다.
   const opts = [
     { t: '찾은 이야기로 초안 만들기', d: '위 내용으로 바로 글을 써드려요', rec: found, to: '/recipe/story/edit', state: { origin: 'ai' } },
     { t: '질문에 답하며 쓰기', d: '“처음 먹어본 건 언제였나요?” 등 3가지 질문', rec: !found, to: '/recipe/story/questions' },
@@ -187,8 +192,8 @@ export function StoryQuestionsPage() {
                   const ex = extraPhotos.find((p) => p.id === id);
                   const info = ex ? null : photoInfo(id);
                   return (
-                    <div key={id} className="r-photo" style={ex ? { padding: 0, overflow: 'hidden' } : undefined}>
-                      {ex ? <img src={ex.url} alt={ex.label} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <><Icon name="image" />{info.label}<span>{info.at}</span></>}
+                    <div key={id} className={`r-photo${info?.src ? ' r-photo--frame' : ''}`} style={ex ? { padding: 0, overflow: 'hidden' } : undefined}>
+                      {ex ? <img src={ex.url} alt={ex.label} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <SampleFrame info={info} />}
                     </div>
                   );
                 })}
@@ -238,7 +243,6 @@ export function StoryEditPage() {
   const location = useLocation();
   const { storyId, origin: originFromStart, draft } = location.state ?? {};
   const { stories, saveStory, removeStory, extraPhotos } = useRecipe();
-  const [tab, setTab] = useState('story');
   const existing = stories.find((x) => x.id === storyId);
   const [sid] = useState(() => existing?.id ?? newId('s')); // 저장할 때 같은 이야기를 덮어쓰도록 id 를 고정
   const saved = stories.find((x) => x.id === sid);
@@ -319,13 +323,8 @@ export function StoryEditPage() {
 
   return (
     <Screen>
-      <RHeader title="이야기·사진" left="close" onLeft={() => navigate('/recipe/done')} />
+      <RHeader title="이야기·사진" onLeft={() => navigate('/recipe/done')} />
       <Body>
-        <div className="r-tabs">
-          {[['recipe', '레시피'], ['story', '이야기·사진'], ['qr', 'QR']].map(([k, l]) => (
-            <button key={k} type="button" className={tab === k ? 'is-on' : ''} onClick={() => (k === 'story' ? setTab(k) : navigate(k === 'recipe' ? '/recipe/result' : '/recipe/qr'))}>{l}</button>
-          ))}
-        </div>
         <section>
           <h3 className="r-h3">이야기 제목 추천</h3>
           <div className="r-chips" style={{ marginTop: 8 }}>
@@ -378,7 +377,7 @@ export function StoryEditPage() {
                     <div key={id} data-pid={id} style={{ display: 'flex' }}>
                       <button
                         type="button"
-                        className="r-photo"
+                        className={`r-photo${info?.src ? ' r-photo--frame' : ''}`}
                         style={{
                           width: '100%',
                           position: 'relative',
@@ -405,10 +404,7 @@ export function StoryEditPage() {
                         {ex ? (
                           <img src={ex.url} alt="" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover', pointerEvents: 'none' }} />
                         ) : (
-                          <>
-                            <Icon name="image" />{info.label}
-                            <span>{info.at}</span>
-                          </>
+                          <SampleFrame info={info} />
                         )}
                         <b style={{ position: 'absolute', top: 6, left: 6, minWidth: 20, height: 20, borderRadius: 10, background: 'var(--r-dark)', color: 'var(--on-primary)', fontSize: 11, display: 'grid', placeItems: 'center' }}>{i + 1}</b>
                       </button>
@@ -538,7 +534,7 @@ export function PhotosPage() {
   const navigate = useNavigate();
   const { storyId } = useLocation().state ?? {};
   const { stories, saveStory, extraPhotos } = useRecipe();
-  const [sid] = useState(() => storyId ?? stories[0]?.id ?? newId('s')); // 사진을 넣을 이야기
+  const [sid] = useState(() => storyId ?? stories[0]?.id ?? newId('s'));
   const story = stories.find((x) => x.id === sid);
   const [tab, setTab] = useState('video');
   // 처음에는 이 이야기에 이미 넣은 사진만 선택돼 있다 (새 이야기는 아무것도 선택돼 있지 않다)
@@ -552,14 +548,14 @@ export function PhotosPage() {
       <h3 className="r-h3">{title}</h3>
       {sub && <p className="r-small">{sub}</p>}
       <div className="r-photos" style={{ marginTop: 8 }}>
-        {list.map(([label, at], i) => {
+        {list.map((_, i) => {
           const k = `${keyPrefix}${i}`;
+          const info = photoInfo(k);
           return (
-            <button key={k} type="button" className={`r-photo ${picked.has(k) ? 'is-on' : ''}`} onClick={() => toggle(k)} aria-pressed={picked.has(k)}>
-              {label === 'AI 추천' && <Badge>AI 추천</Badge>}
-              <Icon name="image" />
-              {label !== 'AI 추천' && label}
-              <span>{at}</span>
+            <button key={k} type="button" className={`r-photo r-photo--frame${picked.has(k) ? ' is-on' : ''}`} onClick={() => toggle(k)} aria-pressed={picked.has(k)}>
+              <SampleFrame info={info} />
+              {k === 'done0' && <Badge>AI 추천</Badge>}
+              {picked.has(k) && <span className="r-photo__frame-check" aria-hidden="true"><Icon name="check" size={14} /></span>}
             </button>
           );
         })}
@@ -582,12 +578,12 @@ export function PhotosPage() {
           <CameraTab picked={picked} onToggle={toggle} onAdded={onAdded} onRemoved={onRemoved} />
         ) : (
           <>
+            <p className="r-small">영상 장면을 고르는 방법을 보여주는 예시 사진이에요.</p>
             <Group title="완성 사진" sub="책 표지·레시피 첫 페이지용" keyPrefix="done" list={PHOTO_CANDIDATES.done} />
             <Group title="과정 사진" sub="3단계형 템플릿에 들어가요" keyPrefix="proc" list={PHOTO_CANDIDATES.process} />
             <Group title="가족 사진" keyPrefix="fam" list={PHOTO_CANDIDATES.family} />
           </>
         )}
-        <div className="r-notice r-notice--soft"><Icon name="info" size={18} /> 영상 장면은 크게 쓰면 흐릴 수 있어 작은 칸에 먼저 배치돼요</div>
       </Body>
       <Foot>
         <Btn
@@ -597,7 +593,7 @@ export function PhotosPage() {
             const order = (k) => (PHOTO_KEY.test(k) ? ['done', 'proc', 'fam'].findIndex((p) => k.startsWith(p)) * 100 + Number(k.replace(/\D/g, '')) : 1000 + extraPhotos.findIndex((p) => p.id === k));
             const prev = story?.photos ?? [];
             const next = [...prev.filter((id) => valid.includes(id)), ...valid.filter((id) => !prev.includes(id)).sort((x, y) => order(x) - order(y))];
-            saveStory({ ...(story ?? { id: sid, title: '', body: '', origin: 'free' }), photos: next });
+            if (story || next.length) saveStory({ ...(story ?? { id: sid, title: '', body: '', origin: 'free' }), photos: next });
             navigate(-1);
           }}
         >
