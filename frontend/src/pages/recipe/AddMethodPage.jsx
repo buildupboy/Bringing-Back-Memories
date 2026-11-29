@@ -1,6 +1,7 @@
 // R-01. 레시피 추가 방법 선택
 import { useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import FamilyRequestCard from './FamilyRequestCard.jsx';
 import { METHODS, RECIPE_CATEGORIES } from './mock.js';
 import { useRecipe } from './RecipeContext.jsx';
 import { SourcesSheet } from './ResultPages.jsx';
@@ -79,6 +80,7 @@ export default function AddMethodPage() {
           </button>
         ))}
 
+        <FamilyRequestCard />
       </Body>
     </Screen>
   );
@@ -146,6 +148,7 @@ export function CollectPage() {
             );
           })}
         </section>
+        <FamilyRequestCard />
       </Body>
       <SourcesSheet open={Boolean(view)} onClose={() => setView(null)} pickedVideos={pickedVideos} focus={view ?? ''} sources={sources} voice={voice} />
       <Foot note="여러 방법을 섞어도 하나의 레시피로 합쳐져요">

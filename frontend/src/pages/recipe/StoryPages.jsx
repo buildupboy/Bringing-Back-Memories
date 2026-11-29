@@ -1,6 +1,7 @@
 // R-13-1 등록 완료 · R-18 자료 더하기 · R-13-2 이야기 시작 · R-13 이야기 편집 · R-13-3 사진 추가
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import FamilyRequestCard from './FamilyRequestCard.jsx';
 import { newId } from './persist.js';
 import { useRecipe } from './RecipeContext.jsx';
 import { AI_STORY, AI_STORY_SOURCE, METHODS, photoInfo, SCENES, STORY_QUESTIONS, STORY_TITLES } from './mock.js';
@@ -99,11 +100,7 @@ export function AddSourcePage() {
             {counts[m.id] && <Badge tone="mute">{counts[m.id]}</Badge>}
           </button>
         ))}
-        <div className="r-card r-card--cream">
-          <b>가족에게 자료 요청하기</b>
-          <p className="r-small" style={{ margin: '4px 0 10px' }}>“엄마, 예전에 적어둔 메모 있으면 찍어줘요” 링크를 보내면 가족이 올린 자료도 같은 레시피에 붙어요</p>
-          <Btn kind="line" small>링크 보내기</Btn>
-        </div>
+        <FamilyRequestCard />
       </Body>
     </Screen>
   );

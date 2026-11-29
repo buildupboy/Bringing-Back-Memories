@@ -3,8 +3,6 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useRecipe } from './RecipeContext.jsx';
 import BottomSheet from '../../components/common/BottomSheet.jsx';
-import Toast, { useToast } from '../../components/common/Toast.jsx';
-import { inviteUrl, shareLink } from '../gather/useGather.js';
 import GapClip from './GapClip.jsx';
 import { CHECKLIST, GAP, SCENES, SEGMENTS, VIDEOS } from './mock.js';
 import { mmss, readAllVideos, toEditableSegs, videoTimeSeconds } from './videoRead.js';
@@ -35,23 +33,8 @@ export function VideoGuidePage() {
   const [loadingDemo, setLoadingDemo] = useState(false);
   const [demoError, setDemoError] = useState(false);
   const demoRequest = useRef(null);
-  const toast = useToast();
 
   useEffect(() => () => demoRequest.current?.abort(), []);
-
-  // 마이(가족 수집)의 링크 공유와 같은 방식: 공유창(카톡 등)을 열고, 안 열리면 링크를 복사한다.
-  async function shareToFamily() {
-    try {
-      const result = await shareLink({
-        url: inviteUrl('/recipe/video/guide'),
-        title: 'RE · 요리 영상 촬영 가이드',
-        text: '레시피북에 담을 요리 영상을 같이 찍어요. 이 7장면이 담기면 레시피가 정확해져요.',
-      });
-      if (result === 'copied') toast.show('링크와 안내 문구를 복사했어요. 카톡에 붙여넣어 주세요');
-    } catch {
-      toast.show('링크를 공유하지 못했어요. 잠시 뒤 다시 시도해 주세요');
-    }
-  }
 
   const onPick = (files) => {
     demoRequest.current?.abort();
@@ -101,9 +84,6 @@ export function VideoGuidePage() {
             <span key={t} className="r-chip">{t}</span>
           ))}
         </div>
-        <button type="button" className="r-link" style={{ alignSelf: 'flex-start' }} onClick={shareToFamily}>
-          가족에게 공유
-        </button>
         <div className="r-card">
           <Btn kind="line" disabled={loadingDemo} onClick={loadDemo}>{loadingDemo ? '예시 영상 불러오는 중…' : '한국어 예시 영상으로 시작하기'}</Btn>
           <p className="r-small" style={{ marginTop: 8 }}>인삼 닭고기 마라볶음 · 1분 10초</p>
@@ -116,7 +96,6 @@ export function VideoGuidePage() {
       <Foot note="이미 찍어둔 영상도 괜찮아요 · 여러 개 선택 가능">
         <VideoSourceButtons onRecord={() => navigate('/recipe/video/record')} onPick={onPick} />
       </Foot>
-      <Toast state={toast} />
     </Screen>
   );
 }
