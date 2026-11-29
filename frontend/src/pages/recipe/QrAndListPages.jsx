@@ -1415,11 +1415,13 @@ export function RecipeListPage() {
           <p className="r-lead">{choosing ? '한 권에 담을 레시피를 하나 이상 골라 주세요.' : '모아 둔 레시피를 살펴보고, 원할 때 책으로 만들 수 있어요.'}</p>
         </div>
         {!choosing && mine.length > 0 && <section className="r-card r-recipe-drafts">
-          <div className="r-row r-row--between">
-            <h3 className="r-h3">임시저장된 레시피 {mine.length}개</h3>
-            <button type="button" className="r-link" onClick={() => navigate(mine[0].st === 'writing' ? '/recipe/new' : '/recipe/result')}>이어서 하기</button>
-          </div>
-          <p className="r-small">작성 내용은 이 브라우저에 자동 저장돼요.</p>
+          <button type="button" className="r-recipe-drafts__book" onClick={() => navigate(mine[0].st === 'writing' ? '/recipe/new' : '/recipe/result')}>
+            <span className="r-recipe-drafts__summary">
+              <span className="r-h3">임시저장된 레시피 {mine.length}개</span>
+              <span className="r-small">작성 내용은 이 브라우저에 자동 저장돼요.</span>
+            </span>
+            <span className="r-small r-recipe-drafts__resume">이어서 하기 <Icon name="chevron" size={16} /></span>
+          </button>
         </section>}
         {!choosing && savedBooks.length > 0 && <SavedBooks books={savedBooks} onResume={openBook} />}
         {!choosing && !mine.length && <div className="r-card">

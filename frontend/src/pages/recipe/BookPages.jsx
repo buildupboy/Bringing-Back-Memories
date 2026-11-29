@@ -9,7 +9,7 @@ import { SubtleButton } from '../album/AlbumStage2UI.jsx';
 import { ALBUM_LAYOUTS } from '../album/albumLayout.js';
 import BookPhotoEditor from './BookPhotoEditor.jsx';
 import { BookReadingCanvas, BookViewMode, useBookReading } from './BookReading.jsx';
-import { autoSpreads, blankSpread, COVER_INFO, kindLabel, PAPER_INFO, pageHeight, pageLabel, reflow, resolveSpreads, SpreadView, TEMPLATE_TEXT, uniqueStories, useBookData, useRecipeName, useRegisteredRecipes } from './BookSpread.jsx';
+import { autoSpreads, blankSpread, COVER_INFO, kindLabel, PAPER_INFO, pageHeight, pageLabel, reflow, resolveSpreads, SIZE_RATIO, SpreadView, TEMPLATE_TEXT, uniqueStories, useBookData, useRecipeName, useRegisteredRecipes } from './BookSpread.jsx';
 import { getBookFrames, TEXT_SCALE } from './bookCanvasLayout.js';
 import { getBookPhotoCapacity, getBookPhotoSlots, resizeBookPhotoSlots, swapBookPhotoSlots } from './bookPhotoLayout.js';
 import { BookRender, PaperRender } from './BookMaterials.jsx';
@@ -106,16 +106,17 @@ export function BookAllPages() {
   if (!spreads.length) return <NeedBook title="전체 페이지 보기" to="/recipe/book/spec" label="먼저 책 사양을 골라 자동 배치를 해 주세요." />;
   return (
     <BookPageFrame title="전체 페이지 보기" intro="페이지를 선택하면 해당 내지로 이동해요." onBack={() => back(reading.spreadIndex, reading.side)}>
-      <div className="album-editor__all-pages">
+      <div className="album-editor__all-pages r-book-all-pages">
         {spreads.flatMap((spread, index) => {
           const data = dataOf(spread.recipe);
-          const sides = reading.mode === 'single' && index > 0 ? ['left', 'right'] : [undefined];
+          // 보기 방식과 상관없이 표지, 내지 왼쪽, 내지 오른쪽을 한 쪽씩 따로 보여 준다
+          const sides = index > 0 ? ['left', 'right'] : [undefined];
           return sides.map((side) => {
-            const { label } = getBookReadingPosition(bookPageCursor(index, side), spreads.length, reading.mode);
-            const current = index === reading.spreadIndex && side === reading.side;
+            const { label } = getBookReadingPosition(bookPageCursor(index, side), spreads.length, 'single');
+            const current = index === reading.spreadIndex && (reading.mode !== 'single' || side === reading.side);
             return (
               <button type="button" key={`${spread.id}:${side ?? 'spread'}`} className={`album-editor__page-tile${current ? ' is-current' : ''}`} aria-current={current ? 'true' : undefined} onClick={() => back(index, side)}>
-                <div className={spread.template === 'cover' ? 'r-book-cover-frame' : 'r-book-spread-frame'}><SpreadView spread={spread} data={data} book={book} side={side} qrs={qrsAt(pageLabel(spreads, index))} thumb watermark /></div>
+                <div className={spread.template === 'cover' ? 'r-book-cover-frame' : 'r-book-spread-frame'} style={spread.template === 'cover' ? { aspectRatio: SIZE_RATIO[book.size] ?? 1 } : undefined}><SpreadView spread={spread} data={data} book={book} side={side} qrs={qrsAt(pageLabel(spreads, index))} thumb watermark /></div>
                 <strong>{label}</strong>
                 {spread.recipe && <small>{[data.title, kindLabel(spread)].filter(Boolean).join(' · ')}</small>}
               </button>

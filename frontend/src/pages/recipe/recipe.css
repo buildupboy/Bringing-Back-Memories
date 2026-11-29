@@ -895,6 +895,9 @@
   border-radius: 3px;
 }
 .r-recipe-cover-tile { display: block; flex: 0 0 64px; min-width: 0; }
+/* 전체 페이지 보기: 한 줄에 두 쪽씩, 표지도 내지 한 쪽과 같은 칸 크기로 두고 표지만 칸 안에서 살짝 줄인다 */
+.r-book-all-pages .r-book-cover-frame { display: grid; place-items: center; border-radius: 3px; background: var(--r-cream); }
+.r-book-all-pages .r-book-cover-frame .album-cover { width: 70%; }
 .r-book-spread-frame {
   width: 100%;
 }
