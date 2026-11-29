@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useRecipe } from './RecipeContext.jsx';
 import { useStartCheckout } from '../../features/checkout/useStartCheckout.js'; // 내 기록 · 결제 파트: 최종 확인 → 공용 결제 화면
+import { useAddToCart } from '../cart/useAddToCart.js'; // 장바구니: 결제 전 책 담기
 import { DELIVERY, PRINT_STEPS, STEPS } from './mock.js';
 import { Badge, Body, Btn, Foot, Icon, RHeader, Screen } from './ui.jsx';
 
@@ -47,13 +48,15 @@ export function ConfirmPage() {
   const checkout = useStartCheckout();
   // 가격은 서버가 정한다. 받는 방식 · 수량 · 표지만 보낸다.
   const COVER_CODE = { 하드커버: 'hard', 소프트커버: 'soft', 린넨: 'cloth' };
-  const goPay = () => checkout.start({
+  const product = {
     productType: 'recipebook',
     title: book?.title?.trim() || '우리 집 레시피북',
     deliveryType: delivery === 'both' ? 'print_digital' : delivery,
     quantity: delivery === 'digital' ? 1 : qty,
     cover: delivery === 'digital' ? undefined : COVER_CODE[book?.cover],
-  });
+  };
+  const goPay = () => checkout.start(product);
+  const cart = useAddToCart();
   const checks = [
     [!blocked, blocked ? `확인 필요 계량 ${pending.length}개` : '확인 필요 계량 0개', blocked ? '결제 전에 모두 승인해야 해요' : '모든 계량을 승인했어요'],
     [true, '인쇄 안전선', '잘리는 내용이 없어요'],
@@ -96,6 +99,8 @@ export function ConfirmPage() {
       </Body>
       <Foot>
         {checkout.error && <p className="r-small" role="alert">{checkout.error}</p>}
+        {cart.error && <p className="r-small" role="alert">{cart.error}</p>}
+        {delivery !== 'digital' && <Btn kind="line" disabled={!ok || blocked || cart.pending} onClick={() => cart.add(product)}>{cart.pending ? '담는 중…' : '장바구니 담기'}</Btn>}
         <Btn disabled={!ok || blocked || checkout.pending} onClick={goPay}>{checkout.pending ? '결제 화면을 여는 중…' : '다음: 결제'}</Btn>
       </Foot>
     </Screen>

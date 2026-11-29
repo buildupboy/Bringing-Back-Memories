@@ -386,6 +386,7 @@
 
 .home-ed__big {
   flex: none;
+  min-width: 64px;
   font-family: var(--font-serif);
   font-size: 44px;
   font-weight: 700;
@@ -397,6 +398,42 @@
   margin-left: 2px;
   font-size: var(--text-sm);
   color: var(--ink);
+}
+
+/* 두 번째부터의 기념일 — 꼬리표 · 이름 · 날짜 한 줄. 이름이 위 큰 D-day 줄의 제목과 같은 선에서 시작하게 */
+.home-ed__anniv {
+  gap: var(--space-4);
+}
+
+.home-ed__anniv strong {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.home-ed__anniv small {
+  flex: none;
+  color: var(--sub);
+  font-size: 13px;
+}
+
+.home-ed__dtag {
+  flex: none;
+  width: 64px;
+  padding: 3px 0;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--border) 50%, var(--surface));
+  color: var(--sub);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  text-align: center;
+}
+
+/* 30일 안에 오는 날은 MY 화면처럼 강조 */
+.home-ed__dtag.is-soon {
+  background: var(--primary-soft);
+  color: var(--primary);
 }
 
 /* 사진 위에 글을 얹은 추천 */

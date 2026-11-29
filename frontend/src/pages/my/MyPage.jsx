@@ -209,8 +209,8 @@ export default function MyPage() {
           <span className="list-group__label">알림 설정</span>
           <Icon name="chevron" size={15} className="row-link__chevron" />
         </Link>
-        <Link to="/anniversary" className="list-group__item">
-          <span className="list-group__label">기념일 준비 · 미리 만든 선물</span>
+        <Link to="/my" state={{ openCreate: true }} replace className="list-group__item">
+          <span className="list-group__label">기념일 준비 · 선물 만들기</span>
           <Icon name="chevron" size={15} className="row-link__chevron" />
         </Link>
         <Link to="/make/letter-book?tutorial=1" className="list-group__item">

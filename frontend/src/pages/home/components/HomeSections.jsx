@@ -2,6 +2,8 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon, PlayIcon, Thumb, formatDuration, formatDurationKo, productLabel } from './HomeUI.jsx';
+import { formatDday, formatMonthDay } from '../../../utils/format.js';
+import { useAnniversaries } from '../../my/useMy.js'; // MY 파트 훅 — 기념일을 추가 · 수정하면 홈도 같이 갱신된다
 import './HomeSections.css';
 
 export function HomeTopBar({ unreadCount }) {
@@ -140,23 +142,53 @@ export function ProjectLine({ project }) {
   );
 }
 
-// B·C·D: 기념일 D-day (내 기록 A-01 제안으로 연결)
-export function DdayCard({ anniversary }) {
-  if (!anniversary) return null;
+// B·C·D: 다가오는 기념일 — MY › 기념일과 같은 목록(GET /my/anniversaries)을 가까운 순으로 3개까지
+//   첫 줄은 큰 D-day(누르면 기념일 선물 만들기), 나머지는 한 줄씩. 등록한 게 없으면 등록 안내 한 줄.
+export function DdayCard() {
+  const query = useAnniversaries();
+  if (!query.data) return null; // 불러오는 중 · 실패면 자리를 비워 둔다 (홈 전체를 막지 않게)
+
+  const [first, ...rest] = query.data
+    .filter((a) => a.dday !== null && a.dday >= 0)
+    .sort((a, b) => a.dday - b.dday)
+    .slice(0, 3);
+
   return (
     <section className="home-ed">
-      <EdHead title="다가오는 날" />
-      <Link to="/anniversary" className="home-ed__row home-ed__dday">
-        <span className="home-ed__big">
-          {anniversary.dday}
-          <small>일</small>
-        </span>
-        <span className="home-ed__text">
-          <strong>{anniversary.title}</strong>
-          <small>{anniversary.sub}</small>
-        </span>
-        <Icon name="chevron" size={16} className="home-ed__chev" />
-      </Link>
+      <EdHead title="다가오는 날" right={<Link to="/my/anniversaries">관리 ›</Link>} />
+      {!first ? (
+        <Link to="/my/anniversaries?add=1" className="home-ed__row">
+          <span className="home-ed__text">
+            <strong>기념일을 등록해 두세요</strong>
+            <small>생일 · 결혼기념일에 맞춰 미리 알려드려요</small>
+          </span>
+          <Icon name="chevron" size={16} className="home-ed__chev" />
+        </Link>
+      ) : (
+        <>
+          {/* 누르면 ＋만들기 시트를 연다 (AppLayout 이 state.openCreate 를 본다) */}
+          <Link to="/" state={{ openCreate: true }} replace className="home-ed__row home-ed__dday">
+            <span className="home-ed__big">
+              {first.dday === 0 ? '오늘' : first.dday}
+              {first.dday > 0 && <small>일</small>}
+            </span>
+            <span className="home-ed__text">
+              <strong>
+                {first.name} · {formatMonthDay(first.nextDate)}
+              </strong>
+              <small>지금 시작하면 날짜에 맞춰 받을 수 있어요</small>
+            </span>
+            <Icon name="chevron" size={16} className="home-ed__chev" />
+          </Link>
+          {rest.map((a) => (
+            <Link key={a.id} to="/my/anniversaries" className="home-ed__row home-ed__anniv">
+              <span className={`home-ed__dtag${a.dday <= 30 ? ' is-soon' : ''}`}>{formatDday(a.dday)}</span>
+              <strong>{a.name}</strong>
+              <small>{formatMonthDay(a.nextDate)}</small>
+            </Link>
+          ))}
+        </>
+      )}
     </section>
   );
 }
@@ -211,12 +243,12 @@ export function RecoShowcase({ recos, photoCount, userName }) {
   );
 }
 
-// D: 우리 집 책장
+// D: 내 책장
 export function ShelfCard({ book }) {
   if (!book) return null;
   return (
     <section className="home-ed">
-      <EdHead title="우리 집 책장" right={<Link to="/records/shelf">완성된 책 {book.totalBooks}권 ›</Link>} />
+      <EdHead title="내 책장" right={<Link to="/records/shelf">완성된 책 {book.totalBooks}권 ›</Link>} />
       <div className="home-ed__book">
         <span className="home-ed__cover home-ed__cover--done">{book.title}</span>
         <span className="home-ed__text">

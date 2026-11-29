@@ -302,18 +302,6 @@
   opacity: 0.55;
 }
 
-.cart-item__hint {
-  color: var(--sub);
-  font-size: 13px;
-}
-
-.cart-item__action {
-  margin-left: auto;
-  color: var(--primary);
-  font-size: var(--text-sm);
-  font-weight: 700;
-}
-
 /* 아래 주문 바 — 하단 탭 바로 위에 붙는다 */
 .cart__bar {
   position: sticky;
@@ -423,7 +411,14 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  width: 100%;
   padding: var(--space-3) var(--space-4);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
 .cart-empty__text {

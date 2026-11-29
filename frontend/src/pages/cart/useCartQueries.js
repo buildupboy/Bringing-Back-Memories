@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  addCartItem,
   cartKeys,
   fetchCart,
   fetchCartOptions,
@@ -22,6 +23,7 @@ function useCartMutation(mutationFn) {
   });
 }
 
+export const useAddCartItem = () => useCartMutation((body) => addCartItem(body));
 export const useUpdateCartItem = () => useCartMutation(({ id, patch }) => updateCartItem(id, patch));
 export const useRemoveCartItems = () => useCartMutation((ids) => removeCartItems(ids));
 export const useSelectCartItems = () => useCartMutation(({ ids, selected }) => setCartSelection(ids, selected));

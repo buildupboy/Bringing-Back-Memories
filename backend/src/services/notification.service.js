@@ -2,6 +2,7 @@
 //   type   : my_book (내 책) · family (가족) · re_news (RE 소식)   ← 알림함 필터 탭
 //   event  : 아이콘을 고르는 데 쓴다 (아래 EVENT_ICON)
 //   target_screen + target_id : 눌렀을 때 갈 화면 (아래 TARGET_PATH)
+import { supabase } from '../lib/supabase.js';
 import * as notificationRepository from '../repositories/notification.repository.js';
 import { AppError } from '../utils/AppError.js';
 import { groupLabel, relativeLabel } from '../utils/date.js';
@@ -10,6 +11,9 @@ import { isUuid } from '../utils/validate.js';
 const TYPES = ['my_book', 'family', 're_news'];
 
 const EVENT_ICON = {
+  order_paid: 'doc',
+  step_started: 'doc',
+  completed: 'gift',
   restore_done: 'image',
   proof_arrived: 'doc',
   proof_confirmed: 'doc',
@@ -59,4 +63,24 @@ export async function markRead(user, id) {
 export async function markAllRead(user) {
   await notificationRepository.markAllRead(user.id);
   return null;
+}
+
+// 각 파트가 이벤트마다 부른다. 알림은 부가 기능이라 실패해도 원래 요청(결제 · 단계 진행)은 막지 않는다.
+//   notify(userId, { type: 'my_book', event: 'order_paid', title, body, targetScreen: 'record', targetId })
+export async function notify(userId, { type = 'my_book', event, title, body = null, targetScreen = null, targetId = null }) {
+  // 시연 저장소(DB 밖) 책은 id 가 uuid 가 아니라서 알림을 남길 수 없다
+  if (!supabase || !isUuid(userId) || (targetId && !isUuid(targetId))) return;
+  try {
+    await notificationRepository.insert({
+      user_id: userId,
+      type,
+      event,
+      title,
+      body,
+      target_screen: targetScreen,
+      target_id: targetId,
+    });
+  } catch (err) {
+    console.warn('[notify] 알림을 남기지 못했어요', event, err.message);
+  }
 }

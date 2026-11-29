@@ -11,6 +11,7 @@ import './AlbumOrderPage.css';
 import AddressPickerSheet from '../../features/address/AddressPickerSheet.jsx'; // MY 배송지 목록에서 고르기
 import { useAddresses, useMe } from '../my/useMy.js'; // MY 내 정보 · 배송지로 신청서 미리 채우기
 import { useStartCheckout } from '../../features/checkout/useStartCheckout.js'; // 내 기록 · 결제 파트: 신청 → 결제 연결
+import { useAddToCart } from '../cart/useAddToCart.js'; // 장바구니: 결제 전 책 담기
 
 function useOrderData() {
   const draft = useAlbumDraft();
@@ -174,6 +175,7 @@ function ApplicationDonePage() {
   const navigate = useNavigate();
   const { draft, summary } = useOrderData();
   const checkout = useStartCheckout();
+  const cart = useAddToCart();
   const values = draft.application?.values ?? {};
   // 가격은 서버가 정한다. 여기선 어떤 사진첩인지와 신청서의 배송 정보(미리 채우기용)만 보낸다.
   const goPay = () => checkout.start({
@@ -184,10 +186,16 @@ function ApplicationDonePage() {
     quantity: 1,
     shipping: { name: values.recipientName, phone: values.recipientPhone, address: values.address, addressDetail: values.addressDetail, memo: values.deliveryNote },
   });
+  const addToCart = () => cart.add(
+    draft.serverProjectId
+      ? { projectId: draft.serverProjectId }
+      : { productType: 'photobook', title: summary.title, deliveryType: 'print', quantity: 1 },
+  );
   if (!draft.application.submitted || !isAlbumApplicationCurrent(draft)) return <StageGate title="신청 내용을 먼저 확인해 주세요" message="신청 정보와 앨범 구성을 확인한 뒤 제작 신청을 완료할 수 있어요." to="/album/order/form" action="신청 정보로 이동" />;
-  return <AlbumPage title="사진첩 제작 신청 준비가 완료됐어요" intro="우리의 추억을 한 권으로 만들 준비를 마쳤어요." onBack={() => navigate('/album/order/review')} footer={<div className="album-order__footer-actions"><SubtleButton onClick={() => navigate('/album/order/final')}>제작 내용 다시 보기</SubtleButton><AlbumButton onClick={goPay} disabled={checkout.pending}>{checkout.pending ? '결제 화면을 여는 중…' : '결제하기'}</AlbumButton></div>}>
+  return <AlbumPage title="사진첩 제작 신청 준비가 완료됐어요" intro="우리의 추억을 한 권으로 만들 준비를 마쳤어요." onBack={() => navigate('/album/order/review')} footer={<div className="album-order__footer-actions"><SubtleButton onClick={() => navigate('/album/order/final')}>제작 내용 다시 보기</SubtleButton><SubtleButton onClick={addToCart} disabled={cart.pending}>{cart.pending ? '담는 중…' : '장바구니 담기'}</SubtleButton><AlbumButton onClick={goPay} disabled={checkout.pending}>{checkout.pending ? '결제 화면을 여는 중…' : '결제하기'}</AlbumButton></div>}>
     <p className="album-flow__notice">제작 신청 정보를 정리했어요.</p>
     {checkout.error && <p className="album-stage__error" role="alert">{checkout.error}</p>}
+    {cart.error && <p className="album-stage__error" role="alert">{cart.error}</p>}
     <CoverPreview draft={draft} />
     <div className="album-order__completion"><strong>{summary.title}</strong><span>{summary.size} · 내지 {summary.pageCount}페이지 · 사진 {summary.photoCount}장</span><span>복원 요청 {summary.restoreRequestCount}장 · 목소리 QR {summary.voiceCount}건 · 동영상 QR {summary.videoQrCount}건</span></div>
     <p className="album-order__hint">신청 후 사진 자료를 확인하고 AI 복원·전문가 검수와 필요한 추가 보정을 거쳐 최종 앨범 시안을 안내해 드려요.</p>

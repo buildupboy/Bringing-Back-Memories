@@ -47,7 +47,7 @@ export default function HomePage() {
             <>
               <TodoBox todos={home.todos} />
               <ProjectLine project={home.activeProject} />
-              <DdayCard anniversary={home.anniversary} />
+              <DdayCard />
               <RecoCard reco={home.recommendations[0]} title={`${home.userName} 님도 만들 수 있어요`} />
             </>
           )}
@@ -55,14 +55,14 @@ export default function HomePage() {
           {home.state === 'C' && (
             <>
               <RecoShowcase recos={home.recommendations} photoCount={home.archivePhotoCount} userName={home.userName} />
-              <DdayCard anniversary={home.anniversary} />
+              <DdayCard />
             </>
           )}
 
           {home.state === 'D' && (
             <>
               <ShelfCard book={home.shelfBook} />
-              <DdayCard anniversary={home.anniversary} />
+              <DdayCard />
               <RecoCard reco={home.recommendations[0]} title="다음 기록은 이건 어때요?" />
             </>
           )}

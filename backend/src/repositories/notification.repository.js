@@ -34,3 +34,7 @@ export async function markAllRead(userId) {
     await supabase.from('notifications').update({ read_at: new Date().toISOString() }).eq('user_id', userId).is('read_at', null),
   );
 }
+
+export async function insert(row) {
+  unwrap(await supabase.from('notifications').insert(row));
+}

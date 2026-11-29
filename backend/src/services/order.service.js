@@ -20,6 +20,7 @@ import { AppError } from '../utils/AppError.js';
 import { int } from '../utils/validate.js';
 import { listAddresses, parseShipping, rememberIfFirst } from './address.service.js';
 import * as couponService from './coupon.service.js';
+import { notify } from './notification.service.js';
 import { getOwnedMethod, methodLabel, toMethod } from './paymentMethod.service.js';
 import * as pointService from './point.service.js';
 import { createCartOrder, createProductOrder, fulfillCartOrder, fulfillProductOrder } from './productOrder.service.js';
@@ -223,6 +224,16 @@ export async function pay(user, orderId, body = {}) {
           await projectRepository.update(p.id, { order_id: order.id });
         }
       }
+    }
+    // 알림함 — 결제한 책마다 (재주문 · 장바구니 · 만들기 모두)
+    for (const p of projects) {
+      await notify(user.id, {
+        event: 'order_paid',
+        title: `「${p.title}」 결제가 끝났어요`,
+        body: '제작을 시작할게요. 진행 상황은 내 기록에서 볼 수 있어요.',
+        targetScreen: 'record',
+        targetId: p.id,
+      });
     }
     if (q.earnPoints) {
       await pointService.earnPoints(user.id, q.earnPoints, { reason: '재구매 적립', sourceLabel: usedFor });

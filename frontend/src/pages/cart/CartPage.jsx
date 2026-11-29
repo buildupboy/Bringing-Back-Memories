@@ -1,10 +1,10 @@
-// 장바구니 — 시안을 확정한 책만 주문할 수 있다. 권수·표지·선물 포장은 여기서, 결제수단·쿠폰·배송지는 주문서에서.
+// 장바구니 — 만들기를 마치고 아직 결제하지 않은 책을 모아 한 번에 결제한다. 권수·표지·선물 포장은 여기서, 결제수단·쿠폰·배송지는 주문서에서.
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useStartCheckout } from '../../features/checkout/useStartCheckout.js'; // 내 기록 · 결제 파트: 주문하기 → 결제 화면
 import CartOptionSheet from './CartOptionSheet.jsx';
 import { CartCheck, CartCover, CartIcon, productLabel, won } from './CartUI.jsx';
-import { useCart, useRemoveCartItems, useSelectCartItems, useUpdateCartItem } from './useCartQueries.js';
+import { useAddCartItem, useCart, useRemoveCartItems, useSelectCartItems, useUpdateCartItem } from './useCartQueries.js';
 import './CartPage.css';
 
 export default function CartPage() {
@@ -164,38 +164,30 @@ function CartItem({ item, onSelect, onQuantity, onRemove, onEdit }) {
         </button>
       </div>
 
-      {item.orderable ? (
-        <div className="cart-item__bottom">
-          <div className="cart-stepper">
-            <button type="button" aria-label="한 권 빼기" disabled={item.quantity <= 1} onClick={() => onQuantity(item.quantity - 1)}>
-              −
-            </button>
-            <span aria-label={`${item.quantity}권`}>{item.quantity}</span>
-            <button type="button" aria-label="한 권 더하기" disabled={item.quantity >= 10} onClick={() => onQuantity(item.quantity + 1)}>
-              +
-            </button>
-          </div>
-          <button type="button" className="cart-item__edit" onClick={onEdit}>
-            옵션 변경
+      <div className="cart-item__bottom">
+        <div className="cart-stepper">
+          <button type="button" aria-label="한 권 빼기" disabled={item.quantity <= 1} onClick={() => onQuantity(item.quantity - 1)}>
+            −
           </button>
-          <div className="cart-item__price">
-            <strong>{won(item.lineTotal)}</strong>
-            {item.discountLabel && <small>{item.discountLabel}</small>}
-          </div>
+          <span aria-label={`${item.quantity}권`}>{item.quantity}</span>
+          <button type="button" aria-label="한 권 더하기" disabled={item.quantity >= 10} onClick={() => onQuantity(item.quantity + 1)}>
+            +
+          </button>
         </div>
-      ) : (
-        <div className="cart-item__bottom">
-          <p className="cart-item__hint">시안을 확정하면 주문할 수 있어요</p>
-          <Link to={item.actionTo} className="cart-item__action">
-            {item.actionLabel} ›
-          </Link>
+        <button type="button" className="cart-item__edit" onClick={onEdit}>
+          옵션 변경
+        </button>
+        <div className="cart-item__price">
+          <strong>{won(item.lineTotal)}</strong>
+          {item.discountLabel && <small>{item.discountLabel}</small>}
         </div>
-      )}
+      </div>
     </li>
   );
 }
 
 function EmptyCart({ suggestions }) {
+  const add = useAddCartItem();
   return (
     <div className="cart-empty">
       <span className="cart-empty__icon">
@@ -203,28 +195,32 @@ function EmptyCart({ suggestions }) {
       </span>
       <h2 className="cart-empty__title">아직 담긴 책이 없어요</h2>
       <p className="cart-empty__desc">
-        시안을 확정한 책이 여기 담겨요.
+        만들기 마지막 화면에서 「장바구니 담기」를 누르면 여기 모여요.
         <br />
-        만들고 있는 책부터 마무리해 볼까요?
+        여러 권을 한 번에 결제할 수 있어요.
       </p>
 
       {suggestions.length > 0 && (
         <section className="cart-empty__section">
           <div className="cart-empty__head">
-            <h3>담을 수 있는 책</h3>
-            <Link to="/records">내 기록 ›</Link>
+            <h3>다시 담을 수 있는 책</h3>
           </div>
           <ul className="cart-empty__list">
             {suggestions.map((s) => (
               <li key={s.projectId}>
-                <Link to={s.actionTo} className="cart-empty__row">
+                <button
+                  type="button"
+                  className="cart-empty__row"
+                  disabled={add.isPending}
+                  onClick={() => add.mutate({ projectId: s.projectId })}
+                >
                   <CartCover title={s.title} productType={s.productType} small />
                   <span className="cart-empty__text">
                     <strong>{s.title}</strong>
                     <small>{s.sub}</small>
                   </span>
-                  <span className={`cart-empty__action${s.actionLabel === '시안 확인' ? ' is-primary' : ''}`}>{s.actionLabel} ›</span>
-                </Link>
+                  <span className="cart-empty__action is-primary">담기 ›</span>
+                </button>
               </li>
             ))}
           </ul>
