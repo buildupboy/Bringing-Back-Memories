@@ -89,6 +89,9 @@ export function AlbumPage({ title, intro, children, footer, onBack, onBeforeBack
     if (ready && stage) albumDraft.setLastPath(resumePath);
   }, [ready, stage, resumePath]);
 
+  // 사진첩 화면으로 이동할 때마다(뒤로 가기 포함) 맨 위에서 시작한다.
+  useEffect(() => { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); }, [location.key]);
+
   useEffect(() => {
     const index = window.history.state?.idx;
     if (Number.isInteger(index)) {
