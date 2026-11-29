@@ -243,6 +243,20 @@ export function RecipeProvider({ children }) {
     if (m.servings) setServings(m.servings);
     setListsFrom('merged');
   };
+  // 실제 영상을 올렸는데 아직 AI 정리를 거치지 않았으면(임시저장 상태), 목업 대신 영상에서 읽은 재료·순서를 쓴다.
+  // 영상 분석이 끝나기 전에는 목업 재료가 보이지 않게 비워 둔다. 이후 AI 정리가 돌면 합친 결과로 다시 바뀐다.
+  useEffect(() => {
+    if (!ready || !realVideo || listsFrom !== 'mock') return;
+    if (!videoReadingValid) {
+      setIngredients([]);
+      setSteps([]);
+      return;
+    }
+    setIngredients(videoReading.ingredients.map((x, i) => ({ ...(x.check ? { id: `video-${i}` } : {}), name: x.name, amount: x.written || x.estimate || undefined, src: '영상' })));
+    setSteps(videoReading.steps.map((x) => ({ t: x.t, at: x.at, em: false })));
+    if (videoReading.servings) setServings(videoReading.servings);
+    setListsFrom('video');
+  }, [ready, realVideo, listsFrom, videoReadingValid, videoReading]);
   const markSource = (k) => {
     setSources((s) => (s[k] ? s : { ...s, [k]: true }));
     // 글로 만든 재료·순서가 있는데 영상·메모·녹음이 더해지면 AI 가 정리한 결과로 바꾼다

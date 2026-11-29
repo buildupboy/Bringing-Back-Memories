@@ -1388,8 +1388,8 @@ export function RecipeListPage() {
   const { bookPick, setBookPick, savedBooks, makeNewBook, resumeBook } = useRecipe();
   const registered = useRegisteredRecipes();
   const mine = registered.flatMap((group) => group.items.filter((recipe) => recipe.cur));
-  const examples = registered.map((group) => ({ ...group, items: group.items.filter((recipe) => !recipe.cur) })).filter((group) => group.items.length);
-  const groups = [...(mine.length ? [{ name: '내가 작성한 레시피', items: mine }] : []), ...examples];
+  // 예시 레시피도 구분 없이 전부 내가 작성한 레시피로 보여 주고, 밥·국 같은 분류는 그대로 나눈다
+  const groups = registered;
   // 작성 중인 내 레시피는 아직 책에 넣을 수 없다
   const selectable = (r) => r.st === 'done' || r.st === 'check';
   const all = groups.flatMap((g) => g.items);
@@ -1424,7 +1424,7 @@ export function RecipeListPage() {
           </button>
         </section>}
         {!choosing && savedBooks.length > 0 && <SavedBooks books={savedBooks} onResume={openBook} />}
-        {!choosing && !mine.length && <div className="r-card">
+        {!choosing && !groups.length && <div className="r-card">
           <h3 className="r-h3">내가 작성한 레시피</h3>
           <p className="r-small">아직 작성한 레시피가 없어요.</p>
         </div>}
@@ -1432,12 +1432,12 @@ export function RecipeListPage() {
           <span className="r-small">전체 {all.length}개 · 책에 넣을 것 <b>{picked.length}개</b></span>
           <button type="button" className="r-link" onClick={() => setBookPick(picked.length ? [] : all.filter(selectable).map((r) => r.key))}>{picked.length ? '모두 해제' : '모두 선택'}</button>
         </div>}
-        {groups.map((g, index) => {
+        {groups.length > 0 && <h2 className="r-h2">내가 작성한 레시피</h2>}
+        {groups.map((g) => {
           const keys = g.items.filter(selectable).map((r) => r.key);
           const allOn = keys.length > 0 && keys.every((k) => picked.includes(k));
           return (
             <section key={g.name}>
-              {index === groups.length - examples.length && <h2 className="r-h2" style={{ marginBottom: 8 }}>예시 레시피</h2>}
               <div className="r-row r-row--between" style={{ marginBottom: 8 }}>
                 <h3 className="r-h3">{g.name} <span className="r-small">{g.items.length}</span></h3>
                 {choosing && keys.length > 0 && <button type="button" className="r-link" style={{ fontSize: 12 }} onClick={() => toggleGroup(g)}>{allOn ? '이 분류 해제' : '이 분류 모두 선택'}</button>}
@@ -1459,8 +1459,8 @@ export function RecipeListPage() {
                     >{on && <Icon name="check" size={14} />}</button>}
                     <button type="button" className="r-row r-grow" style={{ gap: 12, textAlign: 'left', minWidth: 0 }} onClick={() => open(r)}>
                       <span className="r-thumb" style={{ width: 44, height: 44, background: 'var(--r-cream)', color: 'var(--r-mute)', flex: 'none' }}><Icon name="image" /></span>
-                      <span className="r-grow" style={{ minWidth: 0 }}><b>{r.name}</b><br /><span className="r-small">{r.cur ? `나 · ${r.how}` : r.how}</span>{choosing && !can && <><br /><span className="r-small">작성을 마치면 책에 넣을 수 있어요</span></>}</span>
-                      {r.cur && <Badge tone={tone}>{label}</Badge>}
+                      <span className="r-grow" style={{ minWidth: 0 }}><b>{r.name}</b><br /><span className="r-small">{`나 · ${r.how}`}</span>{choosing && !can && <><br /><span className="r-small">작성을 마치면 책에 넣을 수 있어요</span></>}</span>
+                      <Badge tone={tone}>{label}</Badge>
                     </button>
                   </div>
                 );
@@ -1499,7 +1499,7 @@ export function RecipeReadPage() {
       <RHeader title="레시피 보기" onLeft={back} />
       <Body>
         {data ? <>
-          <div><h2 className="r-h1">{data.title}</h2><p className="r-small">{recipe.cur ? data.meta : `예시 레시피 · ${data.meta}`}</p></div>
+          <div><h2 className="r-h1">{data.title}</h2><p className="r-small">{data.meta}</p></div>
           <section className="r-card">
             <h3 className="r-h3">재료</h3>
             <ul className="r-list">{data.ingredients.map((item, index) => <li key={index}><span>{item.name}</span><b>{item.amount}</b></li>)}</ul>
