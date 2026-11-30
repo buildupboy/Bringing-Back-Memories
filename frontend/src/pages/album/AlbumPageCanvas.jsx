@@ -2,6 +2,10 @@ import { getFinalPhotoVersion } from './albumRestoration.js';
 import { PhotoImage } from './AlbumStage2UI.jsx';
 import { useSlotGestures } from './albumGestures.js';
 import { getSlotQuality } from './albumQuality.js';
+import { getAlbumPaper } from './albumLayout.js';
+import { TEX } from '../recipe/materials.js';
+
+const PAGE_TEXTURES = { matte: TEX.fine, textured: TEX.fiber };
 
 export function AlbumPhotoVisual({ photo, draft }) {
   if (!photo) return <span className="album-editor__missing">사진을 찾을 수 없어요</span>;
@@ -28,8 +32,9 @@ export default function AlbumPageCanvas({ page, draft, selectedSlot, onSlotClick
   const gesturesOn = Boolean(onSlotSwap);
   const { bind, drag } = useSlotGestures({ enabled: gesturesOn, onSlotSwap });
   const dragPhoto = drag ? draft.photos.find((item) => item.id === page.slots[drag.from]?.photoId) : null;
+  const paper = getAlbumPaper(draft.albumDesign.paper);
   return (
-    <div className={`album-editor__page is-${page.layout} is-${draft.albumDesign.size}${compact ? ' is-compact' : ''}`} aria-label={`내지 ${page.number}페이지`}>
+    <div className={`album-editor__page is-${page.layout} is-${draft.albumDesign.size}${compact ? ' is-compact' : ''}`} data-paper={paper.id} style={{ '--album-page-texture': PAGE_TEXTURES[paper.id] }} aria-label={`내지 ${page.number}페이지 · ${paper.label}`}>
       <div className="album-editor__page-inner">
         <div className="album-editor__page-slots">
           {page.slots.map((slot, index) => {

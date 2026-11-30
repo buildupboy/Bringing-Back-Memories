@@ -118,13 +118,8 @@ export function QrPage() {
 
   return (
     <Screen>
-      <RHeader title="QR 콘텐츠" left="close" onLeft={() => navigate('/recipe/done')} />
+      <RHeader title="QR 콘텐츠" onLeft={() => navigate('/recipe/done')} />
       <Body>
-        <div className="r-tabs">
-          {[['recipe', '레시피', '/recipe/result'], ['story', '이야기·사진', '/recipe/story/edit'], ['qr', 'QR']].map(([k, l, to]) => (
-            <button key={k} type="button" className={k === 'qr' ? 'is-on' : ''} onClick={() => to && navigate(to)}>{l}</button>
-          ))}
-        </div>
         {!paid && (
           <div className="r-notice r-notice--soft"><Icon name="info" size={18} /> QR은 책을 결제한 뒤에 작동해요. 결제 전에는 QR을 찍어도 열리지 않아요.</div>
         )}

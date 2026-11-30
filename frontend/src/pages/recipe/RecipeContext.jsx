@@ -21,7 +21,7 @@ const registerBlob = (blob) => {
   return { blobId, url: URL.createObjectURL(blob) };
 };
 
-const EMPTY_STUDIO = { date: '', time: '', people: 2, bookCopies: 0, items: [], noExtra: false, recipes: [], ingredientsNote: '', note: '', name: '', phone: '', status: 'draft', bookingNo: '' };
+const EMPTY_STUDIO = { date: '', time: '', people: 2, bookCopies: 0, bookPostcode: '', bookAddress: '', bookAddressDetail: '', items: [], noExtra: false, recipes: [], ingredientsNote: '', note: '', name: '', phone: '', status: 'draft', bookingNo: '' };
 
 export function RecipeProvider({ children }) {
   const [ready, setReady] = useState(false); // 저장된 내용을 다 불러온 뒤에 화면을 보여준다

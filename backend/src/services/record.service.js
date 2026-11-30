@@ -7,6 +7,7 @@ import * as proofRevisionRepository from '../repositories/proofRevision.reposito
 import { AppError } from '../utils/AppError.js';
 import { oneOf } from '../utils/validate.js';
 import { addDays } from '../utils/dates.js';
+import { notify } from './notification.service.js';
 import { deliverProof, ensureProof, syncTimedTransitions } from './proof.service.js';
 import { buildTodos, completeStep, getOwnedProject, proofNumbers, toProjectSummary, updateStep } from './projectTimeline.js';
 
@@ -137,7 +138,18 @@ export async function demoAdvance(userId, projectId) {
   } else if (STATUS_WHEN_STEP_STARTS[next.key]) {
     await projectRepository.update(project.id, { status: STATUS_WHEN_STEP_STARTS[next.key] });
   }
+  await notify(userId, stepNotice(project, next));
   return getProject(userId, projectId);
+}
+
+// 단계가 넘어갈 때 알림함에 남길 문구 (홈 알림함 H-09)
+function stepNotice(project, next) {
+  const base = { targetScreen: 'record', targetId: project.id };
+  const name = `「${project.title}」`;
+  if (!next) return { ...base, event: 'completed', title: `${name} 제작이 모두 끝났어요`, body: '책장에서 다시 볼 수 있어요.' };
+  if (next.key === 'proof') return { ...base, event: 'proof_arrived', title: `${name} 시안이 도착했어요`, body: '시안을 확인하고 확정해 주세요.' };
+  if (STATUS_WHEN_STEP_STARTS[next.key] === 'shipping') return { ...base, event: 'shipped', title: `${name} 배송을 시작했어요`, body: '도착하면 다시 알려 드릴게요.' };
+  return { ...base, event: 'step_started', title: `${name} ${next.label} 단계를 시작했어요`, body: '내 기록에서 진행 상황을 볼 수 있어요.' };
 }
 
 // POST /projects/:projectId/measure-check/complete

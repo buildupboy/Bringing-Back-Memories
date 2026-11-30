@@ -1,5 +1,5 @@
 // H-09 알림
-import { Link, useSearchParams, useNavigate } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { Icon, QueryState, SubHeader } from './components/HomeUI.jsx';
 import { useNotifications, useReadAllNotifications, useReadNotification } from './useHomeQueries.js';
 import './HomeSubPages.css';
@@ -36,16 +36,6 @@ export default function NotificationsPage() {
         }
       />
       <div className="home-subpage__body">
-        {import.meta.env.DEV && (
-          <div className="home-preview" aria-label="개발용 바로가기">
-            <span>개발용 바로가기</span>
-            {/* 장바구니 진입 위치(홈 상단 아이콘 등)가 정해지기 전까지 여기서 연다 */}
-            <Link to="/cart" className="home-preview__link">
-              장바구니 ›
-            </Link>
-          </div>
-        )}
-
         <div className="home-filters" role="tablist">
           {FILTERS.map((f) => (
             <button

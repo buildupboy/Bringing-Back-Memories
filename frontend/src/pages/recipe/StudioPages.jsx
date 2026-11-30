@@ -1,9 +1,10 @@
 // 스튜디오 촬영 예약: 안내 → 날짜·시간 → 촬영 내용·예약자 → 예약금 결제 → 예약 완료
 // 가격·예약 가능 여부는 서버 연결 전 샘플이다. (결제도 실제 PG 연결 전의 화면 흐름만 있다)
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useRecipe } from './RecipeContext.jsx';
 import BottomSheet from '../../components/common/BottomSheet.jsx';
+import StudioPostcodeSheet from './StudioPostcodeSheet.jsx';
 import { CHAPTERS, RECIPE_INGREDIENTS, STUDIO } from './mock.js';
 import { Badge, Body, Btn, Foot, Icon, RHeader, Screen } from './ui.jsx';
 
@@ -32,6 +33,20 @@ export function studioPrice(recipes, copies = 0) {
   const total = studioFee + book;
   const deposit = Math.round((studioFee * STUDIO.depositRate) / 1000) * 1000;
   return { count: n, extra, studioFee, book, total, deposit, balance: total - deposit };
+}
+
+function hasBookShipping(studio) {
+  return /^\d{5}$/.test(studio.bookPostcode) && Boolean(studio.bookAddress.trim());
+}
+
+function BookShippingSummary({ studio }) {
+  if (!(studio.bookCopies > 0) || !hasBookShipping(studio)) return null;
+  return (
+    <div className="r-studio-shipping-summary">
+      <b>실물 레시피북 배송지</b>
+      <span>({studio.bookPostcode}) {studio.bookAddress.trim()} {studio.bookAddressDetail.trim()}</span>
+    </div>
+  );
 }
 
 // 예약 가능 여부(샘플): 요일에 관계없이 예약할 수 있고(일요일 포함), 오늘부터 며칠 뒤부터 가능하며, 일부 날짜·시간대는 마감으로 보인다.
@@ -220,6 +235,17 @@ const endTime = (s) => {
 export function StudioDetailsPage() {
   const navigate = useNavigate();
   const { studio, updateStudio, recipeName } = useRecipe();
+  const [postcodeOpen, setPostcodeOpen] = useState(false);
+  const bookAddressDetailRef = useRef(null);
+  const selectBookAddress = useCallback(({ postcode, address }) => {
+    updateStudio({
+      bookPostcode: postcode,
+      bookAddress: address,
+      ...(studio.bookPostcode !== postcode || studio.bookAddress !== address ? { bookAddressDetail: '' } : {}),
+    });
+    setPostcodeOpen(false);
+    bookAddressDetailRef.current?.focus();
+  }, [studio.bookAddress, studio.bookPostcode, updateStudio]);
   // 처음 들어오면 지금 만들던 레시피 이름을 첫 촬영 레시피로 넣어 둔다
   useEffect(() => {
     if (!studio.recipes.length) updateStudio({ recipes: [recipeName.trim()] });
@@ -259,7 +285,13 @@ export function StudioDetailsPage() {
   const phoneOk = studio.phone.replace(/\D/g, '').length >= 9;
   const hasItems = (studio.items ?? []).some((x) => x.name.trim());
   const basicOk = Boolean(recipes.some((r) => r.trim()) && studio.name.trim() && phoneOk);
-  const ok = basicOk && (hasItems || studio.noExtra);
+  const needsShipping = studio.bookCopies > 0;
+  const shippingOk = !needsShipping || hasBookShipping(studio);
+  const ingredientsOk = hasItems || studio.noExtra;
+  const ok = basicOk && ingredientsOk && shippingOk;
+  let nextLabel = '예약금 결제로 가기';
+  if (basicOk && !ingredientsOk) nextLabel = '필요한 재료를 적어 주세요';
+  else if (basicOk && !shippingOk) nextLabel = '배송지를 입력해 주세요';
 
   if (!studio.date || !studio.time) {
     return (
@@ -321,6 +353,25 @@ export function StudioDetailsPage() {
             onPlus={() => updateStudio({ bookCopies: Math.min(STUDIO.maxBooks, (studio.bookCopies ?? 0) + 1) })}
           />
           <p className="r-small">디지털 레시피북은 촬영비에 포함돼요</p>
+          {needsShipping && (
+            <div className="r-studio-shipping">
+              <h3 className="r-h3">실물 레시피북 배송지</h3>
+              <div className="r-studio-shipping__postcode">
+                <label className="r-small" htmlFor="studio-book-postcode">우편번호</label>
+                <input id="studio-book-postcode" className="r-field" autoComplete="shipping postal-code" inputMode="numeric" maxLength={5} placeholder="우편번호 5자리" required value={studio.bookPostcode} onChange={(e) => updateStudio({ bookPostcode: e.target.value.replace(/\D/g, '') })} />
+                <Btn kind="line" onClick={() => setPostcodeOpen(true)}>우편번호 검색</Btn>
+              </div>
+              <label className="r-small">
+                배송 주소
+                <input className="r-field" autoComplete="shipping address-line1" maxLength={150} placeholder="도로명 주소" required value={studio.bookAddress} onChange={(e) => updateStudio({ bookAddress: e.target.value })} />
+              </label>
+              <label className="r-small">
+                상세 주소 (선택)
+                <input ref={bookAddressDetailRef} className="r-field" autoComplete="shipping address-line2" maxLength={100} placeholder="동·호수 등" value={studio.bookAddressDetail} onChange={(e) => updateStudio({ bookAddressDetail: e.target.value })} />
+              </label>
+              <p className="r-small">나중에 마이의 기본 배송지와 연결 · 배송 메모 추가</p>
+            </div>
+          )}
         </section>
 
         <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -375,21 +426,6 @@ export function StudioDetailsPage() {
             </details>
           )}
 
-          <div className="r-row" style={{ gap: 8 }}>
-            <Btn
-              kind="line"
-              small
-              onClick={() => {
-                setItemsOpen(true);
-                // 이름이 빈 줄이 이미 있으면 새로 만들지 않고 그 줄에 커서를 둔다
-                const blank = (studio.items ?? []).some((x) => !x.name.trim());
-                if (blank) { setTimeout(() => [...document.querySelectorAll('input[data-item-name]')].find((el) => !el.value)?.focus(), 50); return; }
-                updateStudio({ noExtra: false, items: [...(studio.items ?? []), { id: `i${Date.now()}`, name: '', amount: '', bring: false }] });
-                setTimeout(() => [...document.querySelectorAll('input[data-item-name]')].at(-1)?.focus(), 80); // 방금 만든 줄에 바로 적을 수 있게
-              }}
-            >+ 재료 추가</Btn>
-          </div>
-
           <details className="r-card r-card--cream" style={{ padding: 12 }}>
             <summary style={{ cursor: 'pointer', fontWeight: 700 }}>등록된 레시피에서 재료 불러오기</summary>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 10 }}>
@@ -421,6 +457,21 @@ export function StudioDetailsPage() {
             </div>
           </details>
 
+          <div className="r-row" style={{ gap: 8 }}>
+            <Btn
+              kind="line"
+              small
+              onClick={() => {
+                setItemsOpen(true);
+                // 이름이 빈 줄이 이미 있으면 새로 만들지 않고 그 줄에 커서를 둔다
+                const blank = (studio.items ?? []).some((x) => !x.name.trim());
+                if (blank) { setTimeout(() => [...document.querySelectorAll('input[data-item-name]')].find((el) => !el.value)?.focus(), 50); return; }
+                updateStudio({ noExtra: false, items: [...(studio.items ?? []), { id: `i${Date.now()}`, name: '', amount: '', bring: false }] });
+                setTimeout(() => [...document.querySelectorAll('input[data-item-name]')].at(-1)?.focus(), 80); // 방금 만든 줄에 바로 적을 수 있게
+              }}
+            >+ 재료 추가</Btn>
+          </div>
+
           <label className="r-check">
             <input
               type="checkbox"
@@ -450,7 +501,17 @@ export function StudioDetailsPage() {
           {studio.phone && !phoneOk && <p className="r-small" style={{ color: 'var(--danger)' }}>연락처를 끝까지 적어 주세요</p>}
           <p className="r-small">예약 확인과 일정 안내를 문자로 보내 드려요</p>
         </section>
+
+        <section className="r-card" aria-labelledby="studio-estimated-cost">
+          <h3 id="studio-estimated-cost" className="r-h3">예상 비용</h3>
+          <dl className="r-studio-costs">
+            <div><dt>합계</dt><dd>{won(price.total)}</dd></div>
+            <div className="r-studio-costs__deposit"><dt>지금 결제할 예약금</dt><dd>{won(price.deposit)}</dd></div>
+            <div><dt>촬영 당일 결제할 금액</dt><dd>{won(price.balance)}</dd></div>
+          </dl>
+        </section>
       </Body>
+      {needsShipping && postcodeOpen && <StudioPostcodeSheet onClose={() => setPostcodeOpen(false)} onSelect={selectBookAddress} />}
       <BottomSheet open={pickOpen} onClose={() => setPickOpen(false)} title="등록된 레시피에서 고르기">
         <div className="r-sheet" style={{ maxHeight: '60vh', overflowY: 'auto' }}>
           <p className="r-small">촬영할 레시피를 골라 주세요 (최대 {STUDIO.maxRecipes - recipes.filter((x) => x.trim()).length}개 더)</p>
@@ -474,8 +535,8 @@ export function StudioDetailsPage() {
           </Btn>
         </div>
       </BottomSheet>
-      <Foot note={`합계 ${won(price.total)} · 예약금 ${won(price.deposit)}`}>
-        <Btn disabled={!ok} onClick={() => { updateStudio({ items: (studio.items ?? []).filter((x) => x.name.trim()) }); navigate('/recipe/studio/pay'); }}>{basicOk && !hasItems && !studio.noExtra ? '필요한 재료를 적어 주세요' : '예약금 결제로 가기'}</Btn>
+      <Foot>
+        <Btn disabled={!ok} onClick={() => { updateStudio({ items: (studio.items ?? []).filter((x) => x.name.trim()) }); navigate('/recipe/studio/pay'); }}>{nextLabel}</Btn>
       </Foot>
     </Screen>
   );
@@ -503,6 +564,16 @@ export function StudioPayPage() {
     );
   }
 
+  if (studio.bookCopies > 0 && !hasBookShipping(studio)) {
+    return (
+      <Screen>
+        <RHeader title="예약금 결제" right="3 / 3" />
+        <Body><p className="r-lead">실물 레시피북을 받을 배송지를 먼저 입력해 주세요.</p></Body>
+        <Foot><Btn onClick={() => navigate('/recipe/studio/details', { replace: true })}>배송지 입력하기</Btn></Foot>
+      </Screen>
+    );
+  }
+
   // 실제 결제(PG) 연결 전: 결제 성공으로 보고 예약을 확정한다. PG 가 붙으면 이 함수에서 결제 승인 후 서버에 예약을 만든다.
   const pay = async () => {
     setPaying(true);
@@ -524,6 +595,7 @@ export function StudioPayPage() {
           <div className="r-row r-row--between"><span>인원</span><b>{studio.people}명</b></div>
           {studio.bookCopies > 0 && <div className="r-row r-row--between"><span>실물 책</span><b>{studio.bookCopies}권</b></div>}
           <div className="r-row r-row--between"><span>예약자</span><b>{studio.name} · {studio.phone}</b></div>
+          <BookShippingSummary studio={studio} />
           <div className="r-row r-row--between">
             <span>필요한 재료</span>
             <span style={{ textAlign: 'right' }}>{(studio.items ?? []).filter((x) => x.name.trim()).length ? `${(studio.items ?? []).filter((x) => x.name.trim()).length}개 · ${(studio.items ?? []).filter((x) => x.name.trim() && x.bring).length}개는 직접 가져와요` : '세트장 기본 재료만'}</span>
@@ -610,6 +682,7 @@ export function StudioDonePage() {
           <div className="r-row r-row--between"><span>레시피</span><b style={{ textAlign: 'right' }}>{recipes.join(', ')}</b></div>
           <div className="r-row r-row--between"><span>인원</span><b>{studio.people}명</b></div>
           {studio.bookCopies > 0 && <div className="r-row r-row--between"><span>실물 책</span><b>{studio.bookCopies}권 (촬영 후 제작)</b></div>}
+          <BookShippingSummary studio={studio} />
           <div className="r-row r-row--between"><span>결제한 예약금</span><b>{won(studio.deposit ?? 0)}</b></div>
           <div className="r-row r-row--between"><span>당일 결제할 금액</span><b>{won((studio.total ?? 0) - (studio.deposit ?? 0))}</b></div>
         </section>

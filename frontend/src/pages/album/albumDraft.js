@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react';
-import { changePageLayout, changeSlotCrop, createAlbumPages, getAlbumCoverage, getMinimumAlbumPages, moveAlbumPhoto, removeAlbumPhoto, replaceAlbumPhoto } from './albumLayout.js';
+import { ALBUM_PAPERS, changePageLayout, changeSlotCrop, createAlbumPages, getAlbumCoverage, getMinimumAlbumPages, matchesAlbumLayoutSpec, moveAlbumPhoto, removeAlbumPhoto, replaceAlbumPhoto } from './albumLayout.js';
 import { emptyAlbumApplication, validateAlbumApplication } from './albumApplication.js';
 import { clearSavedDraft, loadSavedDraft, saveDraft } from './albumStorage.js';
+import { supabase } from '../../lib/supabase.js';
 import { defaultCoverCrop, sanitizeCoverField, withCoverDefaults } from './albumCover.js';
 import { computeSimilarHash } from './albumSimilarity.js';
 
@@ -56,7 +57,7 @@ function createInitialState() {
   contentSkipped: false,
   contentComplete: false,
   restoration: { targetIds: [], options: ['color'], confirmed: false, skipped: false },
-  albumDesign: { size: 'square', pageCount: 1, pageCountCustomized: false, pages: [], generatedSpec: null, confirmed: false, cover: { style: 'classic', title: '우리 가족의 사진첩', photoId: null }, coverComplete: false },
+  albumDesign: { size: 'square', paper: ALBUM_PAPERS[0].id, pageCount: 1, pageCountCustomized: false, pages: [], generatedSpec: null, confirmed: false, cover: { style: 'classic', title: '우리 가족의 사진첩', photoId: null }, coverComplete: false },
   application: { values: { ...emptyAlbumApplication }, revision: 0, reviewedRevision: null, reviewedAlbumSignature: null, submitted: false },
   };
 }
@@ -66,11 +67,16 @@ const listeners = new Set();
 const subscribe = (listener) => { listeners.add(listener); return () => listeners.delete(listener); };
 const getSnapshot = () => state;
 
+// 작업 내용은 로그인한 계정별로 저장한다. owner 는 계정 id, 로그인하지 않았으면 null.
+let owner = null;
+let loadToken = 0;
+
 let saveTimer = null;
 function scheduleSave() {
   clearTimeout(saveTimer);
+  const target = owner;
   saveTimer = setTimeout(() => {
-    if (state.photos.length) saveDraft(state); else clearSavedDraft();
+    if (state.photos.length) saveDraft(state, target); else clearSavedDraft(target);
   }, 500);
 }
 
@@ -80,11 +86,46 @@ function change(update) {
   if (state.ready) scheduleSave();
 }
 
-// 앱을 열 때 저장해 둔 작업을 불러온다. 끝나기 전에는 state.ready 가 false 라서 화면은 대기 상태로 둔다.
-loadSavedDraft().then((saved) => {
+const revokeUrls = (target) => {
+  target.photos.forEach((photo) => { if (photo.source !== 'demo' && photo.url) URL.revokeObjectURL(photo.url); });
+  target.recordings.forEach((item) => URL.revokeObjectURL(item.url));
+  Object.values(target.videoQrVideos).forEach((video) => URL.revokeObjectURL(video.url));
+};
+
+// 저장해 둔 작업을 불러온다. 끝나기 전에는 state.ready 가 false 라서 화면은 대기 상태로 둔다.
+// 계정이 바뀌면 이전 계정의 작업은 그 계정 칸에 저장해 두고, 새 계정의 작업을 불러온다.
+async function loadFor(nextOwner) {
+  const token = ++loadToken;
+  const previous = state;
+  const previousOwner = owner;
+  clearTimeout(saveTimer);
+  owner = nextOwner;
+  state = { ...createInitialState(), ready: false };
+  listeners.forEach((listener) => listener());
+  if (previous.ready && previous.photos.length) await saveDraft(previous, previousOwner);
+  revokeUrls(previous);
+  let saved = await loadSavedDraft(nextOwner);
+  // 로그인하지 않은 채 모아 둔 사진이 있고 이 계정에 저장된 작업이 없으면 이 계정의 작업으로 가져온다.
+  if (!saved && nextOwner && previousOwner === null) {
+    const guest = await loadSavedDraft(null);
+    if (guest?.photos?.length) { await saveDraft(guest, nextOwner); await clearSavedDraft(null); saved = guest; }
+  }
+  if (token !== loadToken) return; // 그 사이 계정이 또 바뀌었다.
   state = { ...createInitialState(), ...(saved || {}), ready: true };
   listeners.forEach((listener) => listener());
-});
+}
+
+if (supabase) {
+  supabase.auth.getSession().then(({ data }) => {
+    loadFor(data.session?.user?.id ?? null);
+    supabase.auth.onAuthStateChange((_event, session) => {
+      const next = session?.user?.id ?? null;
+      if (next !== owner) loadFor(next);
+    });
+  });
+} else {
+  loadFor(null);
+}
 
 function makeId() {
   return globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`;
@@ -160,11 +201,9 @@ export const albumDraft = {
     change((current) => ({ ...current, lastPath: path }));
   },
   reset() {
-    state.photos.forEach((photo) => { if (photo.source !== 'demo' && photo.url) URL.revokeObjectURL(photo.url); });
-    state.recordings.forEach((item) => URL.revokeObjectURL(item.url));
-    Object.values(state.videoQrVideos).forEach((video) => URL.revokeObjectURL(video.url));
+    revokeUrls(state);
     clearTimeout(saveTimer);
-    clearSavedDraft();
+    clearSavedDraft(owner);
     state = { ...createInitialState(), ready: true };
     listeners.forEach((listener) => listener());
   },
@@ -227,6 +266,10 @@ export const albumDraft = {
       restoration: keepRestorationPhotos(current.restoration, current.selectedIds.filter((photoId) => photoId !== id)),
       albumDesign: { ...recommendPages(current.albumDesign, current.selectedIds.filter((photoId) => photoId !== id).length), confirmed: false, coverComplete: false, cover: { ...current.albumDesign.cover, photoId: current.albumDesign.cover.photoId === id ? null : current.albumDesign.cover.photoId } },
     }));
+  },
+  // 모은 사진을 모두 뺀다. 한 장씩 빼는 것과 같은 정리를 사진마다 거친다.
+  removeAllPhotos() {
+    state.photos.map((photo) => photo.id).forEach((id) => albumDraft.removePhoto(id));
   },
   // 예전에 올린 사진처럼 비슷한 사진 지문이 없는 사진에 지문을 채운다. (사진 목록 자체는 바꾸지 않는다)
   setSimilarHashes(hashes) {
@@ -418,6 +461,10 @@ export const albumDraft = {
     if (!['square', 'portrait', 'landscape'].includes(size)) return;
     change((current) => ({ ...current, albumDesign: { ...current.albumDesign, size, confirmed: false, coverComplete: false } }));
   },
+  setAlbumPaper(paper) {
+    if (!ALBUM_PAPERS.some((item) => item.id === paper)) return;
+    change((current) => ({ ...current, albumDesign: { ...current.albumDesign, paper } }));
+  },
   setAlbumPageCount(value) {
     change((current) => ({ ...current, albumDesign: { ...current.albumDesign, pageCount: value === '' ? '' : Number(value), pageCountCustomized: true, confirmed: false, coverComplete: false } }));
   },
@@ -488,8 +535,8 @@ export const albumDraft = {
     const design = state.albumDesign;
     const ids = getSelectedPhotos(state).map((photo) => photo.id);
     const coverage = getAlbumCoverage(design.pages, ids);
-    const sameSpec = design.generatedSpec?.size === design.size && design.generatedSpec?.pageCount === design.pageCount;
-    if (!sameSpec || design.pages.length !== design.pageCount || coverage.missing.length || coverage.duplicates.length || coverage.extra.length) return { error: '현재 사진과 앨범 사양에 맞게 자동 배치를 다시 확인해 주세요.' };
+    if (!matchesAlbumLayoutSpec(design, ids) || design.pages.length !== design.pageCount || coverage.duplicates.length || coverage.extra.length) return { error: '현재 사진과 앨범 사양에 맞게 자동 배치를 다시 확인해 주세요.' };
+    if (coverage.missing.length) return { error: '트레이에 있는 미사용 사진을 페이지에 배치해 주세요.' };
     change((current) => ({ ...current, albumDesign: { ...current.albumDesign, confirmed: true } }));
     return { ok: true };
   },

@@ -14,7 +14,6 @@ import AlbumPhotosPage from './pages/album/AlbumPhotosPage.jsx';
 import AlbumVoicePage from './pages/album/AlbumVoicePage.jsx';
 import AlbumVoiceSelectPage from './pages/album/AlbumVoiceSelectPage.jsx';
 import AlbumJoinPage from './pages/album/AlbumJoinPage.jsx';
-import AlbumLoginPage from './pages/album/AlbumLoginPage.jsx';
 import AlbumVoiceTextPage from './pages/album/AlbumVoiceTextPage.jsx';
 import AlbumContentPage from './pages/album/AlbumContentPage.jsx';
 import LetterBook, { DigitalBook } from './pages/memories/LetterBook.jsx';
@@ -118,7 +117,7 @@ export const router = createBrowserRouter([
       { path: '/home/search', element: <SearchPage /> },
       { path: '/cart', element: <CartPage /> },
       { path: '/product/:type', element: <ProductPage /> },
-      { path: '/album/login', element: <AlbumLoginPage /> }, // 사진첩용 로그인·가입 (앱 공통 로그인이 생기기 전까지)
+      { path: '/album/login', element: <Navigate to="/my/login" replace /> }, // 예전 사진첩 로그인 주소: 마이 로그인으로 통일
       { path: '/join/:token', element: <AlbumJoinPage /> }, // 가족 초대 주소(로그인 없이 사진 올리기)
       { path: '/qr/:mediaId', element: <DeferredAlbumPage Page={AlbumQrPlayPage} /> }, // 사진첩 목소리·동영상 QR (로그인 없이)
       { path: '/album/start', element: <Navigate to="/album/method" replace /> },

@@ -1,7 +1,7 @@
 // 결제 화면 배송지 선택 (굿즈픽 M-08 「선택 모드」) — 저장된 배송지에서 고르거나 새로 입력한다.
 //   새로 입력할 때 「배송지 목록에 저장」을 켜 두면 MY › 배송지 관리에도 남는다.
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import BottomSheet from '../../components/common/BottomSheet.jsx';
 import Icon from '../../components/common/Icon.jsx';
 import { useAddAddress } from '../../pages/my/useMy.js';
@@ -28,6 +28,7 @@ export function AddressSummary({ address }) {
 
 export default function AddressPickerSheet({ addresses, selectedId, current, onClose, onPick }) {
   const add = useAddAddress();
+  const location = useLocation();
   const [mode, setMode] = useState(addresses.length === 0 ? 'new' : 'list');
   const [picked, setPicked] = useState(selectedId ?? addresses.find((a) => a.isDefault)?.id ?? null);
 
@@ -62,7 +63,7 @@ export default function AddressPickerSheet({ addresses, selectedId, current, onC
             <Icon name="plus" size={15} /> 새 배송지 입력
           </button>
           <div className="addr-pick__foot">
-            <Link to="/my/addresses" className="addr-manage">
+            <Link to="/my/addresses" state={{ from: location.pathname + location.search }} className="addr-manage">
               배송지 관리
             </Link>
             <button type="button" className="btn btn--primary" onClick={choose} disabled={!picked}>

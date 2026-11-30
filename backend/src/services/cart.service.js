@@ -1,4 +1,5 @@
-// 장바구니 — 시안을 확정한 책만 주문할 수 있다.
+// 장바구니 — 만들기를 마치고 아직 결제하지 않은 책을 모아 한 번에 결제한다.
+//   만들기 마지막 화면의 「장바구니 담기」가 결제 전(draft) 프로젝트를 만들어 담는다. 결제한 책은 장바구니에 보이지 않는다.
 // 가격은 저장하지 않고 열 때마다 계산한다 (get_cart). 주문서로 넘어갈 때만 주문 테이블에 금액을 고정한다.
 //   한 권 가격 = base + 표지 price_delta
 //   줄 금액   = 한 권 가격 + 한 권 가격 × (권수 − 1) × (1 − extra_copy 할인율)
@@ -7,6 +8,7 @@ import * as bookSpecRepository from '../repositories/book_spec.repository.js';
 import * as cartItemRepository from '../repositories/cart_item.repository.js';
 import * as productOptionRepository from '../repositories/product_option.repository.js';
 import * as projectRepository from '../repositories/project.repository.js';
+import * as userAccountRepository from '../repositories/userAccount.repository.js';
 import { AppError } from '../utils/AppError.js';
 import { addDays, monthDayLabel, todayKst } from '../utils/date.js';
 import { toClientType, toDbType } from '../utils/productType.js';
@@ -19,16 +21,9 @@ const PRODUCTION_DAYS = 7;
 const SHIPPING_DAYS = 3;
 const GIFT_MESSAGE_MAX = 100;
 
-// 주문 가능한 상태는 confirmed 하나. 인쇄 이후 · 취소된 프로젝트는 장바구니에 보이지 않는다.
-const ORDERABLE = 'confirmed';
-const HIDDEN = ['printing', 'shipping', 'completed', 'canceled'];
-const WAITING_PROOF = ['awaiting_customer', 'revising'];
-
-function statusView(status) {
-  if (status === ORDERABLE) return { statusLabel: '시안 확정', actionLabel: null };
-  if (WAITING_PROOF.includes(status)) return { statusLabel: '시안 확인 대기', actionLabel: '시안 보기' };
-  return { statusLabel: '만드는 중', actionLabel: '이어하기' };
-}
+// 결제 전 상태 (productOrder.service 의 ORDERABLE_STATUSES 와 같다). 결제 뒤 상태의 책은 장바구니에 보이지 않는다.
+const UNPAID = ['draft', 'collecting'];
+const isUnpaid = (project) => UNPAID.includes(project.status);
 
 const NO_OPTIONS = { base: 0, covers: [], digital: null, giftWrap: null, extraCopyRate: 0 };
 
@@ -63,7 +58,7 @@ function linePrice(opt, item) {
 export async function getCart(user) {
   const [items, projects] = await Promise.all([cartItemRepository.findAllByUser(user.id), projectRepository.findAllByUser(user.id)]);
   const projectOf = Object.fromEntries(projects.map((p) => [p.id, p]));
-  const rows = items.filter((it) => projectOf[it.project_id] && !HIDDEN.includes(projectOf[it.project_id].status));
+  const rows = items.filter((it) => projectOf[it.project_id] && isUnpaid(projectOf[it.project_id]));
 
   const types = [...new Set(rows.map((it) => projectOf[it.project_id].product_type))];
   const [optionRows, specs] = await Promise.all([
@@ -76,7 +71,6 @@ export async function getCart(user) {
   const lines = rows.map((it) => {
     const p = projectOf[it.project_id];
     const opt = options[p.product_type] ?? NO_OPTIONS;
-    const orderable = p.status === ORDERABLE;
     const coverLabel = opt.covers.find((c) => c.code === it.cover_option)?.label;
     const pages = specOf[p.id]?.page_count;
     return {
@@ -85,11 +79,9 @@ export async function getCart(user) {
       title: p.title,
       productType: toClientType(p.product_type),
       status: p.status,
-      orderable,
-      // 주문할 수 없는 줄은 항상 선택 해제로 취급한다
-      isSelected: orderable && it.is_selected,
-      ...statusView(p.status),
-      actionTo: `/records/${p.id}`,
+      orderable: true,
+      isSelected: it.is_selected,
+      statusLabel: '결제 전',
       quantity: it.quantity,
       coverOption: it.cover_option,
       addDigital: it.add_digital,
@@ -118,25 +110,10 @@ export async function getCart(user) {
       freeShippingFrom: FREE_SHIPPING_FROM,
     },
     delivery: { etaLabel: monthDayLabel(addDays(todayKst(), PRODUCTION_DAYS + SHIPPING_DAYS)), productionDays: PRODUCTION_DAYS },
-    // 빈 장바구니에서 보여 줄 "담을 수 있는 책" — 만들고 있지만 아직 담지 않은 프로젝트
+    // 빈 장바구니에서 보여 줄 "다시 담을 수 있는 책" — 결제 전이지만 장바구니에서 뺀 프로젝트
     suggestions: projects
-      .filter((p) => !inCart.has(p.id) && !['draft', ...HIDDEN].includes(p.status))
-      .map((p) => {
-        const view = statusView(p.status);
-        return {
-          projectId: p.id,
-          title: p.title,
-          productType: toClientType(p.product_type),
-          sub:
-            p.status === ORDERABLE
-              ? '시안 확정 · 담을 수 있어요'
-              : view.actionLabel === '시안 보기'
-                ? '시안 도착 · 확정하면 담겨요'
-                : `편집 중 · ${p.current_step}/${p.total_steps}단계`,
-          actionLabel: p.status === ORDERABLE ? '담기' : view.actionLabel === '시안 보기' ? '시안 확인' : view.actionLabel,
-          actionTo: `/records/${p.id}`,
-        };
-      }),
+      .filter((p) => !inCart.has(p.id) && isUnpaid(p))
+      .map((p) => ({ projectId: p.id, title: p.title, productType: toClientType(p.product_type), sub: '결제 전 · 다시 담을 수 있어요' })),
   };
 }
 
@@ -160,26 +137,53 @@ export async function getOptions(productType) {
 }
 
 // ---------------------------------------------------------------------
-// POST /cart/items — 담기 (add_to_cart). 이미 담긴 프로젝트면 권수만 더한다
+// POST /cart/items — 담기
+//   { projectId, quantity? }                                  이미 있는 결제 전 프로젝트 (사진첩 · 다시 담기)
+//   { productType, title, deliveryType, quantity?, cover?, giftWrap? }   만들기 화면 → 결제 전 프로젝트를 새로 만들어 담는다
+//   productType 은 POST /orders 와 같은 DB 값 (photobook · recipebook · letterbook · keyring)
+//   이미 담긴 프로젝트면 권수만 더한다
 // ---------------------------------------------------------------------
-export async function addItem(user, { projectId, quantity = 1 }) {
-  if (!isUuid(projectId)) throw new AppError(400, 'INVALID_INPUT', 'projectId 가 올바르지 않아요.');
-  const qty = toQuantity(quantity);
-  const project = await projectRepository.findByIdForUser(user.id, projectId);
-  if (!project) throw new AppError(404, 'PROJECT_NOT_FOUND', '프로젝트를 찾을 수 없어요.');
-  if (['draft', ...HIDDEN].includes(project.status)) {
-    throw new AppError(409, 'PROJECT_NOT_ADDABLE', '지금 상태에서는 장바구니에 담을 수 없어요.');
+export async function addItem(user, body = {}) {
+  const qty = toQuantity(body.quantity ?? 1);
+  if (body.deliveryType === 'digital') {
+    throw new AppError(400, 'DIGITAL_NOT_IN_CART', '디지털로만 받는 책은 장바구니 없이 바로 결제해 주세요.');
   }
 
-  const existing = await cartItemRepository.findByProjectForUser(user.id, projectId);
-  if (existing) {
-    await cartItemRepository.update(user.id, existing.id, { quantity: Math.min(MAX_QUANTITY, existing.quantity + qty) });
-    return { id: existing.id };
+  let project;
+  if (body.projectId) {
+    if (!isUuid(body.projectId)) throw new AppError(400, 'INVALID_INPUT', 'projectId 가 올바르지 않아요.');
+    project = await projectRepository.findByIdForUser(user.id, body.projectId);
+    if (!project) throw new AppError(404, 'PROJECT_NOT_FOUND', '프로젝트를 찾을 수 없어요.');
+    if (!isUnpaid(project)) throw new AppError(409, 'PROJECT_ALREADY_ORDERED', '이미 결제한 책이에요. 내 기록에서 진행 상황을 확인해 주세요.');
+    const existing = await cartItemRepository.findByProjectForUser(user.id, project.id);
+    if (existing) {
+      await cartItemRepository.update(user.id, existing.id, { quantity: Math.min(MAX_QUANTITY, existing.quantity + qty) });
+      return { id: existing.id, projectId: project.id };
+    }
+  } else {
+    const dbType = toDbType(body.productType);
+    if (!dbType) throw new AppError(400, 'INVALID_INPUT', 'productType 이 올바르지 않아요.');
+    const title = String(body.title ?? '').trim();
+    if (!title || title.length > 40) throw new AppError(400, 'INVALID_INPUT', '책 제목은 1~40자로 적어 주세요.');
+    await userAccountRepository.ensureRow({ id: user.id });
+    const created = await projectRepository.insert(
+      { owner_id: user.id, product_type: toClientType(dbType), title, status: 'draft' },
+      { store: 'db' },
+    );
+    project = { id: created.id, product_type: dbType };
   }
+
   const opt = indexOptions(await productOptionRepository.findActiveByProductTypes([project.product_type]))[project.product_type];
-  const defaultCover = opt?.covers.find((c) => c.is_default)?.code ?? null;
-  const row = await cartItemRepository.insert({ user_id: user.id, project_id: projectId, quantity: qty, cover_option: defaultCover });
-  return { id: row.id };
+  const cover = opt?.covers.find((c) => c.code === body.cover) ?? opt?.covers.find((c) => c.is_default);
+  const row = await cartItemRepository.insert({
+    user_id: user.id,
+    project_id: project.id,
+    quantity: qty,
+    cover_option: cover?.code ?? null,
+    add_digital: body.deliveryType === 'print_digital',
+    gift_wrap: Boolean(body.giftWrap),
+  });
+  return { id: row.id, projectId: project.id };
 }
 
 // ---------------------------------------------------------------------

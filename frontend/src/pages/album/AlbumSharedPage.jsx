@@ -54,7 +54,7 @@ export default function AlbumSharedPage({ status = false }) {
     setBusy(true);
     try {
       const projectId = await ensureServerAlbum();
-      if (!projectId) { navigate('/album/login?next=/album/shared'); return; } // 초대 주소는 로그인해야 만들 수 있다.
+      if (!projectId) { navigate('/my/login', { state: { from: '/album/shared' } }); return; } // 초대 주소는 로그인해야 만들 수 있다.
       const result = await createAlbumInvite(projectId);
       albumDraft.setInvite(result.token, result.expiresAt);
       setNotice('초대 주소를 만들었어요. 이전 주소는 더 이상 쓸 수 없어요.');

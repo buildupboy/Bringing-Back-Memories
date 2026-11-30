@@ -17,7 +17,7 @@ export const ALBUM_STAGES = [
 const startsWith = (pathname, prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`);
 export function getAlbumGate(pathname, draft, loggedIn = true, resumePath = pathname) {
   // 사진첩 제작 단계는 로그인해야 쓸 수 있다. (누가 만든 사진첩인지 DB 에 저장되어야 하기 때문)
-  if (getAlbumStage(pathname) && !loggedIn) return { title: '로그인이 필요해요', message: '로그인하면 만든 사진첩이 내 계정에 저장돼요.', to: `/album/login?next=${encodeURIComponent(resumePath)}`, action: '로그인하기' };
+  if (getAlbumStage(pathname) && !loggedIn) return { title: '로그인이 필요해요', message: '로그인하면 만든 사진첩이 내 계정에 저장돼요.', to: '/my/login', state: { from: resumePath }, action: '로그인하기' };
   const needsPhotos = ['/album/content', '/album/voice', '/album/qr', '/album/video-qr', '/album/restore', '/album/design'].some((prefix) => startsWith(pathname, prefix));
   if (needsPhotos && !draft.selectionComplete) return { title: '앨범에 담을 사진을 먼저 골라 주세요', message: '사진을 고르고 선택을 마치면 이 단계로 올 수 있어요.', to: '/album/photos', action: '사진 고르러 가기' };
   if (startsWith(pathname, '/album/design') && !draft.restoration.confirmed) return { title: '사진 복원 요청을 먼저 정리해 주세요', message: '복원할 사진을 고르거나 건너뛰면 앨범 꾸미기를 시작할 수 있어요.', to: '/album/restore', action: '복원 단계로 가기' };
@@ -89,6 +89,9 @@ export function AlbumPage({ title, intro, children, footer, onBack, onBeforeBack
     if (ready && stage) albumDraft.setLastPath(resumePath);
   }, [ready, stage, resumePath]);
 
+  // 사진첩 화면으로 이동할 때마다(뒤로 가기 포함) 맨 위에서 시작한다.
+  useEffect(() => { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); }, [location.key]);
+
   useEffect(() => {
     const index = window.history.state?.idx;
     if (Number.isInteger(index)) {
@@ -131,7 +134,7 @@ export function AlbumPage({ title, intro, children, footer, onBack, onBeforeBack
           {children}
         </>}
       </div>
-      {gate ? <div className="album-flow__footer"><AlbumButton onClick={() => navigate(gate.to, { replace: true })}>{gate.action}</AlbumButton></div> : footer && <div className="album-flow__footer">{footer}</div>}
+      {gate ? <div className="album-flow__footer"><AlbumButton onClick={() => navigate(gate.to, { replace: true, state: gate.state })}>{gate.action}</AlbumButton></div> : footer && <div className="album-flow__footer">{footer}</div>}
       <AlbumToaster />
     </section>
   );

@@ -12,19 +12,20 @@ import './AlbumFlow.css';
 export const albumQrUrl = (mediaId) => `${window.location.origin}/qr/${mediaId}`;
 
 // mediaId 가 없으면(아직 서버에 올리기 전) 올리기를 시도하고, 안 되는 이유를 알려 준다.
-export function AlbumQrImage({ mediaId, kind, size = 150 }) {
+export function AlbumQrImage({ mediaId, kind, size = 150, preview = false }) {
   const [src, setSrc] = useState('');
   const [problem, setProblem] = useState('');
   const [tries, setTries] = useState(0);
   const [syncing, setSyncing] = useState(false);
+  const value = preview ? 'RE photo album QR preview' : mediaId ? albumQrUrl(mediaId) : '';
   useEffect(() => {
-    if (!mediaId) return undefined;
+    if (!value) return undefined;
     let alive = true;
-    QRCode.toDataURL(albumQrUrl(mediaId), { margin: 1, width: size * 2, color: { dark: '#3b2f27', light: '#ffffff' } })
+    QRCode.toDataURL(value, { margin: 1, width: size * 2, color: { dark: '#3b2f27', light: '#ffffff' } })
       .then((url) => alive && setSrc(url))
       .catch(() => {});
     return () => { alive = false; };
-  }, [mediaId, size]);
+  }, [value, size]);
   useEffect(() => {
     if (mediaId) return undefined;
     let alive = true;
@@ -38,6 +39,12 @@ export function AlbumQrImage({ mediaId, kind, size = 150 }) {
     return () => { alive = false; };
   }, [mediaId, tries]);
   const box = { width: size, height: size, borderRadius: 10, overflow: 'hidden', background: '#fff', boxShadow: '0 0 0 1px var(--border)' };
+  if (preview) {
+    return <div className="album-qr-preview" style={box}>
+      {src && <img src={src} alt="" />}
+      <span>미리보기</span>
+    </div>;
+  }
   if (!mediaId) {
     return (
       <div style={{ ...box, height: 'auto', minHeight: size, display: 'grid', placeItems: 'center', gap: 8, padding: 12, textAlign: 'center', fontSize: 13 }} role="status">
@@ -56,8 +63,8 @@ export function useQrMediaId(kind, photoId) {
   return draft.recordings.find((item) => item.id === draft.qrLinks[photoId])?.serverId;
 }
 
-export function AlbumPhotoQr({ kind, photoId, size }) {
-  return <AlbumQrImage kind={kind} mediaId={useQrMediaId(kind, photoId)} size={size} />;
+export function AlbumPhotoQr({ kind, photoId, size, preview }) {
+  return <AlbumQrImage kind={kind} mediaId={useQrMediaId(kind, photoId)} size={size} preview={preview} />;
 }
 
 // QR 을 찍었을 때 보이는 화면 (로그인 필요 없음)

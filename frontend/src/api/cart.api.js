@@ -17,6 +17,12 @@ export function fetchCartOptions(productType) {
   return client.get('/cart/options', { params: { productType } });
 }
 
+// POST /api/v1/cart/items — 담기 → { id, projectId }
+//   { projectId }  또는 만들기 화면에서 { productType, title, deliveryType, quantity, cover?, giftWrap? } (POST /orders 와 같은 값)
+export function addCartItem(body) {
+  return client.post('/cart/items', body);
+}
+
 // PATCH /api/v1/cart/items/:id — 권수 · 표지 · 디지털본 · 선물 포장 · 선택
 export function updateCartItem(id, patch) {
   return client.patch(`/cart/items/${id}`, patch);
