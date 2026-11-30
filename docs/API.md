@@ -109,7 +109,7 @@
 | POST | `/shelf/vault/invite` | N-06 | `{ projectId, expireDays }` → `{ token, path, expiresAt }` 완성된 책에 사진 더 받기 링크 (`purpose: vault`, G-03 업로드 화면 재사용). 이전 링크는 회수 |
 | GET | `/shelf/photos` | N-08 | 복원 사진 연도별 묶음 + 보관 기간 |
 | GET | `/shelf/:id/viewer` | N-07 | 디지털 앨범 쪽 목록 · 목차 · 재생 카드 |
-| GET · POST | `/shelf/:id/reorder` | N-09 | 선택지 조회 / `{ type, quantity }` → **결제 전 주문서** `{ orderId, amount, paymentRequired }` → 프론트는 `/checkout/:orderId` 로. 프로젝트는 결제 후 생긴다 |
+| GET · POST | `/shelf/:id/reorder` | N-09 | 선택지 + 책 설정(`settings: { covers, digital, giftWrap, extraCopyRate, maxQuantity }`) 조회 / `{ type, quantity, cover?, addDigital?, giftWrap? }` → **결제 전 주문서** `{ orderId, amount, paymentRequired }` → 프론트는 `/checkout/:orderId` 로. 프로젝트는 결제 후 생긴다 |
 | GET | `/gather/:projectId` | G-01 | 수집 요약(올라온 · 중복 · 쓸 수 있는 · 고른) + 가족별 기여 + 같은 날 묶음 + 초대 링크 |
 | POST | `/gather/:projectId/invite` | G-02 | `{ expireDays }` — 새 링크를 만들면 이전 링크는 회수 |
 | DELETE | `/gather/:projectId/invite/:token` | G-02 | 링크 회수 |

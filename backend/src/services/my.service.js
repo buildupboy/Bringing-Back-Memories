@@ -114,6 +114,7 @@ export async function addFamily(userId, body = {}) {
   if (existing.some((m) => m.name === name)) {
     throw new AppError(409, 'FAMILY_DUPLICATE', `'${name}'은(는) 이미 등록돼 있어요.`);
   }
+  await userAccountRepository.ensureRow({ id: userId }); // DB 저장 시 family_members.user_id → users(id)
   const created = await familyMemberRepository.insert({
     owner_id: userId,
     name,
@@ -240,6 +241,7 @@ export async function addAnniversary(userId, body = {}) {
   const row = await parseAnniversary(userId, { repeatYearly: true, notifyDaysBefore: [14, 7], ...body });
   assertValidDay(row);
   if (row.repeat_yearly) row.year = null;
+  await userAccountRepository.ensureRow({ id: userId }); // DB 저장 시 anniversaries.user_id → users(id)
   const created = await anniversaryRepository.insert({ owner_id: userId, ...row });
   return viewAnniversary(userId, created);
 }

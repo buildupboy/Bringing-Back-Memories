@@ -82,3 +82,29 @@
   font-size: var(--text-sm);
 }
 
+
+/* 책 설정 */
+.reorder-settings {
+  display: grid;
+  gap: var(--space-3);
+}
+.reorder-settings__group {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.reorder-settings__delta {
+  font-size: var(--text-xs);
+  color: var(--sub);
+}
+.reorder-settings__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}

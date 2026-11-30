@@ -69,6 +69,7 @@ export default function ProofPage() {
   const toast = useToast();
   const [spreadIndex, setSpreadIndex] = useState(0);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [checked, setChecked] = useState(false); // 확정 전 「다 확인했어요」 체크
 
   const proof = query.data;
   const right = proof && proof.canRevise
@@ -98,6 +99,17 @@ export default function ProofPage() {
           const current = Math.min(spreadIndex, spreads.length - 1);
           return (
             <>
+              {/* 이 시안이 무엇인지 — 작업을 다 마친 최종 결과이고, 이대로 인쇄된다 */}
+              {['awaiting', 'revising'].includes(data.status) && (
+                <div className="notice proof-final" role="note">
+                  <p>
+                    <b>{data.madeBy} 모두 마친 최종 결과예요.</b>
+                    <br />
+                    이 시안 그대로 인쇄돼요. 사진 · 이름 · 날짜 · 문구를 지금 꼼꼼히 확인해 주세요.
+                  </p>
+                </div>
+              )}
+
               {data.source === 'album' && (
                 <div className="card proof-cover">
                   {data.cover?.imageUrl && <img className="proof-cover__image" src={data.cover.imageUrl} alt="표지 사진" />}
@@ -132,7 +144,7 @@ export default function ProofPage() {
                   <p>
                     <b>확정하면 되돌릴 수 없어요.</b>
                     <br />
-                    확정 후 1시간이 지나면 인쇄가 시작되고 내용을 바꿀 수 없습니다.
+                    확정 후 1시간 안에만 취소할 수 있어요. 1시간이 지나면 인쇄가 시작되고, 그 뒤에는 취소도 수정도 할 수 없어요.
                   </p>
                   <p className="proof-warning__due">
                     {formatFullDate(data.dueAt)}까지 응답이 없으면 {formatFullDate(data.autoConfirmAt)}에 자동으로 확정돼요.
@@ -177,14 +189,31 @@ export default function ProofPage() {
 
               <ConfirmDialog
                 open={confirmOpen}
-                title="이대로 확정할까요?"
-                onClose={() => setConfirmOpen(false)}
+                title="이대로 인쇄할까요?"
+                onClose={() => {
+                  setConfirmOpen(false);
+                  setChecked(false);
+                }}
                 actions={[
-                  { label: '다시 볼게요', tone: 'plain', onClick: () => setConfirmOpen(false) },
-                  { label: '확정하기', tone: 'primary', onClick: onApprove, disabled: approve.isPending },
+                  {
+                    label: '다시 볼게요',
+                    tone: 'plain',
+                    onClick: () => {
+                      setConfirmOpen(false);
+                      setChecked(false);
+                    },
+                  },
+                  { label: '확정하기', tone: 'primary', onClick: onApprove, disabled: approve.isPending || !checked },
                 ]}
               >
-                확정 후 1시간이 지나면 인쇄가 시작돼요. 인쇄가 시작되면 수정할 수 없어요.
+                <p>
+                  {data.madeBy} 마친 이 시안 그대로 인쇄해요. 확정 후 <b>1시간 안에만 취소</b>할 수 있고, 인쇄가 시작되면 취소도
+                  수정도 할 수 없어요.
+                </p>
+                <label className="proof-confirm-check">
+                  <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
+                  <span>{data.pageCount}쪽을 모두 확인했고, 이대로 인쇄해도 괜찮아요</span>
+                </label>
               </ConfirmDialog>
             </>
           );

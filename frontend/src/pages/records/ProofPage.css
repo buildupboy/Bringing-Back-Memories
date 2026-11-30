@@ -16,3 +16,27 @@
   flex-direction: column;
   gap: var(--space-3);
 }
+
+/* 시안 = 최종 결과 안내 */
+.proof-final p {
+  margin: 0;
+  line-height: 1.6;
+}
+
+/* 확정 전 확인 체크 */
+.proof-confirm-check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-height: 44px;
+  margin-top: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--ink);
+  cursor: pointer;
+}
+.proof-confirm-check input {
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  flex: none;
+}

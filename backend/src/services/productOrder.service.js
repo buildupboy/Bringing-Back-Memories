@@ -37,7 +37,7 @@ const ORDERABLE_STATUSES = ['draft', 'collecting'];
 // 만들기 화면에서 결제 전에 이미 끝낸 단계 (지금은 없음 — 레시피북은 템플릿 자체가 결제 뒤 단계만 갖는다)
 const DONE_BEFORE_PAYMENT = {};
 
-async function optionsFor(productType) {
+export async function optionsFor(productType) {
   const rows = supabase ? await productOptionRepository.findActiveByProductTypes([productType]) : [];
   return rows.length ? rows : FALLBACK_PRODUCT_OPTIONS.filter((r) => r.product_type === productType);
 }

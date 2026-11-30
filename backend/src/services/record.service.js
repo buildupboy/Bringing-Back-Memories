@@ -131,7 +131,7 @@ export async function demoAdvance(userId, projectId) {
     const proof = await deliverProof(project, now);
     await projectRepository.update(project.id, { status: 'awaiting_approval' });
     await updateStep(project.id, 'proof', {
-      detail: `${proof.page_count}쪽 시안이 도착했어요`,
+      detail: `${project.product_type === 'photo-album' ? 'AI 복원 · 전문가 검수를 마친 ' : ''}${proof.page_count}쪽 시안이 도착했어요`,
       due_at: addDays(now, PROOF_RULES.RESPONSE_DAYS),
     });
   } else if (STATUS_WHEN_STEP_STARTS[next.key]) {

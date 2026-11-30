@@ -156,6 +156,9 @@ async function withImages(view, proof) {
   };
 }
 
+// 시안이 나오기 전에 끝난 작업 — 「이 시안은 ○○를 마친 최종 결과예요」 안내에 쓴다
+const PROOF_MADE_BY = { 'photo-album': 'AI 복원과 전문가 검수를', 'letter-book': 'AI 정리와 손편지 복원을' }; // 조사(을 · 를)까지
+
 function toProofView(project, proof, revisions, now = Date.now()) {
   const numbers = proofNumbers(proof, revisions.length);
   const cancelDeadline =
@@ -166,6 +169,8 @@ function toProofView(project, proof, revisions, now = Date.now()) {
   return {
     projectId: project.id,
     projectTitle: project.title,
+    // 시안 = 이 작업을 모두 마친 최종 결과 (화면 안내 문구용)
+    madeBy: PROOF_MADE_BY[project.product_type] ?? '제작을',
     status: proof.status, // awaiting | revising | confirmed | printing
     version: proof.version,
     pageCount: proof.page_count,

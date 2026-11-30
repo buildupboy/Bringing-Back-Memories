@@ -10,6 +10,8 @@ import { CHECKOUT_RULES, ORDER_KIND, ORDER_STATUS } from '../constants/checkout.
 import * as orderRepository from '../repositories/order.repository.js';
 import * as photoRepository from '../repositories/photo.repository.js';
 import { listVoices } from './voice.service.js';
+import { optionsFor } from './productOrder.service.js';
+import { toDbProductType } from '../constants/products.js';
 import * as projectMediaRepository from '../repositories/projectMedia.repository.js';
 import * as projectMemberRepository from '../repositories/projectMember.repository.js';
 import * as projectRepository from '../repositories/project.repository.js';
@@ -165,10 +167,41 @@ export async function getRestoredPhotos(userId) {
   };
 }
 
-// GET /shelf/:id/reorder — 다시 만들기 선택지 (N-09)
+// ── 책 설정 (표지 · 디지털 함께 받기 · 선물 포장 · 둘째 권부터 할인) ──
+// 가격표는 만들기 주문과 같은 product_options (DB). 다시 만들기 기본값(REORDER_PRICE)에 설정 추가금을 더한다.
+const REORDER_MAX_QUANTITY = 10;
+
+function indexSettings(rows) {
+  const covers = rows.filter((r) => r.kind === 'cover');
+  const digital = rows.find((r) => r.kind === 'digital') ?? null;
+  const gift = rows.find((r) => r.kind === 'gift_wrap') ?? null;
+  return {
+    covers: covers.map((c) => ({ code: c.code, label: c.label ?? c.code, priceDelta: c.price_delta, isDefault: Boolean(c.is_default ?? c.code === 'hard') })),
+    digital: digital && { label: digital.label ?? '디지털 함께 받기', priceDelta: digital.price_delta },
+    giftWrap: gift && { label: gift.label ?? '선물 포장 · 메시지 카드', priceDelta: gift.price_delta },
+    extraCopyRate: Number(rows.find((r) => r.kind === 'extra_copy')?.discount_rate ?? 0),
+    maxQuantity: REORDER_MAX_QUANTITY,
+  };
+}
+
+// 다시 만들기 금액 — 프론트가 보여주는 합계도 같은 식이지만, 결제 금액은 항상 이 서버 계산이다
+function priceReorder(option, settings, { quantity, cover, addDigital, giftWrap }) {
+  const coverRow = cover ? settings.covers.find((c) => c.code === cover) : null;
+  if (cover && !coverRow) throw new AppError(400, 'INVALID_INPUT', '고를 수 없는 표지예요.');
+  const unitPrice = option.price + (coverRow?.priceDelta ?? 0) + (addDigital && settings.digital ? settings.digital.priceDelta : 0);
+  const gift = giftWrap && settings.giftWrap ? settings.giftWrap.priceDelta : 0;
+  const amount = Math.round(unitPrice + unitPrice * (quantity - 1) * (1 - settings.extraCopyRate) + gift);
+  return { unitPrice, amount, coverLabel: coverRow?.label ?? null, giftWrapFee: gift };
+}
+
+async function settingsFor(book) {
+  return indexSettings(await optionsFor(toDbProductType(book.product_type)));
+}
+
+// GET /shelf/:id/reorder — 다시 만들기 선택지 (N-09) + 책 설정
 export async function getReorderOptions(userId, projectId) {
   const book = await getOwnedBook(userId, projectId);
-  return { book: toBook(book), options: reorderOptions(book) };
+  return { book: toBook(book), options: reorderOptions(book), settings: await settingsFor(book) };
 }
 
 // POST /shelf/:id/reorder — 다시 만들기 (추가 1권 / 실물 전환 / 개정판)
@@ -179,7 +212,14 @@ export async function reorder(userId, projectId, body = {}) {
   const options = reorderOptions(book);
   const type = oneOf(body.type, '다시 만들기 종류', options.map((o) => o.type));
   const option = options.find((o) => o.type === type);
-  const quantity = type === 'extra_copy' ? int(body.quantity ?? 1, '수량', { min: 1, max: 10 }) : 1;
+  const quantity = type === 'extra_copy' ? int(body.quantity ?? 1, '수량', { min: 1, max: REORDER_MAX_QUANTITY }) : 1;
+  // 책 설정 — 실물로 바꾸기는 이미 디지털이 있어 「디지털 함께 받기」가 없다
+  const settings = await settingsFor(book);
+  const cover = body.cover ? String(body.cover) : (settings.covers.find((c) => c.isDefault)?.code ?? null);
+  const addDigital = type !== 'to_physical' && body.addDigital === true;
+  const giftWrap = body.giftWrap === true;
+  const price = priceReorder(option, settings, { quantity, cover, addDigital, giftWrap });
+  const settingLabel = [price.coverLabel, addDigital && '디지털 함께', giftWrap && '선물 포장'].filter(Boolean).join(' · ');
 
   const now = new Date().toISOString();
   const order = await orderRepository.insert({
@@ -191,17 +231,19 @@ export async function reorder(userId, projectId, body = {}) {
     coupon_kind: type, // 쿠폰 적용 범위 판단용 (revision 전용 쿠폰 등)
     items: [
       {
-        label: REORDER_LABEL[type],
+        label: [REORDER_LABEL[type], settingLabel].filter(Boolean).join(' · '),
         title: book.title,
         productType: book.product_type,
         productLabel: PRODUCT_LABEL[book.product_type],
+        deliveryType: addDigital ? 'print_digital' : 'print',
         coverTone: book.cover_tone ?? 0,
-        unitPrice: option.price,
+        unitPrice: price.unitPrice,
         quantity,
-        amount: option.price * quantity,
+        amount: price.amount,
+        options: { cover, addDigital, giftWrap },
       },
     ],
-    payload: { sourceProjectId: book.id, type, quantity },
+    payload: { sourceProjectId: book.id, type, quantity, cover, addDigital, giftWrap },
     shipping: null,
     expires_at: addMinutes(now, CHECKOUT_RULES.ORDER_EXPIRE_HOURS * 60),
   });
@@ -211,7 +253,7 @@ export async function reorder(userId, projectId, body = {}) {
     type,
     label: REORDER_LABEL[type],
     quantity,
-    amount: option.price * quantity,
+    amount: price.amount,
     paymentRequired: true,
   };
 }

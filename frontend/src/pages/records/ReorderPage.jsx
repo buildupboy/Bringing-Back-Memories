@@ -1,30 +1,46 @@
-// N-09 다시 만들기 — 추가 1권 / 실물로 바꾸기(차액만) / 개정판. 고르면 결제 화면에서 주소 입력 → 결제.
+// N-09 다시 만들기 — 추가 1권 / 실물로 바꾸기(차액만) / 개정판 + 책 설정(표지 · 디지털 함께 받기 · 선물 포장 · 수량).
 //   여기서는 서버에 주문서만 만들고(/shelf/:id/reorder), 배송지 · 쿠폰 · 적립금 · 결제는 /checkout/:orderId 가 한다.
+//   화면의 합계는 안내용이고, 결제 금액은 서버가 같은 가격표(product_options)로 다시 계산한다.
 import { useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import PageHeader from '../../components/common/PageHeader.jsx';
 import QueryState from '../../components/common/QueryState.jsx';
+import Toggle from '../../components/common/Toggle.jsx';
 import '../../components/common/ui.css';
 import { formatWon } from '../../utils/format.js';
 import { useReorder, useReorderOptions } from './useRecords.js';
 import './ReorderPage.css';
 
-function ReorderForm({ book, options, initialType, projectId }) {
+const signed = (n) => (n > 0 ? `+${formatWon(n)}` : n < 0 ? `−${formatWon(-n)}` : '추가금 없음');
+
+// 서버 shelf.service priceReorder 와 같은 식 (안내용)
+function estimate(option, settings, { quantity, cover, addDigital, giftWrap }) {
+  const coverDelta = settings.covers.find((c) => c.code === cover)?.priceDelta ?? 0;
+  const unit = option.price + coverDelta + (addDigital && settings.digital ? settings.digital.priceDelta : 0);
+  const gift = giftWrap && settings.giftWrap ? settings.giftWrap.priceDelta : 0;
+  return Math.round(unit + unit * (quantity - 1) * (1 - settings.extraCopyRate) + gift);
+}
+
+function ReorderForm({ book, options, settings, initialType, projectId }) {
   const navigate = useNavigate();
   const reorder = useReorder(projectId);
   const [type, setType] = useState(options.some((o) => o.type === initialType) ? initialType : options[0].type);
   const [quantity, setQuantity] = useState(1);
+  const [cover, setCover] = useState(settings.covers.find((c) => c.isDefault)?.code ?? settings.covers[0]?.code ?? null);
+  const [addDigital, setAddDigital] = useState(false);
+  const [giftWrap, setGiftWrap] = useState(false);
   const [error, setError] = useState(null);
 
   const option = options.find((o) => o.type === type);
-  // 화면 안내용 합계. 실제 결제 금액은 결제 화면에서 서버가 다시 계산한다.
-  const total = option.price * (type === 'extra_copy' ? quantity : 1);
+  const canAddDigital = type !== 'to_physical' && Boolean(settings.digital);
+  const qty = type === 'extra_copy' ? quantity : 1;
+  const total = estimate(option, settings, { quantity: qty, cover, addDigital: canAddDigital && addDigital, giftWrap });
 
   const submit = (e) => {
     e.preventDefault();
     setError(null);
     reorder.mutate(
-      { type, quantity },
+      { type, quantity: qty, cover, addDigital: canAddDigital && addDigital, giftWrap },
       {
         onSuccess: (result) => navigate(`/checkout/${result.orderId}`),
         onError: (err) => setError(err.message),
@@ -48,27 +64,82 @@ function ReorderForm({ book, options, initialType, projectId }) {
         ))}
       </fieldset>
 
-      {type === 'extra_copy' && (
-        <div className="field">
-          <span className="field__label">수량</span>
-          <div className="stepper">
-            <button type="button" className="btn btn--plain btn--sm" onClick={() => setQuantity((q) => Math.max(1, q - 1))} aria-label="한 권 빼기">
-              −
-            </button>
-            <span className="stepper__value" aria-live="polite">
-              {quantity}권
-            </span>
-            <button type="button" className="btn btn--plain btn--sm" onClick={() => setQuantity((q) => Math.min(10, q + 1))} aria-label="한 권 더하기">
-              ＋
-            </button>
-          </div>
-          <p className="field__hint">추가 1권은 결제 화면에서 다른 주소로 선물처럼 보낼 수 있어요.</p>
-        </div>
-      )}
-
       {type === 'revision' && (
         <p className="notice text-xs">개정판은 기존 사진을 다시 복원하지 않아 가격이 낮아요. 새로 올라온 사진을 더해 처음부터 다시 구성해요.</p>
       )}
+
+      <section className="reorder-settings" aria-labelledby="reorder-settings-title">
+        <h2 id="reorder-settings-title" className="section-title">
+          책 설정
+        </h2>
+
+        {settings.covers.length > 0 && (
+          <fieldset className="field reorder-settings__group">
+            <legend className="field__label">표지</legend>
+            <div className="chip-row">
+              {settings.covers.map((c) => (
+                <button
+                  key={c.code}
+                  type="button"
+                  aria-pressed={cover === c.code}
+                  className={`chip${cover === c.code ? ' is-selected' : ''}`}
+                  onClick={() => setCover(c.code)}
+                >
+                  {c.label} <span className="reorder-settings__delta">{signed(c.priceDelta)}</span>
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        )}
+
+        {canAddDigital && (
+          <div className="reorder-settings__row">
+            <span>
+              <span className="text-strong">{settings.digital.label}</span>
+              <br />
+              <span className="text-xs muted">휴대폰으로 넘겨 보는 디지털본 · {signed(settings.digital.priceDelta)}</span>
+            </span>
+            <Toggle label={settings.digital.label} checked={addDigital} onChange={setAddDigital} />
+          </div>
+        )}
+
+        {settings.giftWrap && (
+          <div className="reorder-settings__row">
+            <span>
+              <span className="text-strong">{settings.giftWrap.label}</span>
+              <br />
+              <span className="text-xs muted">주문당 한 번 · {signed(settings.giftWrap.priceDelta)}</span>
+            </span>
+            <Toggle label={settings.giftWrap.label} checked={giftWrap} onChange={setGiftWrap} />
+          </div>
+        )}
+
+        {type === 'extra_copy' && (
+          <div className="field">
+            <span className="field__label">수량</span>
+            <div className="stepper">
+              <button type="button" className="btn btn--plain btn--sm" onClick={() => setQuantity((q) => Math.max(1, q - 1))} aria-label="한 권 빼기">
+                −
+              </button>
+              <span className="stepper__value" aria-live="polite">
+                {quantity}권
+              </span>
+              <button
+                type="button"
+                className="btn btn--plain btn--sm"
+                onClick={() => setQuantity((q) => Math.min(settings.maxQuantity, q + 1))}
+                aria-label="한 권 더하기"
+              >
+                ＋
+              </button>
+            </div>
+            <p className="field__hint">
+              {settings.extraCopyRate > 0 && `둘째 권부터 ${Math.round(settings.extraCopyRate * 100)}% 할인 · `}추가로 만든 책은 결제 화면에서 다른
+              주소로 선물처럼 보낼 수 있어요.
+            </p>
+          </div>
+        )}
+      </section>
 
       {error && (
         <p className="field__error" role="alert">
@@ -79,6 +150,7 @@ function ReorderForm({ book, options, initialType, projectId }) {
       <div className="reorder-total">
         <span>
           「{book.title}」 {option.label}
+          {qty > 1 && ` · ${qty}권`}
         </span>
         <b>{formatWon(total)}</b>
       </div>
@@ -99,8 +171,8 @@ export default function ReorderPage() {
     <section className="page">
       <PageHeader title="다시 만들기" backTo="/records/shelf" />
       <QueryState query={query}>
-        {({ book, options }) => (
-          <ReorderForm book={book} options={options} initialType={params.get('type')} projectId={projectId} />
+        {({ book, options, settings }) => (
+          <ReorderForm book={book} options={options} settings={settings} initialType={params.get('type')} projectId={projectId} />
         )}
       </QueryState>
     </section>
