@@ -150,7 +150,7 @@ function ShelfBooks({ query }) {
                     추가 1권 {formatWon(shelf.reorder.extraCopyPrice)}
                   </Link>
                   <Link to={`/records/${shelf.reorder.projectId}/reorder`} className="btn btn--outline">
-                    다른 방법 보기
+                    다른 책 · 방법 고르기
                   </Link>
                 </div>
               </section>

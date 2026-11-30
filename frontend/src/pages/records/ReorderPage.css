@@ -108,3 +108,68 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
 }
+
+/* ① 책 고르기 — 가로로 넘겨 보는 책 카드 */
+.reorder-books {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.reorder-books__list {
+  display: flex;
+  gap: var(--space-3);
+  overflow-x: auto;
+  padding: var(--space-1) 2px var(--space-2);
+  scroll-snap-type: x mandatory;
+}
+.reorder-book {
+  flex: 0 0 132px;
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  scroll-snap-align: start;
+}
+.reorder-book.is-selected {
+  border: 2px solid var(--primary);
+  padding: calc(var(--space-2) - 1px);
+}
+.reorder-book.is-disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.reorder-book__cover {
+  display: block;
+  aspect-ratio: 3 / 4;
+  border-radius: var(--space-1) 9px 9px var(--space-1);
+  /* 책장 표지와 같은 모양 (--book 색은 book__cover--tone-*) */
+  background: linear-gradient(
+    118deg,
+    color-mix(in srgb, var(--book, var(--primary)) 85%, var(--ink)) 0%,
+    color-mix(in srgb, var(--book, var(--primary)) 85%, var(--ink)) 7%,
+    var(--book, var(--primary)) 9%,
+    color-mix(in srgb, var(--book, var(--primary)) 60%, var(--surface)) 100%
+  );
+}
+.reorder-book__cover--making {
+  background: repeating-linear-gradient(135deg, var(--bg), var(--bg) 6px, var(--border) 6px, var(--border) 8px);
+}
+.reorder-book__title {
+  font-weight: 700;
+  font-size: var(--text-sm);
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.reorder-book__meta {
+  font-size: var(--text-xs);
+  color: var(--sub);
+}

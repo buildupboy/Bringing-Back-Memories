@@ -1,4 +1,4 @@
-// N-09 다시 만들기 — 추가 1권 / 실물로 바꾸기(차액만) / 개정판 + 책 설정(표지 · 디지털 함께 받기 · 선물 포장 · 수량).
+// N-09 다시 만들기 — ① 어떤 책을 다시 만들지 고르고 ② 추가 1권 / 실물로 바꾸기(차액만) / 개정판 ③ 책 설정(표지 · 디지털 · 선물 포장 · 수량).
 //   여기서는 서버에 주문서만 만들고(/shelf/:id/reorder), 배송지 · 쿠폰 · 적립금 · 결제는 /checkout/:orderId 가 한다.
 //   화면의 합계는 안내용이고, 결제 금액은 서버가 같은 가격표(product_options)로 다시 계산한다.
 import { useState } from 'react';
@@ -8,8 +8,9 @@ import QueryState from '../../components/common/QueryState.jsx';
 import Toggle from '../../components/common/Toggle.jsx';
 import '../../components/common/ui.css';
 import { formatWon } from '../../utils/format.js';
-import { useReorder, useReorderOptions } from './useRecords.js';
+import { useProjects, useReorder, useReorderOptions, useShelf } from './useRecords.js';
 import './ReorderPage.css';
+import './ShelfPage.css'; // 책 표지 색(book__cover--tone-*)
 
 const signed = (n) => (n > 0 ? `+${formatWon(n)}` : n < 0 ? `−${formatWon(-n)}` : '추가금 없음');
 
@@ -162,6 +163,46 @@ function ReorderForm({ book, options, settings, initialType, projectId }) {
   );
 }
 
+// ① 어떤 책을 다시 만들까요? — 완성된 책은 고를 수 있고, 만드는 중인 책은 완성되면 고를 수 있다고 알려준다
+function BookPicker({ currentId }) {
+  const navigate = useNavigate();
+  const shelf = useShelf();
+  const inProgress = useProjects('in_progress');
+  const books = shelf.data?.books ?? [];
+  const making = inProgress.data?.items ?? [];
+  if (books.length === 0 && making.length === 0) return null;
+
+  return (
+    <fieldset className="reorder-books">
+      <legend className="section-title">어떤 책을 다시 만들까요?</legend>
+      <div className="reorder-books__list">
+        {books.map((b) => (
+          <button
+            key={b.id}
+            type="button"
+            aria-pressed={b.id === currentId}
+            className={`reorder-book${b.id === currentId ? ' is-selected' : ''}`}
+            onClick={() => b.id !== currentId && navigate(`/records/${b.id}/reorder`, { replace: true })}
+          >
+            <span className={`reorder-book__cover book__cover--tone-${b.coverTone % 3}`} aria-hidden="true" />
+            <span className="reorder-book__title">{b.title}</span>
+            <span className="reorder-book__meta">
+              {[b.productLabel, b.year, !b.hasPhysical && '디지털'].filter(Boolean).join(' · ')}
+            </span>
+          </button>
+        ))}
+        {making.map((p) => (
+          <div key={p.id} className="reorder-book is-disabled" aria-disabled="true">
+            <span className="reorder-book__cover reorder-book__cover--making" aria-hidden="true" />
+            <span className="reorder-book__title">{p.title}</span>
+            <span className="reorder-book__meta">{p.statusLabel} · 완성되면 다시 만들 수 있어요</span>
+          </div>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 export default function ReorderPage() {
   const { projectId } = useParams();
   const [params] = useSearchParams();
@@ -170,9 +211,17 @@ export default function ReorderPage() {
   return (
     <section className="page">
       <PageHeader title="다시 만들기" backTo="/records/shelf" />
+      <BookPicker currentId={projectId} />
       <QueryState query={query}>
         {({ book, options, settings }) => (
-          <ReorderForm book={book} options={options} settings={settings} initialType={params.get('type')} projectId={projectId} />
+          <ReorderForm
+            key={projectId} // 다른 책을 고르면 선택값을 처음부터
+            book={book}
+            options={options}
+            settings={settings}
+            initialType={params.get('type')}
+            projectId={projectId}
+          />
         )}
       </QueryState>
     </section>
