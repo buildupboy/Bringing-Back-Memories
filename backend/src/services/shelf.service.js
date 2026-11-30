@@ -40,14 +40,18 @@ const toBook = (p) => ({
   completedAt: p.completed_at,
 });
 
+// 고를 수 있는 다시 만들기
+//   - 디지털로만 받은 책: 「추가 1권」 대신 「실물로 바꾸기(차액만)」 — 같은 책 실물을 정가로 또 사게 하지 않는다
+//   - 디지털본은 책마다 한 번이면 된다 → 「디지털 함께 받기」는 새 책인 「개정판」에서만 (priceReorder 참고)
 function reorderOptions(project) {
   const type = project.product_type;
   const options = [
-    { type: 'extra_copy', label: REORDER_LABEL.extra_copy, price: REORDER_PRICE.extra_copy[type], description: '같은 책을 한 권 더 · 다른 주소로 선물 발송 가능' },
     { type: 'revision', label: REORDER_LABEL.revision, price: REORDER_PRICE.revision[type], description: '새로 올라온 사진을 더해 다시 제작 · 기존 사진은 다시 복원하지 않아요' },
   ];
-  if (!project.has_physical) {
-    options.splice(1, 0, {
+  if (project.has_physical) {
+    options.unshift({ type: 'extra_copy', label: REORDER_LABEL.extra_copy, price: REORDER_PRICE.extra_copy[type], description: '같은 책을 한 권 더 · 다른 주소로 선물 발송 가능' });
+  } else {
+    options.unshift({
       type: 'to_physical',
       label: REORDER_LABEL.to_physical,
       price: Math.max(0, REORDER_PRICE.physical[type] - (project.digital_price_paid ?? 0)),
@@ -75,7 +79,7 @@ export async function getShelf(userId) {
 
   // 다시 만들기 박스: 디지털만 산 책이 있으면 「실물로 바꾸기 (차액만)」를 먼저 띄운다
   const digitalOnly = books.find((b) => !b.has_physical) ?? null;
-  const featured = books[0] ?? null;
+  const featured = books.find((b) => b.has_physical) ?? null; // 「추가 1권」은 실물로 받은 책만 (디지털만 받은 책은 위 「실물로 바꾸기」)
   return {
     books: books.map(toBook),
     restoredPhotos: { count: photos.length },
@@ -213,10 +217,10 @@ export async function reorder(userId, projectId, body = {}) {
   const type = oneOf(body.type, '다시 만들기 종류', options.map((o) => o.type));
   const option = options.find((o) => o.type === type);
   const quantity = type === 'extra_copy' ? int(body.quantity ?? 1, '수량', { min: 1, max: REORDER_MAX_QUANTITY }) : 1;
-  // 책 설정 — 실물로 바꾸기는 이미 디지털이 있어 「디지털 함께 받기」가 없다
+  // 책 설정 — 디지털본은 책마다 한 번이면 되므로 「디지털 함께 받기」는 새 책인 개정판에서만 받는다
   const settings = await settingsFor(book);
   const cover = body.cover ? String(body.cover) : (settings.covers.find((c) => c.isDefault)?.code ?? null);
-  const addDigital = type !== 'to_physical' && body.addDigital === true;
+  const addDigital = type === 'revision' && body.addDigital === true;
   const giftWrap = body.giftWrap === true;
   const price = priceReorder(option, settings, { quantity, cover, addDigital, giftWrap });
   const settingLabel = [price.coverLabel, addDigital && '디지털 함께', giftWrap && '선물 포장'].filter(Boolean).join(' · ');

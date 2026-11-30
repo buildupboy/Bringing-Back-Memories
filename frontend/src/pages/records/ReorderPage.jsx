@@ -33,7 +33,8 @@ function ReorderForm({ book, options, settings, initialType, projectId }) {
   const [error, setError] = useState(null);
 
   const option = options.find((o) => o.type === type);
-  const canAddDigital = type !== 'to_physical' && Boolean(settings.digital);
+  // 디지털본은 책마다 한 번 — 이미 있는 책(추가 1권 · 실물로 바꾸기)에는 다시 붙이지 않고, 새 책인 개정판에서만 고른다
+  const canAddDigital = type === 'revision' && Boolean(settings.digital);
   const qty = type === 'extra_copy' ? quantity : 1;
   const total = estimate(option, settings, { quantity: qty, cover, addDigital: canAddDigital && addDigital, giftWrap });
 
