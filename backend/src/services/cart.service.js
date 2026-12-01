@@ -13,6 +13,7 @@ import { AppError } from '../utils/AppError.js';
 import { addDays, monthDayLabel, todayKst } from '../utils/date.js';
 import { toClientType, toDbType } from '../utils/productType.js';
 import { assertUuid, isUuid } from '../utils/validate.js';
+import { readRecipeBookSpec, recipeBookExtras, RECIPE_BASE, RECIPE_COVERS, RECIPE_COPY_DISCOUNT } from './recipeBookPricing.js';
 
 const MAX_QUANTITY = 10;
 const FREE_SHIPPING_FROM = 50000; // 팀 결정 전 제안값
@@ -38,15 +39,20 @@ function indexOptions(rows) {
     if (r.kind === 'gift_wrap') o.giftWrap = r;
     if (r.kind === 'extra_copy') o.extraCopyRate = Number(r.discount_rate ?? 0);
   }
+  byType.recipebook = {
+    ...NO_OPTIONS, ...byType.recipebook,
+    base: RECIPE_BASE, covers: RECIPE_COVERS, extraCopyRate: RECIPE_COPY_DISCOUNT,
+  };
   return byType;
 }
 
-function linePrice(opt, item) {
+function linePrice(opt, item, extras) {
   const cover = opt.covers.find((c) => c.code === item.cover_option);
-  const unit = opt.base + (cover?.price_delta ?? 0);
+  const unit = opt.base + (cover?.price_delta ?? 0) + (extras?.perCopy ?? 0);
   return Math.round(
     unit +
       unit * (item.quantity - 1) * (1 - opt.extraCopyRate) +
+      (extras?.once ?? 0) +
       (item.add_digital && opt.digital ? opt.digital.price_delta : 0) +
       (item.gift_wrap && opt.giftWrap ? opt.giftWrap.price_delta : 0),
   );
@@ -72,7 +78,10 @@ export async function getCart(user) {
     const p = projectOf[it.project_id];
     const opt = options[p.product_type] ?? NO_OPTIONS;
     const coverLabel = opt.covers.find((c) => c.code === it.cover_option)?.label;
-    const pages = specOf[p.id]?.page_count;
+    const spec = specOf[p.id];
+    const pages = spec?.page_count;
+    const extras = p.product_type === 'recipebook' && spec?.cover_options?.recipePricing
+      ? recipeBookExtras({ ...spec.cover_options.recipePricing, pageCount: pages, paper: spec.paper }) : null;
     return {
       id: it.id,
       projectId: p.id,
@@ -88,8 +97,12 @@ export async function getCart(user) {
       giftWrap: it.gift_wrap,
       giftMessage: it.gift_message,
       spec: [coverLabel, pages && `${pages}쪽`].filter(Boolean).join(' · '),
-      extra: [it.gift_wrap && '선물 포장 · 메시지 카드 포함', it.add_digital && opt.digital && '디지털본 포함'].filter(Boolean).join(' · '),
-      lineTotal: linePrice(opt, it),
+      extra: [
+        ...(extras?.items ?? []).filter(({ amount }) => amount > 0).map(({ label, amount }) => `${label} +${amount.toLocaleString('ko-KR')}원`),
+        it.gift_wrap && '선물 포장 · 메시지 카드 포함', it.add_digital && opt.digital && '디지털본 포함',
+      ].filter(Boolean).join(' · '),
+      ...(extras && { priceExtras: { perCopy: extras.perCopy, once: extras.once } }),
+      lineTotal: linePrice(opt, it, extras),
       discountLabel: it.quantity > 1 && opt.extraCopyRate ? `둘째 권부터 ${Math.round(opt.extraCopyRate * 100)}% 할인` : null,
     };
   });
@@ -164,13 +177,28 @@ export async function addItem(user, body = {}) {
     const dbType = toDbType(body.productType);
     if (!dbType) throw new AppError(400, 'INVALID_INPUT', 'productType 이 올바르지 않아요.');
     const title = String(body.title ?? '').trim();
-    if (!title || title.length > 40) throw new AppError(400, 'INVALID_INPUT', '책 제목은 1~40자로 적어 주세요.');
+    const titleMax = dbType === 'recipebook' ? 60 : 40;
+    if (!title || title.length > titleMax) throw new AppError(400, 'INVALID_INPUT', `책 제목은 1~${titleMax}자로 적어 주세요.`);
+    const recipeSpec = dbType === 'recipebook' && body.recipeSpec ? readRecipeBookSpec(body.recipeSpec) : null;
     await userAccountRepository.ensureRow({ id: user.id });
     const created = await projectRepository.insert(
       { owner_id: user.id, product_type: toClientType(dbType), title, status: 'draft' },
       { store: 'db' },
     );
     project = { id: created.id, product_type: dbType };
+    if (recipeSpec) {
+      const { size, paper, pageCount, voiceCount, videoCount } = recipeSpec;
+      const coverType = RECIPE_COVERS.find(({ code }) => code === body.cover)?.code ?? 'hard';
+      try {
+        await bookSpecRepository.insertSpec({
+          project_id: project.id, size, paper, page_count: pageCount, cover_type: coverType, cover_title: title,
+          cover_options: { recipePricing: { voiceCount, videoCount } },
+        });
+      } catch (error) {
+        await projectRepository.removeDraftForUser(user.id, project.id).catch(() => {});
+        throw error;
+      }
+    }
   }
 
   const opt = indexOptions(await productOptionRepository.findActiveByProductTypes([project.product_type]))[project.product_type];

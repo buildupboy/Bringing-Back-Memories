@@ -38,7 +38,7 @@ export function QrPlayPage() {
             <p className="r-small">‘{qrTitleOf(qr)}’ · {recipeNameOf(qr.recipe)} 레시피</p>
           </div>
         </Body>
-        <Foot><Btn onClick={() => navigate('/recipe/order/delivery')}>주문하러 가기</Btn></Foot>
+        <Foot><Btn onClick={() => navigate('/recipe/book/preview')}>레시피북 구성 보기</Btn></Foot>
       </Screen>
     );
   }

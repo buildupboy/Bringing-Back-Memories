@@ -5,6 +5,7 @@ export const cartKeys = {
   all: ['cart'],
   cart: () => [...cartKeys.all, 'main'],
   options: (productType) => [...cartKeys.all, 'options', productType],
+  recipeEstimate: (spec) => [...cartKeys.all, 'recipe-estimate', spec],
 };
 
 // GET /api/v1/cart — 줄 + 프로젝트 상태 + 줄 금액·합계·배송비 (get_cart)
@@ -15,6 +16,10 @@ export function fetchCart() {
 // GET /api/v1/cart/options?productType= — 옵션 변경 시트 (product_options)
 export function fetchCartOptions(productType) {
   return client.get('/cart/options', { params: { productType } });
+}
+
+export function fetchRecipeBookEstimate(body) {
+  return client.post('/cart/recipe-estimate', body);
 }
 
 // POST /api/v1/cart/items — 담기 → { id, projectId }

@@ -16,6 +16,8 @@ import { BookRender, PaperRender } from './BookMaterials.jsx';
 import { bookPageCursor, getBookReadingPosition } from './bookReading.js';
 import { useRecipe } from './RecipeContext.jsx';
 import { RECIPE_BOOK_TITLE, RecipeBookCover, RecipeBookCoverEditor, recipeCoverPhotoId } from './RecipeBookCover.jsx';
+import RecipeBookPrice, { recipeBookPricingInput, useRecipeBookQrCounts } from './RecipeBookPrice.jsx';
+import { useAddToCart } from '../cart/useAddToCart.js';
 import { getBookQrsAt } from './RecipeQrImage.jsx';
 import { BOOK_COVERS, BOOK_PAPERS, BOOK_SIZES, TEMPLATES } from './mock.js';
 import { newId } from './persist.js';
@@ -129,7 +131,7 @@ export function BookAllPages() {
 }
 
 // 재질 고르기: 실제로 그려 본 모습(질감·광택)과 한 줄 설명을 카드로 보여 준다
-function MaterialPicker({ label, options, value, onChange, swatch, info }) {
+function MaterialPicker({ label, options, value, onChange, swatch, info, names = {} }) {
   return (
     <section>
       <p className="r-h3" style={{ marginBottom: 8 }}>{label}</p>
@@ -144,12 +146,12 @@ function MaterialPicker({ label, options, value, onChange, swatch, info }) {
             style={{ textAlign: 'center', padding: 8, borderRadius: 12, background: 'var(--surface)', border: value === o ? '2px solid var(--r-dark)' : '1px solid var(--r-line)', display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'center' }}
           >
             <div style={{ width: '100%', maxWidth: 84 }}>{swatch(o)}</div>
-            <b style={{ fontSize: 13 }}>{o}</b>
+            <b style={{ fontSize: 13 }}>{names[o] ?? o}</b>
             <span className="r-small" style={{ fontSize: 11, lineHeight: 1.35 }}>{info[o].desc}</span>
           </button>
         ))}
       </div>
-      {info[value]?.note && <p className="r-small" style={{ marginTop: 6 }}>{value} · {info[value].note}</p>}
+      {info[value]?.note && <p className="r-small" style={{ marginTop: 6 }}>{names[value] ?? value} · {info[value].note}</p>}
     </section>
   );
 }
@@ -170,10 +172,11 @@ export function BookSpecPage() {
   const cur = keys.includes('cur') ? dataOf('cur') : null;
   const storyCount = cur ? uniqueStories(cur.stories).length : 0;
   const hasMemo = Boolean(cur?.memo);
-  const pages = est.length * 2;
+  const qrCounts = useRecipeBookQrCounts((qr) => keys.includes(qr.recipe ?? 'cur'));
 
   // 속지 재질을 실제 쪽에 입혀 보여 주려고, 자동 배치한 첫 레시피 쪽을 하나 뽑아 둔다
   const resolved = resolveSpreads(est, dataOf, book.size);
+  const pricingInput = recipeBookPricingInput(book, resolved, qrCounts);
   const firstSpread = resolved.find((x) => x.template !== 'cover' && x.template !== 'cont');
   const firstData = firstSpread?.recipe ? dataOf(firstSpread.recipe) : null;
 
@@ -185,8 +188,10 @@ export function BookSpecPage() {
     setBookHistory({ past: [], future: [] });
     setBook((b) => ({ ...b, title: b.title.trim() || RECIPE_BOOK_TITLE, spreads }));
     // QR 은 처음에 지금 만들던 레시피의 첫 쪽에 넣어 둔다. 다른 쪽으로 옮기는 건 페이지 편집에서.
-    const first = spreads.findIndex((s) => s.recipe === 'cur');
-    allQrs.forEach((q) => setQrPlace(q.id, first > 0 ? pageLabel(spreads, first) : null));
+    allQrs.forEach((q) => {
+      const first = spreads.findIndex((s) => s.recipe === (q.recipe ?? 'cur'));
+      setQrPlace(q.id, first > 0 ? pageLabel(spreads, first) : null);
+    });
     navigate('/recipe/book/preview', { state: { idx: Math.min(1, spreads.length - 1), backTo: '/recipe/book/spec' } });
   };
 
@@ -198,7 +203,7 @@ export function BookSpecPage() {
         <RecipeBookCover book={book} library={coverLibrary} />
         <div style={{ textAlign: 'center' }}>
           <b>{book.size} · {book.cover}</b>
-          <p className="r-small">{book.paper} 속지 · 레시피 {keys.length}개 · 약 {pages}쪽 · [예상 가격]</p>
+          <p className="r-small">레시피 {keys.length}개 · 내지 약 {pricingInput.recipeSpec.pageCount}쪽</p>
         </div>
         <section>
           <label className="r-h3" htmlFor="book-title">책 제목</label>
@@ -228,12 +233,15 @@ export function BookSpecPage() {
           value={book.cover}
           onChange={(v) => set({ cover: v })}
           info={COVER_INFO}
+          names={{ '천 표지': '린넨' }}
           swatch={(o) => <BookRender book={{ ...book, cover: o }} width={66} angle={32} />}
         />
-        <MaterialPicker label="속지" options={BOOK_PAPERS} value={book.paper} onChange={(v) => set({ paper: v })} info={PAPER_INFO} swatch={(o) => <PaperRender paper={o} />} />
+        <MaterialPicker label="속지" options={BOOK_PAPERS} value={book.paper} onChange={(v) => set({ paper: v })} info={PAPER_INFO}
+          names={{ 유광: '반광', '미색 종이': '텍스처' }} swatch={(o) => <PaperRender paper={o} />} />
+        <RecipeBookPrice input={pricingInput} />
         {firstSpread && (
           <section>
-            <p className="r-h3" style={{ marginBottom: 8 }}>{book.paper} 속지는 이렇게 보여요</p>
+            <p className="r-h3" style={{ marginBottom: 8 }}>내지 미리보기</p>
             <SpreadView spread={firstSpread} data={firstData} book={book} />
           </section>
         )}
@@ -292,7 +300,7 @@ export function BookPreviewPage() {
 
   return (
     <BookPageFrame title="우리 가족의 레시피북이 완성되고 있어요" intro="자동 배치된 내지 페이지를 넘겨 보며 필요한 곳을 고쳐 주세요."
-      onBack={() => navigate(backTo)} footer={<AlbumButton onClick={() => navigate('/recipe/book/edit', { state: { ...pageState, idx: 0, coverReturn: pageState, finalizeCover: true } })}>책 구성 확정</AlbumButton>}>
+      onBack={() => navigate(backTo)} footer={<AlbumButton onClick={() => navigate('/recipe/book/edit?cart=1', { state: { ...pageState, idx: 0, coverReturn: pageState } })}>책 구성 확정</AlbumButton>}>
       <PageEditorHistory canUndo={history.canUndo} canRedo={history.canRedo} onUndo={() => { history.undo(); setMessage('편집을 되돌렸어요.'); }} onRedo={() => { history.redo(); setMessage('편집을 다시 적용했어요.'); }} />
       <BookViewMode mode={reading.mode} onChange={reading.setMode} />
       <BookReadingCanvas spread={cur} data={data} book={book} side={reading.side} onTurn={reading.turn} onPhotoSwap={swapSlots} qrs={qrsAt(label)} watermark showPaper />
@@ -335,15 +343,19 @@ function groupsOf(spreads) {
 
 export function BookEditPage() {
   const navigate = useNavigate();
-  const { state } = useLocation();
-  const { book, setBook, setQrPlace, addExtraPhoto, setBookReturn } = useRecipe();
+  const { state, search } = useLocation();
+  const finalizeCover = new URLSearchParams(search).get('cart') === '1';
+  const cart = useAddToCart();
+  const { book, setBook, setQrPlace, addExtraPhoto, setBookReturn, pending } = useRecipe();
   const dataOf = useBookData();
   const recipeNameOf = useRecipeName();
   const { allQrs, qrPlaces, qrTitleOf, qrsAt, qrStale, ackQr, remapQrPlaces } = useQrAt();
   const raw = book.spreads ?? [];
   useEffect(() => { setBookReturn(null); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const spreads = resolveSpreads(raw, dataOf, book.size);
-  const reading = useBookReading(spreads.length, bookPageCursor(state?.idx ?? 1, state?.tab === 'QR' ? 'right' : state?.side));
+  const reading = useBookReading(spreads.length, bookPageCursor(finalizeCover ? 0 : state?.idx ?? 1, state?.tab === 'QR' ? 'right' : state?.side));
+  const printablePages = new Set(spreads.flatMap((spread, index) => ['cover', 'cont'].includes(spread.template) ? [] : [pageLabel(spreads, index)]));
+  const qrCounts = useRecipeBookQrCounts((qr) => printablePages.has(qrPlaces[qr.id]));
   const history = useBookPageHistory(reading);
   const at = reading.spreadIndex;
   const selectPage = (index, side) => reading.setCursor(bookPageCursor(index, side));
@@ -459,10 +471,13 @@ export function BookEditPage() {
   const finish = () => (unplaced.length ? setLeaveAsk(true) : goPreview());
 
   if (isCover) {
+    const pricingInput = recipeBookPricingInput(book, spreads, qrCounts);
+    const needsMeasureCheck = finalizeCover && pending.length > 0 && spreads.some((spread) => spread.recipe === 'cur');
     const back = () => navigate('/recipe/book/preview', { state: state?.coverReturn ?? { idx: 0, backTo: state?.backTo } });
     const completeCover = () => {
-      setBook((current) => ({ ...current, title: current.title.trim() || RECIPE_BOOK_TITLE, coverPhotoId: recipeCoverPhotoId(current, d.photoLibrary) }));
-      if (state?.finalizeCover) navigate('/recipe/order/delivery');
+      const title = book.title.trim() || RECIPE_BOOK_TITLE;
+      setBook((current) => ({ ...current, title, coverPhotoId: recipeCoverPhotoId(current, d.photoLibrary) }));
+      if (finalizeCover) cart.add({ productType: 'recipebook', deliveryType: 'print', quantity: 1, title, ...pricingInput });
       else goPreview();
     };
     const updateCover = (updater) => {
@@ -471,9 +486,17 @@ export function BookEditPage() {
     };
     return (
       <BookPageFrame title="우리만의 레시피북을 꾸며볼까요?" intro="표지 스타일, 제목 글씨체, 사진을 골라 나만의 표지를 만들어 보세요."
-        onBack={back} footer={<AlbumButton onClick={completeCover}>표지 디자인 완료</AlbumButton>}>
+        onBack={back} footer={<AlbumButton disabled={cart.pending || needsMeasureCheck || (finalizeCover && !pricingInput.recipeSpec.pageCount)} onClick={completeCover}>
+          {finalizeCover ? cart.pending ? '담는 중…' : '장바구니 담기' : '표지 디자인 완료'}
+        </AlbumButton>}>
         <PageEditorHistory canUndo={history.canUndo} canRedo={history.canRedo} onUndo={history.undo} onRedo={history.redo} />
         <RecipeBookCoverEditor book={book} library={d.photoLibrary} setCover={updateCover} addPhoto={addExtraPhoto} />
+        {finalizeCover && <RecipeBookPrice input={pricingInput} />}
+        {needsMeasureCheck && <div className="album-editor__warning">
+          <p>확인할 계량이 {pending.length}개 남았어요.</p>
+          <SubtleButton onClick={() => navigate('/recipe/result')}>계량 확인하기</SubtleButton>
+        </div>}
+        {cart.error && <p className="album-stage__error" role="alert">{cart.error}</p>}
       </BookPageFrame>
     );
   }

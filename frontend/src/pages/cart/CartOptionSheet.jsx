@@ -8,14 +8,15 @@ import './CartOptionSheet.css';
 const QUICK_QUANTITIES = [1, 2, 3];
 
 // 시트 안에서 고르는 동안 보여 줄 미리보기 금액. 저장 뒤에는 서버(get_cart) 금액이 기준이다.
-function previewPrice(options, draft) {
+function previewPrice(options, draft, extras) {
   const cover = options.covers.find((c) => c.code === draft.coverOption);
-  const unit = options.startPrice + (cover?.priceDelta ?? 0);
+  const unit = options.startPrice + (cover?.priceDelta ?? 0) + (extras?.perCopy ?? 0);
   return Math.round(
     unit +
       unit * (draft.quantity - 1) * (1 - options.extraCopyRate) +
+      (extras?.once ?? 0) +
       (draft.addDigital && options.digital ? options.digital.priceDelta : 0) +
-      (draft.giftWrap ? options.giftWrap.priceDelta : 0),
+      (draft.giftWrap ? options.giftWrap?.priceDelta ?? 0 : 0),
   );
 }
 
@@ -113,13 +114,13 @@ export default function CartOptionSheet({ item, saving, onClose, onSave }) {
               onChange={(v) => set({ addDigital: v })}
             />
           )}
-          <ToggleRow
+          {options.giftWrap && <ToggleRow
             label={options.giftWrap.label}
             desc={`${options.giftWrap.desc} · +${won(options.giftWrap.priceDelta)}`}
             checked={draft.giftWrap}
             onChange={(v) => set({ giftWrap: v })}
-          />
-          {draft.giftWrap && (
+          />}
+          {draft.giftWrap && options.giftWrap && (
             <input
               className="cart-sheet__message"
               maxLength={100}
@@ -135,7 +136,7 @@ export default function CartOptionSheet({ item, saving, onClose, onSave }) {
             disabled={saving}
             onClick={() => onSave({ ...draft, giftMessage: draft.giftWrap ? draft.giftMessage.trim() || null : null })}
           >
-            변경하기 <small>{won(previewPrice(options, draft))}</small>
+            변경하기 <small>{won(previewPrice(options, draft, item.priceExtras))}</small>
           </button>
         </div>
       )}
