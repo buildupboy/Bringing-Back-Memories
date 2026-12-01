@@ -87,6 +87,17 @@ function change(update) {
   if (state.ready) scheduleSave();
 }
 
+// 다른 계정 · 지워진 서버 사진첩에 묶여 있던 연결(서버 id)을 모두 끊는다. 사진 파일은 그대로라서 다음 저장 때 새 사진첩에 다시 올라간다.
+function detachFromServer(target) {
+  return {
+    ...target,
+    serverProjectId: null, pendingServerDeletes: [], serverRestoreSignature: '', serverSpecSignature: '', inviteCode: '', inviteExpiresAt: '',
+    photos: target.photos.map(({ serverId: _photo, ...photo }) => photo),
+    recordings: target.recordings.map(({ serverId: _recording, ...item }) => item),
+    videoQrVideos: Object.fromEntries(Object.entries(target.videoQrVideos).map(([id, { serverId: _video, ...video }]) => [id, video])),
+  };
+}
+
 const revokeUrls = (target) => {
   target.photos.forEach((photo) => { if (photo.source !== 'demo' && photo.url) URL.revokeObjectURL(photo.url); });
   target.recordings.forEach((item) => URL.revokeObjectURL(item.url));
@@ -109,7 +120,7 @@ async function loadFor(nextOwner) {
   // 로그인하지 않은 채 모아 둔 사진이 있고 이 계정에 저장된 작업이 없으면 이 계정의 작업으로 가져온다.
   if (!saved && nextOwner && previousOwner === null) {
     const guest = await loadSavedDraft(null);
-    if (guest?.photos?.length) { await saveDraft(guest, nextOwner); await clearSavedDraft(null); saved = guest; }
+    if (guest?.photos?.length) { saved = detachFromServer(guest); await saveDraft(saved, nextOwner); await clearSavedDraft(null); } // 다른 계정이 만든 서버 사진첩과는 연결을 끊는다.
   }
   if (token !== loadToken) return; // 그 사이 계정이 또 바뀌었다.
   state = { ...createInitialState(), ...(saved || {}), ready: true };
@@ -187,6 +198,8 @@ export const albumDraft = {
   // 서버 저장 결과(서버 id)를 기록한다. 화면 데이터와 편집 상태는 건드리지 않는다.
   clearServerDeletes(ids) { change((current) => ({ ...current, pendingServerDeletes: current.pendingServerDeletes.filter((id) => !ids.includes(id)) })); },
   markRestoreSynced(signature) { change((current) => ({ ...current, serverRestoreSignature: signature })); },
+  // 서버에서 찾을 수 없는 사진첩(다른 계정의 것이거나 지워진 것)에 묶여 있으면 연결을 끊는다.
+  detachFromServer() { change((current) => detachFromServer(current)); },
   markSpecSynced(signature) { change((current) => ({ ...current, serverSpecSignature: signature })); },
   setServerProjectId(id) { change((current) => ({ ...current, serverProjectId: id })); },
   markPhotoSynced(photoId, serverId) {

@@ -2,7 +2,7 @@
 // - 로그인하지 않았거나 서버에 닿지 않으면 조용히 건너뛴다. 화면 작업은 항상 이 기기에 먼저 저장된다.
 // - 한 번에 하나만 실행하고, 이미 올린 파일(serverId 가 있는 것)은 다시 올리지 않는다.
 // - 체험용 예시 사진(파일 없음)은 올리지 않는다.
-import { createAlbum, deleteAlbumPhoto, fetchAlbum, requestAlbumRestore, saveAlbumSpec, updateAlbumPhoto, uploadAlbumPhoto, uploadPhotoMedia } from '../../api/photo.api.js';
+import { createAlbum, deleteAlbumPhoto, fetchAlbumContributors, fetchAlbum, requestAlbumRestore, saveAlbumSpec, updateAlbumPhoto, uploadAlbumPhoto, uploadPhotoMedia } from '../../api/photo.api.js';
 import { supabase } from '../../lib/supabase.js';
 import { albumDraft } from './albumDraft.js';
 
@@ -23,8 +23,16 @@ function getState() {
 // 서버에 내 사진첩이 아직 없으면 만들고 id 를 돌려준다. 로그인하지 않았으면 null.
 export async function ensureServerAlbum() {
   if (!(await isLoggedIn())) return null;
-  const draft = getState();
-  if (draft.serverProjectId) return draft.serverProjectId;
+  let draft = getState();
+  if (draft.serverProjectId) {
+    // 저장해 둔 서버 사진첩이 내 계정에 아직 있는지 가볍게 확인한다. 없으면(다른 계정 · 삭제) 연결을 끊고 새로 만든다.
+    try { await fetchAlbumContributors(draft.serverProjectId); return draft.serverProjectId; }
+    catch (error) {
+      if (error.status !== 404) return draft.serverProjectId;
+      albumDraft.detachFromServer();
+      draft = getState();
+    }
+  }
   const created = await createAlbum({
     title: draft.albumDesign.cover.title,
     albumType: draft.mode === 'recurring' ? 'recurring' : 'once',
