@@ -82,6 +82,16 @@ export function requestAlbumRestore(projectId, body) {
   return client.post(`/photos/albums/${projectId}/restore-requests`, body);
 }
 
+// 앨범 구성(쪽수·용지·크기)을 서버에 저장한다. 장바구니·결제 금액의 쪽수·용지 추가 요금은 이 값으로 서버가 계산한다.
+export function saveAlbumSpec(projectId, body) {
+  return client.put(`/photos/albums/${projectId}/spec`, body);
+}
+
+// 화면에서 미리 보는 견적 { items: [{ key, label, detail, amount }], subtotal }. 청구 금액은 서버가 저장된 구성으로 다시 계산한다.
+export function fetchAlbumEstimate(body) {
+  return client.post('/photos/albums/estimate', body);
+}
+
 // ── 가족 초대 ────────────────────────────────────────────────────────────────
 // POST /api/v1/photos/albums/:projectId/invites — 초대 주소 발급 (로그인 필요) → { token, expiresAt, maxPerPerson }
 export function createAlbumInvite(projectId) {

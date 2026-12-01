@@ -1,6 +1,8 @@
 // 사진첩 저장 로직. 모든 함수는 로그인 사용자의 소유 여부를 먼저 확인한다.
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import * as repo from '../repositories/album.repository.js';
+import * as bookSpecRepository from '../repositories/book_spec.repository.js';
+import { PAPER_CODE, SIZE_CODE } from './albumPricing.js';
 import { AppError } from '../utils/AppError.js';
 
 const IMAGE_EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/avif': 'avif' };
@@ -43,6 +45,19 @@ export async function createAlbum(user, body) {
   return repo.createAlbumProject({
     userId: user.id, title, albumType, intakeType, restoreScope, displayName: text(body.displayName, 30) || '나',
   });
+}
+
+// 사진첩 화면에서 정한 크기 · 용지 · 쪽수를 저장한다. 요금(쪽수 추가 · 용지)은 이 값으로 서버가 계산한다.
+export async function saveSpec(user, projectId, body = {}) {
+  await ownedProject(user.id, projectId);
+  const pageCount = intOrNull(body.pageCount);
+  if (!pageCount || pageCount > 500) throw new AppError(400, 'INVALID_INPUT', '내지 페이지 수는 1~500 사이로 보내 주세요.');
+  const paper = PAPER_CODE[body.paper];
+  const size = SIZE_CODE[body.size];
+  if (!paper) throw new AppError(400, 'INVALID_INPUT', '용지 종류가 올바르지 않아요.');
+  if (!size) throw new AppError(400, 'INVALID_INPUT', '앨범 크기가 올바르지 않아요.');
+  const saved = await bookSpecRepository.upsertSpec(projectId, { size, paper, page_count: pageCount, cover_title: text(body.coverTitle, 60) || null });
+  return { pageCount: saved.page_count, paper: saved.paper };
 }
 
 export async function getAlbum(user, projectId) {

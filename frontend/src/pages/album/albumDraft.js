@@ -33,6 +33,7 @@ function createInitialState() {
   serverProjectId: null,
   pendingServerDeletes: [],
   serverRestoreSignature: '',
+  serverSpecSignature: '',
   albumId: globalThis.crypto?.randomUUID?.() || 'local-album',
   mode: null,
   recurring: { name: '', startDate: '', cycle: '매년', firstYear: String(year), notification: true },
@@ -186,6 +187,7 @@ export const albumDraft = {
   // 서버 저장 결과(서버 id)를 기록한다. 화면 데이터와 편집 상태는 건드리지 않는다.
   clearServerDeletes(ids) { change((current) => ({ ...current, pendingServerDeletes: current.pendingServerDeletes.filter((id) => !ids.includes(id)) })); },
   markRestoreSynced(signature) { change((current) => ({ ...current, serverRestoreSignature: signature })); },
+  markSpecSynced(signature) { change((current) => ({ ...current, serverSpecSignature: signature })); },
   setServerProjectId(id) { change((current) => ({ ...current, serverProjectId: id })); },
   markPhotoSynced(photoId, serverId) {
     change((current) => ({ ...current, photos: current.photos.map((photo) => (photo.id === photoId ? { ...photo, serverId } : photo)) }));

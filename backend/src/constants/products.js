@@ -29,15 +29,25 @@ export const ORDER_LIMITS = Object.freeze({ QUANTITY_MAX: 50, TITLE_MAX: 40 });
 //   실제 가격은 DB(product_options)가 정한다. 여기는 시연용 사본이다.
 export const FALLBACK_PRODUCT_OPTIONS = [
   ...['photobook', 'recipebook', 'letterbook', 'keyring'].flatMap((type) => {
-    const base = { photobook: 39000, recipebook: 29000, letterbook: 32000, keyring: 19000 }[type];
+    const base = { photobook: 34900, recipebook: 29000, letterbook: 32000, keyring: 19000 }[type];
     const rows = [
       { product_type: type, kind: 'base', code: 'base', price_delta: base, discount_rate: null },
       { product_type: type, kind: 'gift_wrap', code: 'gift_wrap', price_delta: 3000, discount_rate: null },
       { product_type: type, kind: 'extra_copy', code: 'extra_copy', price_delta: 0, discount_rate: 0.2 },
     ];
     if (type === 'keyring') return rows;
+    const albumRows = type !== 'photobook' ? [] : [
+      { product_type: type, kind: 'page', code: 'extra_page', label: '추가 페이지', price_delta: 800, included_qty: 20, discount_rate: null },
+      { product_type: type, kind: 'paper', code: 'matte', label: '무광', price_delta: 0, included_qty: 0, discount_rate: null },
+      { product_type: type, kind: 'paper', code: 'gloss', label: '반광', price_delta: 0, included_qty: 0, discount_rate: null },
+      { product_type: type, kind: 'paper', code: 'cream', label: '텍스처', price_delta: 4000, included_qty: 0, discount_rate: null },
+      { product_type: type, kind: 'restore', code: 'extra_restore', label: 'AI 복원', price_delta: 2000, included_qty: 5, discount_rate: null },
+      { product_type: type, kind: 'voice_qr', code: 'extra_voice_qr', label: '목소리 QR', price_delta: 500, included_qty: 5, discount_rate: null },
+      { product_type: type, kind: 'video_qr', code: 'extra_video_qr', label: '동영상 QR', price_delta: 1500, included_qty: 0, discount_rate: null },
+    ];
     return [
       ...rows,
+      ...albumRows,
       { product_type: type, kind: 'cover', code: 'hard', label: '하드커버', price_delta: 0, discount_rate: null },
       { product_type: type, kind: 'cover', code: 'soft', label: '소프트커버', price_delta: -4000, discount_rate: null },
       { product_type: type, kind: 'cover', code: 'cloth', label: '린넨', price_delta: 6000, discount_rate: null },

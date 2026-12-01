@@ -5,6 +5,7 @@
 //   줄 금액   = 한 권 가격 + 한 권 가격 × (권수 − 1) × (1 − extra_copy 할인율)
 //              + (디지털본 ? digital : 0) + (선물 포장 ? gift_wrap : 0)
 import * as bookSpecRepository from '../repositories/book_spec.repository.js';
+import { extrasForProject } from './albumEstimate.service.js';
 import * as cartItemRepository from '../repositories/cart_item.repository.js';
 import * as productOptionRepository from '../repositories/product_option.repository.js';
 import * as projectRepository from '../repositories/project.repository.js';
@@ -41,11 +42,13 @@ function indexOptions(rows) {
   return byType;
 }
 
-function linePrice(opt, item) {
+// extras: 사진첩의 쪽수·용지(perCopy, 책마다)와 복원·QR(once, 주문당 한 번) 추가 요금. 다른 상품은 0.
+function linePrice(opt, item, extras = { perCopy: 0, once: 0 }) {
   const cover = opt.covers.find((c) => c.code === item.cover_option);
-  const unit = opt.base + (cover?.price_delta ?? 0);
+  const unit = opt.base + (cover?.price_delta ?? 0) + extras.perCopy;
   return Math.round(
     unit +
+      extras.once +
       unit * (item.quantity - 1) * (1 - opt.extraCopyRate) +
       (item.add_digital && opt.digital ? opt.digital.price_delta : 0) +
       (item.gift_wrap && opt.giftWrap ? opt.giftWrap.price_delta : 0),
@@ -67,6 +70,13 @@ export async function getCart(user) {
   ]);
   const options = indexOptions(optionRows);
   const specOf = Object.fromEntries(specs.map((s) => [s.project_id, s]));
+  const extrasOf = Object.fromEntries(
+    await Promise.all(
+      rows
+        .filter((it) => projectOf[it.project_id].product_type === 'photobook')
+        .map(async (it) => [it.project_id, await extrasForProject(it.project_id, optionRows.filter((r) => r.product_type === 'photobook'))]),
+    ),
+  );
 
   const lines = rows.map((it) => {
     const p = projectOf[it.project_id];
@@ -88,8 +98,12 @@ export async function getCart(user) {
       giftWrap: it.gift_wrap,
       giftMessage: it.gift_message,
       spec: [coverLabel, pages && `${pages}쪽`].filter(Boolean).join(' · '),
-      extra: [it.gift_wrap && '선물 포장 · 메시지 카드 포함', it.add_digital && opt.digital && '디지털본 포함'].filter(Boolean).join(' · '),
-      lineTotal: linePrice(opt, it),
+      extra: [
+        ...(extrasOf[p.id]?.items ?? []).filter((x) => x.amount > 0).map((x) => `${x.label} +${x.amount.toLocaleString('ko-KR')}원`),
+        it.gift_wrap && '선물 포장 · 메시지 카드 포함',
+        it.add_digital && opt.digital && '디지털본 포함',
+      ].filter(Boolean).join(' · '),
+      lineTotal: linePrice(opt, it, extrasOf[p.id]),
       discountLabel: it.quantity > 1 && opt.extraCopyRate ? `둘째 권부터 ${Math.round(opt.extraCopyRate * 100)}% 할인` : null,
     };
   });

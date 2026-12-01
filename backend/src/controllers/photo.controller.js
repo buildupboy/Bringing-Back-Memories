@@ -1,6 +1,7 @@
 // controller: 입력 검증 후 service 를 부르고 ok() 로 응답한다.
 import * as aiService from '../services/ai.service.js';
 import * as albumService from '../services/album.service.js';
+import * as albumEstimateService from '../services/albumEstimate.service.js';
 import { AppError } from '../utils/AppError.js';
 import { ok } from '../utils/response.js';
 
@@ -40,6 +41,15 @@ const header = (req, name) => {
 
 export async function createAlbum(req, res) {
   res.status(201).json(ok(await albumService.createAlbum(req.user, req.body ?? {})));
+}
+
+export async function saveSpec(req, res) {
+  res.json(ok(await albumService.saveSpec(req.user, id(req.params.projectId, '사진첩'), req.body ?? {})));
+}
+
+// 화면에서 미리 보는 견적. 청구 금액은 장바구니·결제에서 서버가 저장된 사양으로 다시 계산한다.
+export async function estimateAlbum(req, res) {
+  res.json(ok(await albumEstimateService.estimateAlbum(req.body ?? {})));
 }
 
 export async function deleteAlbum(req, res) {

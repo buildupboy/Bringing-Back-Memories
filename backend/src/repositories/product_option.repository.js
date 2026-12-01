@@ -7,7 +7,7 @@ export async function findActiveByProductTypes(productTypes) {
   return unwrap(
     await supabase
       .from('product_options')
-      .select('product_type, kind, code, label, description, price_delta, discount_rate, is_default, sort_order')
+      .select('*') // included_qty 는 사진첩 요금표 마이그레이션(20261202) 뒤에 생긴다. 컬럼 이름을 적지 않아 그 전에도 읽힌다.
       .eq('is_active', true)
       .in('product_type', productTypes)
       .order('sort_order', { ascending: true }),

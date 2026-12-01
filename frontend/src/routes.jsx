@@ -161,10 +161,10 @@ export const router = createBrowserRouter([
       { path: '/album/design/cover', element: <DeferredAlbumPage Page={AlbumDesignPage} step="cover" /> },
       { path: '/album/design/done', element: <DeferredAlbumPage Page={AlbumDesignPage} step="done" /> },
       { path: '/album/order/estimate', element: <DeferredAlbumPage Page={AlbumOrderPage} step="estimate" /> },
+      { path: '/album/order/form', element: <Navigate to="/album/order/estimate" replace /> }, // 예전 신청 화면: 배송·결제는 장바구니에서 한다
+      { path: '/album/order/review', element: <Navigate to="/album/order/estimate" replace /> },
+      { path: '/album/order/done', element: <Navigate to="/album/order/estimate" replace /> },
       { path: '/album/order/final', element: <DeferredAlbumPage Page={AlbumOrderPage} step="final" /> },
-      { path: '/album/order/form', element: <DeferredAlbumPage Page={AlbumOrderPage} step="form" /> },
-      { path: '/album/order/review', element: <DeferredAlbumPage Page={AlbumOrderPage} step="review" /> },
-      { path: '/album/order/done', element: <DeferredAlbumPage Page={AlbumOrderPage} step="done" /> },
       {
         path: '/records',
         children: [

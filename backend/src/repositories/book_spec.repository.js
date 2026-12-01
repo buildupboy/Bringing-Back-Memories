@@ -4,5 +4,16 @@ import { unwrap } from '../utils/db.js';
 
 export async function findByProjects(projectIds) {
   if (!projectIds.length) return [];
-  return unwrap(await supabase.from('book_specs').select('project_id, cover_type, page_count').in('project_id', projectIds));
+  return unwrap(await supabase.from('book_specs').select('project_id, cover_type, page_count, paper').in('project_id', projectIds));
+}
+
+// 사진첩 화면에서 정한 크기·용지·쪽수를 저장한다. (책 한 권에 한 행)
+export async function upsertSpec(projectId, spec) {
+  return unwrap(
+    await supabase
+      .from('book_specs')
+      .upsert({ project_id: projectId, ...spec, updated_at: new Date().toISOString() }, { onConflict: 'project_id' })
+      .select('project_id, page_count, paper')
+      .single(),
+  );
 }

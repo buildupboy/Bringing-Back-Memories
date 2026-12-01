@@ -2,7 +2,7 @@
 // - 로그인하지 않았거나 서버에 닿지 않으면 조용히 건너뛴다. 화면 작업은 항상 이 기기에 먼저 저장된다.
 // - 한 번에 하나만 실행하고, 이미 올린 파일(serverId 가 있는 것)은 다시 올리지 않는다.
 // - 체험용 예시 사진(파일 없음)은 올리지 않는다.
-import { createAlbum, deleteAlbumPhoto, fetchAlbum, requestAlbumRestore, updateAlbumPhoto, uploadAlbumPhoto, uploadPhotoMedia } from '../../api/photo.api.js';
+import { createAlbum, deleteAlbumPhoto, fetchAlbum, requestAlbumRestore, saveAlbumSpec, updateAlbumPhoto, uploadAlbumPhoto, uploadPhotoMedia } from '../../api/photo.api.js';
 import { supabase } from '../../lib/supabase.js';
 import { albumDraft } from './albumDraft.js';
 
@@ -126,6 +126,17 @@ async function run() {
       await requestAlbumRestore(projectId, { photoIds: targets, options: draft.restoration.options });
       albumDraft.markRestoreSynced(signature);
     } catch { failed.push('복원 요청'); }
+  }
+
+  // 앨범 구성(쪽수·용지·크기)이 바뀌었을 때만 서버에 저장한다. 쪽수·용지 추가 요금을 서버가 이 값으로 계산한다.
+  draft = getState();
+  if (draft.albumDesign.coverComplete) {
+    const spec = { pageCount: draft.albumDesign.pageCount, paper: draft.albumDesign.paper, size: draft.albumDesign.size, coverTitle: draft.albumDesign.cover.title };
+    const specSignature = JSON.stringify(spec);
+    if (specSignature !== draft.serverSpecSignature) {
+      try { await saveAlbumSpec(projectId, spec); albumDraft.markSpecSynced(specSignature); }
+      catch { failed.push('앨범 구성'); }
+    }
   }
 
   return { projectId, failed };

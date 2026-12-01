@@ -29,6 +29,7 @@ import { AppError } from '../utils/AppError.js';
 import { DAY_MS } from '../utils/dates.js';
 import { bool, int, oneOf, str } from '../utils/validate.js';
 import { parseShipping } from './address.service.js';
+import { extrasForProject } from './albumEstimate.service.js';
 import { getCart } from './cart.service.js';
 import { getOwnedProject } from './projectTimeline.js';
 
@@ -44,7 +45,8 @@ export async function optionsFor(productType) {
 }
 
 // 상품 금액 — 기본가 + 표지 + 디지털 함께 받기, 둘째 권부터 할인, 선물 포장은 주문당 한 번
-export function priceProduct(options, { deliveryType, quantity, cover, giftWrap }) {
+// perCopyExtra · onceExtra: 사진첩의 쪽수·용지(책마다) · 복원·QR(한 번) 추가 요금
+export function priceProduct(options, { deliveryType, quantity, cover, giftWrap, perCopyExtra = 0, onceExtra = 0 }) {
   const find = (kind, code) => options.find((o) => o.kind === kind && (!code || o.code === code));
   const base = find('base');
   if (!base) throw new AppError(503, 'PRICE_UNAVAILABLE', '가격 정보를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.');
@@ -56,13 +58,13 @@ export function priceProduct(options, { deliveryType, quantity, cover, giftWrap 
   }
   const digital = deliveryType === 'print_digital' ? find('digital') : null;
   // ★ 디지털만 받는 가격은 아직 정해지지 않았다 → 기본가로 둔다 (결제 파트 · 회의에서 확정)
-  const unitPrice = base.price_delta + (coverRow?.price_delta ?? 0) + (digital?.price_delta ?? 0);
+  const unitPrice = base.price_delta + (coverRow?.price_delta ?? 0) + (digital?.price_delta ?? 0) + perCopyExtra;
   const extraRate = Number(find('extra_copy')?.discount_rate ?? 0);
   const extraUnit = Math.round(unitPrice * (1 - extraRate));
   const gift = giftWrap ? (find('gift_wrap')?.price_delta ?? 0) : 0;
   return {
     unitPrice,
-    amount: unitPrice + extraUnit * (quantity - 1) + gift,
+    amount: unitPrice + extraUnit * (quantity - 1) + gift + onceExtra,
     extraRate,
     giftWrapFee: gift,
     coverLabel: coverRow?.label ?? null,
@@ -103,7 +105,9 @@ export async function createProductOrder(user, body = {}) {
   }
   const title = str(body.title ?? project?.title, '책 제목', { max: ORDER_LIMITS.TITLE_MAX });
 
-  const price = priceProduct(await optionsFor(productType), { deliveryType, quantity, cover, giftWrap });
+  const options = await optionsFor(productType);
+  const extras = productType === 'photobook' && project ? await extrasForProject(project.id, options) : { perCopy: 0, once: 0 };
+  const price = priceProduct(options, { deliveryType, quantity, cover, giftWrap, perCopyExtra: extras.perCopy, onceExtra: extras.once });
   const appType = toAppProductType(productType);
   const productLabel = PRODUCT_LABEL[appType];
 

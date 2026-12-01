@@ -185,3 +185,16 @@ export async function listContributors(projectId) {
   return check(await supabase.from('project_members').select('id, display_name, photo_count, joined_at')
     .eq('project_id', projectId).eq('role', 'contributor').order('joined_at'));
 }
+
+// 요금 계산용: 책에 들어간 AI 복원 장수 · 목소리/동영상이 연결된 사진 수
+export async function countAddOns(projectId) {
+  const [jobs, media] = await Promise.all([
+    supabase.from('processing_jobs').select('total_count').eq('project_id', projectId).eq('job_type', 'restore')
+      .order('created_at', { ascending: false }).limit(1),
+    supabase.from('photo_media').select('photo_id, kind, photos!inner(project_id)').eq('photos.project_id', projectId),
+  ]);
+  const restoreCount = check(jobs)?.[0]?.total_count ?? 0;
+  const rows = check(media) ?? [];
+  const photosWith = (kind) => new Set(rows.filter((row) => row.kind === kind).map((row) => row.photo_id)).size;
+  return { restoreCount, voiceCount: photosWith('voice'), videoCount: photosWith('video') };
+}
