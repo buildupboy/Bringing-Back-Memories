@@ -21,42 +21,92 @@ function waitFor(el, ok, ms = 20000) {
   });
 }
 
-// 길이에 맞춰 6~24 장면을 고르게 뽑는다. 사진은 가로 640px JPEG.
-async function extractFrames(url) {
-  const v = document.createElement('video');
-  v.muted = true;
-  v.playsInline = true;
-  v.preload = 'auto';
-  v.src = url;
-  await waitFor(v, 'loadedmetadata');
-  // 녹화기로 만든 webm 처럼 길이 정보가 없는 영상은 맨 끝으로 한 번 보내야 길이를 알 수 있다
-  if (!Number.isFinite(v.duration)) {
-    const known = waitFor(v, 'durationchange', 8000).catch(() => {});
-    v.currentTime = 1e101;
-    await known;
-    await new Promise((r) => setTimeout(r, 200));
-    v.currentTime = 0;
+async function withVideo(url, maxEdge, run) {
+  const video = document.createElement('video');
+  video.muted = true;
+  video.playsInline = true;
+  video.preload = 'auto';
+  const metadata = waitFor(video, 'loadedmetadata');
+  video.src = url;
+  try {
+    await metadata;
+    if (!Number.isFinite(video.duration)) {
+      const known = waitFor(video, 'durationchange', 8000);
+      video.currentTime = 1e101;
+      await known;
+    }
+    const duration = video.duration;
+    if (!Number.isFinite(duration) || duration <= 0 || !video.videoWidth) throw new Error('영상 길이와 화면을 읽을 수 없어요.');
+    const canvas = document.createElement('canvas');
+    const scale = Math.min(1, maxEdge / Math.max(video.videoWidth, video.videoHeight));
+    canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+    canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+    const context = canvas.getContext('2d');
+    const capture = async (at) => {
+      const time = clamp(at, 0, Math.max(0, duration - 0.05));
+      if (video.seeking || Math.abs(video.currentTime - time) > 0.001) {
+        const seeked = waitFor(video, 'seeked', 15000);
+        video.currentTime = time;
+        await seeked;
+      }
+      if (video.readyState < 2) await waitFor(video, 'loadeddata', 15000);
+      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+      return canvas;
+    };
+    return await run(duration, capture);
+  } finally {
+    video.removeAttribute('src');
+    video.load();
   }
-  const dur = v.duration;
-  if (!Number.isFinite(dur) || dur <= 0) throw new Error('no duration');
-  const n = clamp(Math.ceil(dur / 25), 6, 24);
-  const scale = Math.min(1, 640 / (v.videoWidth || 640));
-  const c = document.createElement('canvas');
-  c.width = Math.round((v.videoWidth || 640) * scale);
-  c.height = Math.round((v.videoHeight || 360) * scale);
-  const ctx = c.getContext('2d');
-  const frames = [];
-  for (let i = 0; i < n; i += 1) {
-    const t = Math.min(dur - 0.1, ((i + 0.5) * dur) / n);
-    const seeked = waitFor(v, 'seeked', 15000);
-    v.currentTime = t;
-    await seeked;
-    ctx.drawImage(v, 0, 0, c.width, c.height);
-    frames.push({ t: Math.round(t), jpeg: c.toDataURL('image/jpeg', 0.7).split(',')[1] });
-  }
-  v.removeAttribute('src');
-  v.load();
-  return { durationSec: Math.round(dur), frames };
+}
+
+function extractFrames(url) {
+  return withVideo(url, 768, async (duration, capture) => {
+    // 잠깐 들어가는 재료도 놓치지 않도록 3초 간격 정도로 촘촘히 뽑는다 (서버는 30장까지 받는다)
+    const count = clamp(Math.ceil(duration / 3), 16, 30);
+    const frames = [];
+    for (let i = 0; i < count; i += 1) {
+      const time = (i + 0.5) * duration / count;
+      const canvas = await capture(time);
+      frames.push({ t: Math.round(time), jpeg: canvas.toDataURL('image/jpeg', 0.78).split(',')[1] });
+    }
+    return { durationSec: Math.max(1, Math.round(duration)), frames };
+  });
+}
+
+export const videoTimeSeconds = (time) => String(time ?? '').split(':').reduce((seconds, part) => seconds * 60 + Number(part), 0);
+export function videoScenePhotos(video, reading, edits = []) {
+  const scenes = edits.length ? edits.map((s) => ({ ...s, fromSec: videoTimeSeconds(s.from), toSec: videoTimeSeconds(s.to) })) : reading?.segments ?? [];
+  return scenes.filter(({ fromSec, toSec }) => Number.isFinite(fromSec) && toSec > fromSec).map(({ scene, fromSec, toSec, note }) => ({
+    id: `frame-${video.id}-${scene}-${fromSec}-${toSec}`,
+    note, scene, at: (fromSec + toSec) / 2,
+  }));
+}
+
+export function captureScenePhotos(video, candidates, signal) {
+  return withVideo(video.url, 1280, async (_duration, capture) => {
+    const photos = [];
+    for (const candidate of candidates) {
+      if (signal?.aborted) break;
+      const canvas = await capture(candidate.at);
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9));
+      if (blob) photos.push({ ...candidate, blob });
+    }
+    return photos;
+  });
+}
+
+export function videoHighlightOptions(reading) {
+  const highlights = reading?.highlights?.length ? reading.highlights : reading?.segments?.filter(({ scene }) => scene === 'cook' || scene === 'done').slice(0, 3) ?? [];
+  return highlights.filter(({ fromSec, toSec }) => toSec > fromSec).map(({ title, note, fromSec, toSec }, i) => {
+    const end = Math.min(toSec, fromSec + 60);
+    return { id: i + 1, t: title || note || `추천 장면 ${i + 1}`, from: mmss(fromSec), to: mmss(end), sec: end - fromSec, rec: true, on: i === 0 };
+  });
+}
+
+export function videoStorySuggestion(reading) {
+  const source = reading?.videos?.find((video) => video.story?.body);
+  return source ? { ...source.story, source: `${source.name} · ${mmss(source.story.atSec)}` } : null;
 }
 
 function wavOf(samples) {
@@ -155,24 +205,28 @@ export async function readVideo(video, onStep = () => {}) {
 
 // 고른 영상 전부를 읽어 영상별 결과(구간·소리 작은 부분·재료·순서)와 합친 결과를 만든다.
 // videos: [{ id, name, url }]. 일부만 실패해도 나머지로 진행하고, 전부 실패하면 null.
-export async function readAllVideos(videos, onStep = () => {}) {
+export async function readAllVideos(videos, onStep = () => {}, onError = () => {}) {
   const agg = { sig: videos.map((v) => v.id).join(','), videos: [], servings: '', ingredients: [], steps: [], tip: '', tipAt: '', failed: 0, hadSpeech: false };
+  let failure;
   for (let k = 0; k < videos.length; k += 1) {
     const v = videos[k];
     const tag = videos.length > 1 ? `영상 ${k + 1}/${videos.length} · ` : '';
     try {
       const r = await readVideo({ name: v.name, url: v.url }, (t) => onStep(`${tag}${t}`));
-      agg.videos.push({ id: v.id, name: v.name, durationSec: r.durationSec, segments: r.segments, quiet: r.quiet, hadSpeech: r.hadSpeech });
+      agg.videos.push({ id: v.id, name: v.name, durationSec: r.durationSec, segments: r.segments, highlights: r.highlights, story: r.story, quiet: r.quiet, hadSpeech: r.hadSpeech });
       agg.ingredients.push(...r.ingredients);
       agg.steps.push(...r.steps);
       agg.servings = agg.servings || r.servings;
       if (!agg.tip && r.tip) { agg.tip = r.tip; agg.tipAt = r.tipAt; }
       agg.hadSpeech = agg.hadSpeech || r.hadSpeech;
-    } catch {
+    } catch (error) {
       agg.failed += 1;
+      failure = error;
     }
   }
-  return agg.failed === videos.length ? null : agg;
+  if (agg.failed !== videos.length) return agg;
+  if (failure) onError(failure);
+  return null;
 }
 
 export const mmss = (sec) => {

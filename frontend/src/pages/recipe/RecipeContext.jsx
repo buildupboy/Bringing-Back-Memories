@@ -1,12 +1,14 @@
 // 레시피 작성 중 임시 상태(계량 승인·QR·이야기·사진 등).
 // 서버 연결 전까지는 브라우저(localStorage + IndexedDB)에 임시 저장해서 새로고침해도 남는다. 자세한 건 persist.js.
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { DEFAULT_FIX } from './memoFix.js';
 import { GAP, INGREDIENTS, QRS, MEASURES, SOURCES, STEPS } from './mock.js';
 import { mmss } from './videoRead.js';
-import { allBlobIds, clearDraft, collectBlobIds, deleteBlobs, getBlob, loadDraft, newId, putBlob, saveDraft } from './persist.js';
+import { allBlobIds, collectBlobIds, deleteBlobs, getBlob, loadDraft, newId, putBlob, saveDraft } from './persist.js';
+import { listBookDrafts, openBookDraft, restoreBookDrafts, startBookDraft, updateBookDraft } from './recipeBookDrafts.js';
 
 const RecipeContext = createContext(null);
+const EMPTY_BOOK_HISTORY = { past: [], future: [] };
 
 const stripUrl = (o) => {
   if (!o) return o;
@@ -21,24 +23,28 @@ const registerBlob = (blob) => {
   return { blobId, url: URL.createObjectURL(blob) };
 };
 
-const EMPTY_STUDIO = { date: '', time: '', people: 2, bookCopies: 0, bookPostcode: '', bookAddress: '', bookAddressDetail: '', items: [], noExtra: false, recipes: [], ingredientsNote: '', note: '', name: '', phone: '', status: 'draft', bookingNo: '' };
+const EMPTY_STUDIO = {
+  date: '', time: '', people: 2, bookCopies: 0, bookPostcode: '', bookAddress: '', bookAddressDetail: '',
+  bookRecipientName: '', bookRecipientPhone: '', bookDeliveryMemo: '',
+  items: [], noExtra: false, recipes: [], ingredientsNote: '', note: '', name: '', phone: '',
+  status: 'draft', bookingNo: '',
+};
 
 export function RecipeProvider({ children }) {
   const [ready, setReady] = useState(false); // 저장된 내용을 다 불러온 뒤에 화면을 보여준다
+  const latestDraft = useRef(null);
 
   // status: 'check'(확인 필요) | 'approved'
   const [measures, setMeasures] = useState(() => MEASURES.map((m) => ({ ...m, status: 'check', showOriginal: true })));
   // 레시피 이름: 레시피 추가 화면에서 사용자가 직접 쓴다. 비어 있으면 화면에는 '이름 없는 레시피'로 보인다.
   const [recipeName, setRecipeName] = useState('');
   const recipeTitle = recipeName.trim() || '이름 없는 레시피';
-  const [delivery, setDelivery] = useState('both');
-  const [qty, setQty] = useState(2);
   // 앨범에서 고른 영상 [{ id, name, size, blobId, url }]
   const [pickedVideos, setPickedVideosState] = useState([]);
 
   const setPickedVideos = (files) => {
     setGapDone(false); // 영상을 새로 고르면 다시 분석해야 하므로 보충 상태도 초기화
-    const next = files.map((f, i) => ({ id: `picked-${i}`, name: f.name, size: f.size, ...registerBlob(f) }));
+    const next = files.map((f) => ({ id: newId('pv'), name: f.name, size: f.size, ...registerBlob(f) }));
     setPickedVideosState((prev) => {
       prev.forEach((v) => URL.revokeObjectURL(v.url));
       return next;
@@ -86,23 +92,44 @@ export function RecipeProvider({ children }) {
   const removeVoiceLib = (id) => setVoiceLib((l) => l.filter((x) => x.id !== id));
   // 책 편집에서 "새 QR 만들기"로 나갔을 때 { idx, label }. 이 값이 있는 동안 만든 QR 은 그 쪽에 바로 놓이고, 저장하면 책 편집으로 돌아간다.
   const [bookReturn, setBookReturn] = useState(null);
-  // 결제 여부: 결제 전에는 QR 이 작동하지 않는다
-  const [paid, setPaid] = useState(false);
   // QR 을 만들(또는 확인한) 때의 레시피 상태 { [qrId]: 서명 }. 지금 서명과 다르면 "QR 을 만든 뒤 레시피가 수정됐다"는 뜻이다.
   const [qrChecked, setQrChecked] = useState({});
   const [qrModes, setQrModes] = useState({}); // { [qrId]: '하이라이트' | '전체 영상' }  QR 하나에는 둘 중 하나만 담는다
-  // 책 편집에서 정한 QR 배치 { [qrId]: '12–13쪽' }. 값이 없으면 아직 책에 배치하지 않은 QR. (서버 연결 전 목업: 1번은 12–13쪽, 2번은 10–11쪽)
-  const [qrPlaces, setQrPlaces] = useState({ 1: '12–13쪽', 2: '10–11쪽' });
-  // 레시피 분류 (등록할 때 고른다) · 책에 넣으려고 고른 레시피 · 만들고 있는 책 { title, size, cover, design, paper, spreads }
   const [recipeCategory, setRecipeCategory] = useState('국·찌개');
-  const [bookPick, setBookPick] = useState([]); // 'cur' | `m${id}`
-  const [book, setBook] = useState({ title: '', size: '정사각형', cover: '하드커버', design: '사진 크게', paper: '무광', spreads: null, opts: { stories: true, memo: true } });
+  const [bookViewMode, setBookViewMode] = useState('spread');
+  const [bookDrafts, setBookDrafts] = useState(() => restoreBookDrafts());
+  const { id: activeBookId, book, bookPick, qrPlaces, paid, delivery, qty, updatedAt: bookUpdatedAt } = bookDrafts.active;
+  const [bookHistories, setBookHistories] = useState({});
+  const bookHistory = bookHistories[activeBookId] ?? EMPTY_BOOK_HISTORY;
+  const setBookHistory = (update) => setBookHistories((histories) => ({
+    ...histories,
+    [activeBookId]: typeof update === 'function' ? update(histories[activeBookId] ?? EMPTY_BOOK_HISTORY) : update,
+  }));
+  const updateBook = (field, update) => {
+    const now = Date.now();
+    setBookDrafts((state) => updateBookDraft(state, field, update, now));
+  };
+  const setBook = (update) => updateBook('book', update);
+  const setBookPick = (update) => updateBook('bookPick', update);
+  const setPaid = (update) => updateBook('paid', update);
+  const setDelivery = (update) => updateBook('delivery', update);
+  const setQty = (update) => updateBook('qty', update);
+  const makeNewBook = () => {
+    const id = newId('book-');
+    setBookDrafts((state) => startBookDraft(state, id));
+    setBookReturn(null);
+  };
+  const resumeBook = (id) => {
+    setBookDrafts((state) => openBookDraft(state, id));
+    setBookReturn(null);
+  };
   // 목소리 QR: { [qrId]: { name, clipName, blobId, url, from, to, duration, mode } }
   const [qrVoices, setQrVoices] = useState({});
   const saveQrVoice = (qrId, data) => setQrVoices((m) => ({ ...m, [qrId]: data }));
   const setQrMode = (qrId, mode) => setQrModes((m) => ({ ...m, [qrId]: mode }));
   const setQrPlace = (qrId, page) =>
-    setQrPlaces((m) => {
+    updateBook('qrPlaces', (m) => {
+      if ((m[qrId] ?? null) === (page ?? null)) return m;
       const n = { ...m };
       if (page) n[qrId] = page;
       else delete n[qrId];
@@ -120,8 +147,9 @@ export function RecipeProvider({ children }) {
   const removeStory = (id) => setStories((l) => l.filter((x) => x.id !== id));
   // 앨범에서 고르거나 카메라로 찍은 사진 [{ id, label, blobId, url }]
   const [extraPhotos, setExtraPhotos] = useState([]);
-  const addExtraPhoto = (blob, label) => {
-    const item = { id: newId('x'), label, ...registerBlob(blob) };
+  const addExtraPhoto = (blob, label, id = newId('x')) => {
+    if (extraPhotos.some((photo) => photo.id === id)) return id;
+    const item = { id, label, ...registerBlob(blob) };
     setExtraPhotos((l) => [...l, item]);
     return item.id; // 호출한 화면이 바로 선택할 수 있게 id 를 돌려준다
   };
@@ -215,6 +243,20 @@ export function RecipeProvider({ children }) {
     if (m.servings) setServings(m.servings);
     setListsFrom('merged');
   };
+  // 실제 영상을 올렸는데 아직 AI 정리를 거치지 않았으면(임시저장 상태), 목업 대신 영상에서 읽은 재료·순서를 쓴다.
+  // 영상 분석이 끝나기 전에는 목업 재료가 보이지 않게 비워 둔다. 이후 AI 정리가 돌면 합친 결과로 다시 바뀐다.
+  useEffect(() => {
+    if (!ready || !realVideo || listsFrom !== 'mock') return;
+    if (!videoReadingValid) {
+      setIngredients([]);
+      setSteps([]);
+      return;
+    }
+    setIngredients(videoReading.ingredients.map((x, i) => ({ ...(x.check ? { id: `video-${i}` } : {}), name: x.name, amount: x.written || x.estimate || undefined, src: '영상' })));
+    setSteps(videoReading.steps.map((x) => ({ t: x.t, at: x.at, em: false })));
+    if (videoReading.servings) setServings(videoReading.servings);
+    setListsFrom('video');
+  }, [ready, realVideo, listsFrom, videoReadingValid, videoReading]);
   const markSource = (k) => {
     setSources((s) => (s[k] ? s : { ...s, [k]: true }));
     // 글로 만든 재료·순서가 있는데 영상·메모·녹음이 더해지면 AI 가 정리한 결과로 바꾼다
@@ -274,8 +316,7 @@ export function RecipeProvider({ children }) {
         const withUrl = (x) => (x && urls[x.blobId] ? { ...x, url: urls[x.blobId] } : null);
         if (d.measures) setMeasures(d.measures);
         if (typeof d.recipeName === 'string') setRecipeName(d.recipeName);
-        if (d.delivery) setDelivery(d.delivery);
-        if (d.qty) setQty(d.qty);
+        setBookDrafts(restoreBookDrafts(d));
         setPickedVideosState((d.pickedVideos ?? []).map(withUrl).filter(Boolean));
         setVoiceState(withUrl(d.voice));
         setGapScene(d.gapScene ?? null);
@@ -286,12 +327,8 @@ export function RecipeProvider({ children }) {
         setQrCaptions(d.qrCaptions ?? {});
         setVoiceLib((d.voiceLib ?? []).map(withUrl).filter(Boolean));
         setQrModes(d.qrModes ?? {});
-        if (d.qrPlaces) setQrPlaces(d.qrPlaces);
         if (d.recipeCategory) setRecipeCategory(d.recipeCategory);
-        setPaid(Boolean(d.paid));
         if (d.qrChecked) setQrChecked(d.qrChecked);
-        if (Array.isArray(d.bookPick)) setBookPick(d.bookPick);
-        if (d.book) setBook((b) => ({ ...b, ...d.book }));
         setQrVoices(Object.fromEntries(Object.entries(d.qrVoices ?? {}).map(([k, v]) => [k, withUrl(v)]).filter(([, v]) => v)));
         // 예전 저장본(이야기 하나)도 이어서 쓸 수 있게 목록으로 바꿔 둔다
         setStories(d.stories ?? (d.story ? [{ id: 's-legacy', ...d.story }] : []));
@@ -319,60 +356,70 @@ export function RecipeProvider({ children }) {
 
   // ---- 브라우저 임시 저장: 바뀔 때마다 저장 (0.3초 모아서) ----
   useEffect(() => {
+    const flush = () => {
+      if (latestDraft.current) saveDraft(latestDraft.current);
+    };
+    window.addEventListener('pagehide', flush);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      flush();
+    };
+  }, []);
+
+  useEffect(() => {
     if (!ready) return undefined;
+    const snapshot = {
+      version: 1,
+      measures,
+      recipeName,
+      delivery,
+      qty,
+      pickedVideos: pickedVideos.map(stripUrl),
+      voice: stripUrl(voice),
+      gapScene,
+      gapDone,
+      qrHighlights,
+      extraQrs,
+      qrVideos,
+      qrCaptions,
+      voiceLib: voiceLib.map(stripUrl),
+      qrModes,
+      qrPlaces,
+      recipeCategory,
+      paid,
+      qrChecked,
+      bookPick,
+      book,
+      activeBookId,
+      bookUpdatedAt,
+      savedBookDrafts: bookDrafts.saved,
+      qrVoices: Object.fromEntries(Object.entries(qrVoices).map(([k, v]) => [k, stripUrl(v)])),
+      stories,
+      extraPhotos: extraPhotos.map(stripUrl),
+      memoPhotos: memoPhotos.map(stripUrl),
+      memoFix,
+      memoReading,
+      studio,
+      videoReading,
+      videoSegs,
+      sources,
+      listsFrom,
+      writtenText,
+      servings,
+      writeDrafts,
+      ingredients,
+      steps,
+    };
+    latestDraft.current = snapshot;
     const t = setTimeout(() => {
-      const snapshot = {
-        version: 1,
-        measures,
-        recipeName,
-        delivery,
-        qty,
-        pickedVideos: pickedVideos.map(stripUrl),
-        voice: stripUrl(voice),
-        gapScene,
-        gapDone,
-        qrHighlights,
-        extraQrs,
-        qrVideos,
-        qrCaptions,
-        voiceLib: voiceLib.map(stripUrl),
-        qrModes,
-        qrPlaces,
-        recipeCategory,
-        paid,
-        qrChecked,
-        bookPick,
-        book,
-        qrVoices: Object.fromEntries(Object.entries(qrVoices).map(([k, v]) => [k, stripUrl(v)])),
-        stories,
-        extraPhotos: extraPhotos.map(stripUrl),
-        memoPhotos: memoPhotos.map(stripUrl),
-        memoFix,
-        memoReading,
-        studio,
-        videoReading,
-        videoSegs,
-        sources,
-        listsFrom,
-        writtenText,
-        servings,
-        writeDrafts,
-        ingredients,
-        steps,
-      };
-      saveDraft(snapshot);
-      // 더 이상 쓰지 않는 파일은 지운다
-      const used = collectBlobIds(snapshot);
-      allBlobIds().then((ids) => deleteBlobs(ids.filter((id) => !used.has(id)))).catch(() => {});
+      if (!saveDraft(snapshot)) return;
+      allBlobIds().then((ids) => {
+        const used = collectBlobIds(latestDraft.current);
+        return deleteBlobs(ids.filter((id) => !used.has(id)));
+      }).catch(() => {});
     }, 300);
     return () => clearTimeout(t);
-  }, [ready, measures, recipeName, delivery, qty, pickedVideos, voice, gapScene, gapDone, qrHighlights, extraQrs, qrVideos, qrCaptions, voiceLib, qrModes, qrPlaces, qrVoices, stories, extraPhotos, memoPhotos, memoFix, memoReading, studio, videoReading, videoSegs, recipeCategory, bookPick, book, bookReturn, paid, qrChecked, sources, listsFrom, writtenText, servings, writeDrafts, ingredients, steps]);
-
-  // 저장된 작성 내용을 모두 지우고 처음 상태로
-  const resetDraft = async () => {
-    await clearDraft();
-    window.location.reload();
-  };
+  }, [ready, measures, recipeName, delivery, qty, pickedVideos, voice, gapScene, gapDone, qrHighlights, extraQrs, qrVideos, qrCaptions, voiceLib, qrModes, qrPlaces, qrVoices, stories, extraPhotos, memoPhotos, memoFix, memoReading, studio, videoReading, videoSegs, recipeCategory, bookPick, book, bookDrafts, bookReturn, paid, qrChecked, sources, listsFrom, writtenText, servings, writeDrafts, ingredients, steps]);
 
   // QR 이름: 직접 이름을 쓰지 않고 만든 QR(auto)은 담긴 구간 이름을 그대로 QR 이름으로 쓴다. 구간 이름을 고치면 따라 바뀐다.
   const qrTitleOf = (q) => {
@@ -394,6 +441,7 @@ export function RecipeProvider({ children }) {
     return String(h);
   };
   const qrRecipeOf = (id) => extraQrs.find((q) => q.id === id)?.recipe;
+  const registeredQrs = [...QRS.filter((qr) => !pickedVideos.length || qrVideos[qr.id] || qrVoices[qr.id]), ...extraQrs];
   // 기준값이 없는 QR(옛 QR·처음 보는 QR)은 지금 상태를 기준으로 삼는다
   useEffect(() => {
     if (!ready) return;
@@ -431,6 +479,7 @@ export function RecipeProvider({ children }) {
       setQrCaption,
       qrVideos,
       saveQrVideo,
+      registeredQrs,
       qrVoices,
       saveQrVoice,
       qrPlaces,
@@ -440,12 +489,20 @@ export function RecipeProvider({ children }) {
       setBookReturn,
       paid,
       setPaid,
+      isQrUnlocked: (id) => paid || bookDrafts.saved.some((draft) => draft.paid && draft.qrPlaces[id]),
       qrStale: (q) => qrChecked[q.id] !== undefined && qrChecked[q.id] !== recipeSig(q.recipe),
       ackQr: (id) => setQrChecked((m) => ({ ...m, [id]: recipeSig(qrRecipeOf(id)) })),
       recipeCategory,
       setRecipeCategory,
       bookPick,
       setBookPick,
+      savedBooks: listBookDrafts(bookDrafts),
+      makeNewBook,
+      resumeBook,
+      bookViewMode,
+      setBookViewMode,
+      bookHistory,
+      setBookHistory,
       book,
       setBook,
       extraQrs,
@@ -498,12 +555,11 @@ export function RecipeProvider({ children }) {
       setGapScene,
       setVoiceRecording,
       setVoiceTranscript,
-      resetDraft,
       updateMeasure: (id, patch) => setMeasures((list) => list.map((m) => (m.id === id ? { ...m, ...patch } : m))),
       approve: (id, patch = {}) => setMeasures((list) => list.map((m) => (m.id === id ? { ...m, ...patch, status: 'approved' } : m))),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [measures, recipeName, delivery, qty, pickedVideos, voice, gapScene, gapDone, qrHighlights, extraQrs, voiceLib, qrModes, qrCaptions, qrVideos, qrVoices, qrPlaces, stories, extraPhotos, memoPhotos, memoFix, memoReading, studio, videoReading, videoSegs, recipeCategory, bookPick, book, bookReturn, paid, qrChecked, sources, listsFrom, writtenText, servings, writeDrafts, ingredients, steps]);
+  }, [measures, recipeName, delivery, qty, pickedVideos, voice, gapScene, gapDone, qrHighlights, extraQrs, voiceLib, qrModes, qrCaptions, qrVideos, qrVoices, qrPlaces, stories, extraPhotos, memoPhotos, memoFix, memoReading, studio, videoReading, videoSegs, recipeCategory, bookPick, bookViewMode, book, bookDrafts, bookHistory, bookReturn, paid, qrChecked, sources, listsFrom, writtenText, servings, writeDrafts, ingredients, steps]);
 
   if (!ready) return null; // 저장된 내용을 불러오는 짧은 순간
 

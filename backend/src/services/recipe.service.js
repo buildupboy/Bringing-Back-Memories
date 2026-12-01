@@ -225,12 +225,19 @@ const VIDEO_SYSTEM = `당신은 가족이 찍은 한국 가정식 요리 영상�
 받은 것: 영상에서 일정 간격으로 뽑은 장면 사진(각각 시간 표시)과, 영상의 말소리를 받아 쓴 글(없을 수도 있음).
 규칙:
 - 장면에서 실제로 보이거나 말로 나온 재료·과정만 쓴다. 보이지 않고 말하지도 않은 것은 지어내지 않는다.
+- ingredients 는 영상에서 보이거나 말로 나온 재료를 하나도 빠뜨리지 않고 전부 쓴다. 채소 한 가지, 양념 한 숟갈, 기름(고추기름·참기름 등)도 각각 한 항목이다. 잠깐 지나가는 재료도 놓치지 않는다.
+- 비슷한 재료를 하나로 뭉치지 않는다. 홍고추와 청양고추는 "고추" 하나가 아니라 두 항목이고, 대파와 쪽파, 간장과 진간장도 말하거나 보인 대로 따로 쓴다.
+- 재료 이름은 말로 나온 그대로 구체적으로 쓴다. "고추", "채소", "양념"처럼 뭉뚱그리지 않는다. 종류를 말로도 화면으로도 알 수 없을 때만 일반 이름을 쓰고 check=true.
 - 말로 나온 양("한 바퀴", "솔솔", "자작하게")은 written 에 그대로 적고, estimate 에 숫자로 바꾼 추정(예 "약 15ml")을 적는다. 숫자로 바꿀 수 없으면 estimate 는 짧은 설명(예 "재료가 잠길 정도"). 모호하면 check=true.
 - 양이 정확히 말로 나오면(예 "300g") written 에 쓰고 estimate 는 빈 문자열, check=false.
 - quote 는 그 재료 양을 말한 문장을 받아 쓴 글에서 그대로 옮긴다(없으면 빈 문자열). at 은 그 순간의 시간 "mm:ss".
-- steps 는 조리 순서대로 한 단계씩, 각 단계가 시작되는 시간 at "mm:ss". 영상 안에서의 시간만 쓴다.
+- steps 는 조리 순서대로 한 단계씩, 각 단계가 시작되는 시간 at "mm:ss". 영상 안에서의 시간만 쓴다. 단계를 합쳐 줄이지 말고, 새 재료를 넣거나 동작이 바뀔 때마다 나눈다.
+- 각 단계의 t 에는 그 단계에서 넣거나 다루는 재료·양념·기름을 하나도 빼지 않고 위에서 쓴 구체적인 이름 그대로 적는다. 예: "팬에 고추기름을 두르고 샐러리, 홍고추, 청양고추를 볶는다". uses 에는 그 단계에서 쓰는 재료 이름 전부를 ingredients 의 name 과 똑같이 적는다.
+- 제출하기 전에 점검한다: steps 의 uses 에 나온 재료가 모두 ingredients 에 있는지, ingredients 의 재료가 모두 어느 단계에선가 쓰였는지.
 - tip 은 "꼭 ~해야 한다"처럼 가족이 한 말 중 책에 실을 만한 한마디(받아 쓴 글에서 그대로). 없으면 빈 문자열, tipAt 도 빈 문자열.
-- segments 는 영상을 시간 순서로 빈틈없이 나눈 장면 구간이다 (보통 3~8개). scene 은 intro(재료를 보여주는 장면) · cook(손질·볶기·끓이기 등 조리 과정) · done(완성된 음식) · msg(가족에게 남기는 한마디) 중 하나. fromSec/toSec 는 영상 시작부터의 초 단위 정수이고, 첫 구간은 0에서, 마지막 구간은 영상 끝에서 끝난다. note 는 20자 안팎의 장면 설명.
+- segments 는 영상을 시간 순서로 빈틈없이 나눈 장면 구간이다. scene 은 intro(재료) · cook(조리 과정) · done(완성된 음식) · msg(가족에게 남기는 한마디) 중 하나. 손질, 튀기기, 볶기처럼 화면 속 동작이 달라지면 같은 cook 유형이라도 별도 구간으로 나눈다. 각 구간의 중간 시점이 해당 장면을 잘 보여주도록 나누고, 전환 시점이 분명할 때만 나눈다. fromSec/toSec 는 영상 시작부터의 초 단위 정수이고, 첫 구간은 0에서, 마지막 구간은 영상 끝에서 끝난다. note 는 20자 안팎의 구체적인 장면 설명.
+- highlights 는 책에서 QR로 다시 보고 싶은 서로 다른 부분 최대 3개다. 중요한 손동작, 완성 장면 또는 실제 한마디 중에서 고르고, 각 구간에 한국어 제목과 초 단위 시작·끝을 쓴다.
+- story 는 영상에서 실제로 말한 추억이나 요리의 맥락이 있으면 그것을 바탕으로, 없으면 영상 속 조리 장면을 바탕으로 책에 붙일 짧은 두 문장을 쓴다. 가상의 가족, 이름, 대사, 사연은 쓰지 않는다. 한국어 제목과 본문, 내용과 가까운 시간 atSec를 쓴다. 요리 내용이 없으면 제목과 본문은 빈 문자열을 쓴다.
 - 말소리가 없고 장면도 요리가 아니면 배열을 비워 둔다.`;
 
 const VIDEO_SCHEMA = {
@@ -254,10 +261,19 @@ const VIDEO_SCHEMA = {
     },
     steps: {
       type: 'array',
-      items: { type: 'object', properties: { t: { type: 'string' }, at: { type: 'string' } }, required: ['t', 'at'] },
+      items: {
+        type: 'object',
+        properties: { t: { type: 'string' }, at: { type: 'string' }, uses: { type: 'array', items: { type: 'string' } } },
+        required: ['t', 'at', 'uses'],
+      },
     },
     tip: { type: 'string' },
     tipAt: { type: 'string' },
+    highlights: {
+      type: 'array',
+      items: { type: 'object', properties: { title: { type: 'string' }, fromSec: { type: 'integer' }, toSec: { type: 'integer' } }, required: ['title', 'fromSec', 'toSec'] },
+    },
+    story: { type: 'object', properties: { title: { type: 'string' }, body: { type: 'string' }, atSec: { type: 'integer' } }, required: ['title', 'body', 'atSec'] },
     segments: {
       type: 'array',
       items: {
@@ -272,7 +288,7 @@ const VIDEO_SCHEMA = {
       },
     },
   },
-  required: ['servings', 'ingredients', 'steps', 'tip', 'tipAt', 'segments'],
+  required: ['servings', 'ingredients', 'steps', 'tip', 'tipAt', 'segments', 'highlights', 'story'],
 };
 
 const mmss = (sec) => {
@@ -303,19 +319,44 @@ ${tr || '(말소리를 받아 쓴 글이 없습니다. 장면만 보고 정리�
     toolName: 'save_video_reading',
     toolDescription: '영상에서 읽은 재료와 조리 순서를 저장한다.',
     schema: VIDEO_SCHEMA,
-    maxTokens: 4000,
+    maxTokens: 6000,
   });
   const str = (v) => (typeof v === 'string' ? v.trim() : '');
+  const duration = Math.max(1, Math.round(Number(durationSec) || 0));
+  const time = (value) => Math.min(duration, Math.max(0, Math.round(Number(value) || 0)));
+  const highlights = (Array.isArray(out.highlights) ? out.highlights : [])
+    .map((item) => ({ title: str(item?.title).slice(0, 50), fromSec: time(item?.fromSec), toSec: time(item?.toSec) }))
+    .filter((item) => item.title && item.toSec > item.fromSec)
+    .slice(0, 3);
+  const story = { title: str(out.story?.title).slice(0, 40), body: str(out.story?.body).slice(0, 700), atSec: time(out.story?.atSec) };
+  const ingredients = (Array.isArray(out.ingredients) ? out.ingredients : [])
+    .map((x) => ({ name: str(x?.name), written: str(x?.written), estimate: str(x?.estimate), check: Boolean(x?.check), quote: str(x?.quote), at: str(x?.at) }))
+    .filter((x) => x.name);
+  const steps = (Array.isArray(out.steps) ? out.steps : [])
+    .map((x) => ({ t: str(x?.t), at: str(x?.at), uses: (Array.isArray(x?.uses) ? x.uses : []).map(str).filter(Boolean) }))
+    .filter((x) => x.t)
+    .slice(0, 30);
+  // 단계에서 쓴다고 한 재료가 재료 목록이나 단계 문장에서 빠졌으면 여기서 채운다. (AI 가 재료를 줄여 쓰는 일을 막는 안전장치)
+  const squash = (v) => v.replace(/\s+/g, '');
+  for (const step of steps) {
+    const missing = [];
+    for (const use of step.uses) {
+      if (!squash(step.t).includes(squash(use))) missing.push(use);
+      if (!ingredients.some((x) => squash(x.name) === squash(use))) {
+        ingredients.push({ name: use, written: '', estimate: '', check: true, quote: '', at: step.at });
+      }
+    }
+    if (missing.length) step.t = `${step.t} (${missing.join(', ')})`;
+  }
   return {
     servings: str(out.servings),
-    ingredients: (Array.isArray(out.ingredients) ? out.ingredients : [])
-      .map((x) => ({ name: str(x?.name), written: str(x?.written), estimate: str(x?.estimate), check: Boolean(x?.check), quote: str(x?.quote), at: str(x?.at) }))
-      .filter((x) => x.name)
-      .slice(0, 40),
-    steps: (Array.isArray(out.steps) ? out.steps : []).map((x) => ({ t: str(x?.t), at: str(x?.at) })).filter((x) => x.t).slice(0, 30),
+    ingredients: ingredients.slice(0, 40),
+    steps: steps.map(({ t, at }) => ({ t, at })),
     tip: str(out.tip),
     tipAt: str(out.tipAt),
     segments: normalizeSegments(out.segments, durationSec),
+    highlights,
+    story: story.body ? story : null,
   };
 }
 
@@ -328,7 +369,7 @@ function normalizeSegments(raw, durationSec) {
     .filter((x) => Number.isFinite(x.from) && Number.isFinite(x.to) && x.to > x.from)
     .sort((a, b) => a.from - b.from)
     .slice(0, 12);
-  if (list.length === 0) return [{ scene: 'cook', fromSec: 0, toSec: dur, note: '' }];
+  if (list.length === 0) return [];
   // 앞 구간의 끝에 다음 구간의 시작을 맞춰 빈틈을 없애고, 처음은 0, 끝은 영상 끝으로
   const out = [];
   list.forEach((x, i) => {
@@ -336,7 +377,7 @@ function normalizeSegments(raw, durationSec) {
     const to = i === list.length - 1 ? dur : Math.min(Math.max(x.to, from + 1), dur);
     if (to > from) out.push({ scene: x.scene, fromSec: from, toSec: to, note: x.note });
   });
-  return out.length ? out : [{ scene: 'cook', fromSec: 0, toSec: dur, note: '' }];
+  return out;
 }
 
 // ---------------------------------------------------------------------------

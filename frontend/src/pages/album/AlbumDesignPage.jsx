@@ -2,14 +2,16 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useNavigate } from './albumNavigate.js';
 import { AlbumButton, AlbumPage, showAlbumToast } from './AlbumUI.jsx';
+import { PageEditorHistory, PageEditorNavigator } from './AlbumEditorControls.jsx';
 import { albumDraft, getSelectedPhotos, useAlbumDraft } from './albumDraft.js';
 import { ALBUM_PAPERS, ALBUM_SIZES, getAlbumCoverage, getAlbumPaper, getMinimumAlbumPages, matchesAlbumLayoutSpec, validateAlbumSettings } from './albumLayout.js';
-import { PhotoGrid, SubtleButton } from './AlbumStage2UI.jsx';
+import { SubtleButton } from './AlbumStage2UI.jsx';
 import { isRestorationRequested } from './albumRestoration.js';
 import AlbumPageCanvas, { AlbumPhotoVisual, getAlbumCaption } from './AlbumPageCanvas.jsx';
 import AlbumDesignEditPage from './AlbumDesignEditPage.jsx';
 import { CoverPreview } from './AlbumCover.jsx';
-import { COVER_FONTS, COVER_PHOTO_SIZE, COVER_STYLES, COVER_TEXT_LIMIT, COVER_TEXT_SIZE, COVER_TITLE_ZOOM, defaultCoverCrop, withCoverDefaults } from './albumCover.js';
+import AlbumCoverEditor from './AlbumCoverEditor.jsx';
+import { withCoverDefaults } from './albumCover.js';
 import './AlbumDesignPage.css';
 
 function NoPages() {
@@ -61,10 +63,6 @@ function usePageNumber(total) {
   return [number, setNumber];
 }
 
-function PageNavigator({ number, total, onChange }) {
-  return <div className="album-editor__navigator"><button type="button" disabled={number <= 1} onClick={() => onChange(number - 1)}>‹ 이전</button><strong>{number} / {total}페이지</strong><button type="button" disabled={number >= total} onClick={() => onChange(number + 1)}>다음 ›</button></div>;
-}
-
 function PreviewPage() {
   const navigate = useNavigate();
   const draft = useAlbumDraft();
@@ -96,14 +94,14 @@ function PreviewPage() {
     <AlbumPage title="우리 가족의 사진첩이 완성되고 있어요" intro="자동 배치된 내지 페이지를 넘겨 보며 필요한 곳을 고쳐 주세요." onBack={() => navigate('/album/design/spec')} footer={<AlbumButton disabled={needsArrange || unplacedCount > 0} onClick={confirm}>앨범 구성 확정</AlbumButton>}>
       {needsArrange && <div className="album-editor__warning" role="alert">사진 목록이나 앨범 사양이 변경됐어요. 기존 편집은 유지 중이며, 새 설정을 적용하려면 자동 배치를 다시 실행해 주세요.<SubtleButton onClick={() => navigate('/album/design/spec')}>사양 설정으로 이동</SubtleButton></div>}
       {!needsArrange && unplacedCount > 0 && <div className="album-editor__warning" role="status">사진 {unplacedCount}장이 아직 배치되지 않았어요. 페이지 편집에서 트레이의 사진을 빈 칸에 넣어 주세요.<SubtleButton onClick={() => navigate(`/album/design/edit?page=${number}`)}>사진 배치하기</SubtleButton></div>}
-      <div className="album-editor__history"><button type="button" onClick={undo} disabled={!history.past.length}>↶ 되돌리기</button><button type="button" onClick={redo} disabled={!history.future.length}>다시 실행 ↷</button></div>
+      <PageEditorHistory onUndo={undo} onRedo={redo} canUndo={Boolean(history.past.length)} canRedo={Boolean(history.future.length)} />
       <div className="album-editor__book">
         <AlbumPageCanvas page={page} draft={draft} onSlotSwap={swapSlots} />
         <p className="album-editor__paper-label">내지 · {getAlbumPaper(design.paper).label}</p>
       </div>
       <p className="album-editor__gesture-hint">사진을 꾹 누른 채(마우스는 끌어서) 다른 칸으로 옮기면 자리가 바뀌어요. 다른 페이지로 옮기거나 더 자세히 고치려면 '이 페이지 편집'을 눌러 주세요.</p>
       <details className="album-editor__photo-details"><summary>이 페이지의 사진 정보</summary><div>{page.slots.filter((slot) => slot.photoId).map((slot) => { const photo = draft.photos.find((item) => item.id === slot.photoId); const info = draft.photoInfo[slot.photoId] || {}; const caption = getAlbumCaption(draft, slot.photoId); return <article key={slot.photoId}><strong>{info.title || photo?.name || '사진'}</strong><small>{[info.date, info.place, info.people].filter(Boolean).join(' · ') || '사진 정보 없음'} · {isRestorationRequested(draft, slot.photoId) ? 'AI 복원 요청' : '원본 그대로 사용'}</small>{caption && <p>{caption}</p>}{draft.qrLinks[slot.photoId] && <small>목소리 QR 연결</small>}{draft.videoQrVideos[slot.photoId] && <small>동영상 QR 연결</small>}</article>; })}{!page.slots.some((slot) => slot.photoId) && <p className="album-stage__muted">이 페이지는 비어 있어요.</p>}</div></details>
-      <PageNavigator number={number} total={design.pages.length} onChange={setNumber} />
+      <PageEditorNavigator label={`${number} / ${design.pages.length}페이지`} hasPrevious={number > 1} hasNext={number < design.pages.length} onPrevious={() => setNumber(number - 1)} onNext={() => setNumber(number + 1)} />
       <div className="album-stage__actions"><SubtleButton onClick={() => navigate(`/album/design/pages?page=${number}`)}>전체 페이지 보기</SubtleButton><SubtleButton onClick={() => navigate(`/album/design/edit?page=${number}`)}>이 페이지 편집</SubtleButton></div>
       <p className="album-flow__note">페이지에는 사진 ID와 표시 위치만 저장해요. 사진의 원본과 사진 정보·목소리 QR·동영상 QR 연결은 그대로 유지됩니다.</p>
       {error && <p className="album-stage__error" role="alert">{error}</p>}
@@ -126,8 +124,6 @@ function CoverPage() {
   const navigate = useNavigate();
   const draft = useAlbumDraft();
   const design = draft.albumDesign;
-  const [tab, setTab] = useState('style');
-  const [selectedBox, setSelectedBox] = useState(null); // 표지에서 선택한 글상자('title' 또는 추가 글상자 id)
   const [error, setError] = useState('');
   if (!design.confirmed) return <NoPages />;
   const photos = getSelectedPhotos(draft);
@@ -137,52 +133,9 @@ function CoverPage() {
     navigate('/album/design/done');
   };
   const cover = withCoverDefaults(design.cover);
-  const set = (field, value) => albumDraft.setAlbumCover(field, value);
-  const fullPhoto = cover.style === 'fullphoto';
   return <AlbumPage title="우리만의 앨범을 꾸며볼까요?" intro="표지 스타일, 제목 글씨체, 사진을 골라 나만의 표지를 만들어 보세요." onBack={() => navigate('/album/design/preview')} footer={<AlbumButton disabled={!cover.title.trim() || !cover.photoId} onClick={complete}>표지 디자인 완료</AlbumButton>}>
-    <div className="album-cover-stage">
-      <CoverPreview draft={draft} editable selectedBox={selectedBox} onSelectBox={(id) => { setSelectedBox(id); if (id === 'title') setTab('title'); else if (id) setTab('text'); }} />
-      <div className="album-cover-tabs" role="tablist" aria-label="표지 설정">
-        {[['style', '스타일'], ['title', '제목'], ['text', '글상자'], ['photo', '사진']].map(([id, label]) => <button key={id} type="button" role="tab" id={`cover-tab-${id}`} aria-selected={tab === id} aria-controls="cover-tab-panel" className={tab === id ? 'is-selected' : ''} onClick={() => setTab(id)}>{label}</button>)}
-      </div>
-    </div>
-    <div id="cover-tab-panel" role="tabpanel" aria-labelledby={`cover-tab-${tab}`} className="album-cover-panel">
-      {tab === 'style' && <section className="album-stage__section"><h2>표지 스타일</h2><div className="album-editor__cover-styles">{COVER_STYLES.map((style) => <button key={style.id} type="button" className={`is-${style.id}${cover.style === style.id ? ' is-selected' : ''}`} aria-pressed={cover.style === style.id} aria-label={`${style.label}. ${style.description}`} onClick={() => set('style', style.id)}><span className="album-cover-thumb"><CoverPreview draft={draft} overrides={{ style: style.id }} /></span><strong>{style.label}</strong></button>)}</div><p className="album-stage__muted">{COVER_STYLES.find((item) => item.id === cover.style)?.description}</p></section>}
-      {tab === 'title' && <>
-        <label className="album-stage__field">앨범 제목<input maxLength="60" value={cover.title} onChange={(event) => set('title', event.target.value)} placeholder="앨범 제목을 적어 주세요" /></label>
-        <section className="album-stage__section"><h2>제목 글씨체</h2><div className="album-editor__font-list" role="group" aria-label="제목 글씨체">{COVER_FONTS.map((font) => <button key={font.id} type="button" className={cover.font === font.id ? 'is-selected' : ''} aria-pressed={cover.font === font.id} onClick={() => set('font', font.id)}><span style={{ fontFamily: font.family, fontWeight: font.weight }}>우리 가족</span><small>{font.label}</small></button>)}</div>
-          <label className="album-cover-texts__size album-cover-title-zoom">제목 크기 <strong>{Math.round(cover.titleZoom * 100)}%</strong><input type="range" min={COVER_TITLE_ZOOM.min} max={COVER_TITLE_ZOOM.max} step="0.05" value={cover.titleZoom} onChange={(event) => set('titleZoom', Number(event.target.value))} /></label>
-          <p className="album-editor__gesture-hint">표지 위의 제목을 끌어서 옮기고, 선택했을 때 보이는 모서리 동그라미를 끌어서 크기를 바꿀 수 있어요.</p>
-          <div className="album-stage__actions"><SubtleButton onClick={() => { set('titleOffset', { x: 0, y: 0 }); set('titleZoom', 1); }}>제목 위치·크기 처음 상태로</SubtleButton></div></section>
-      </>}
-      {tab === 'text' && <section className="album-stage__section"><h2>추가 글상자</h2>
-        <p className="album-stage__muted">표지에 글을 더 넣어 보세요. 표지 위에서 끌어 옮기고, 선택했을 때 보이는 모서리 동그라미를 끌어 크기를 바꿀 수 있어요. (최대 {COVER_TEXT_LIMIT}개)</p>
-        <div className="album-cover-texts">{cover.texts.map((item, index) => {
-          const update = (patch) => set('texts', cover.texts.map((t) => (t.id === item.id ? { ...t, ...patch } : t)));
-          return <div key={item.id} className={`album-cover-texts__item${selectedBox === item.id ? ' is-selected' : ''}`}>
-            <label>글상자 {index + 1}<input maxLength="40" value={item.text} onFocus={() => setSelectedBox(item.id)} onChange={(event) => update({ text: event.target.value })} placeholder="표지에 넣을 글을 적어 주세요" /></label>
-            <label className="album-cover-texts__size">글자 크기 <strong>{Math.round((item.size / COVER_TEXT_SIZE.default) * 100)}%</strong><input type="range" min={COVER_TEXT_SIZE.min} max={COVER_TEXT_SIZE.max} step="0.5" value={item.size} onFocus={() => setSelectedBox(item.id)} onChange={(event) => update({ size: Number(event.target.value) })} /></label>
-            <details className="album-cover-texts__font-details">
-              <summary>글씨체 <strong>{item.font ? COVER_FONTS.find((f) => f.id === item.font)?.label : '제목과 같게'}</strong></summary>
-            <div className="album-editor__font-list album-cover-texts__fonts" role="group" aria-label={`글상자 ${index + 1} 글씨체`}>
-                <button type="button" className={!item.font ? 'is-selected' : ''} aria-pressed={!item.font} onClick={() => update({ font: null })}><span>제목과 같게</span></button>
-                {COVER_FONTS.map((font) => <button key={font.id} type="button" className={item.font === font.id ? 'is-selected' : ''} aria-pressed={item.font === font.id} onClick={() => update({ font: font.id })}><span style={{ fontFamily: font.family, fontWeight: font.weight }}>우리 가족</span><small>{font.label}</small></button>)}
-              </div>
-            </details>
-            <SubtleButton onClick={() => { set('texts', cover.texts.filter((t) => t.id !== item.id)); if (selectedBox === item.id) setSelectedBox(null); }}>삭제</SubtleButton>
-          </div>;
-        })}</div>
-        <div className="album-stage__actions"><SubtleButton disabled={cover.texts.length >= COVER_TEXT_LIMIT} onClick={() => { const id = `text-${Date.now().toString(36)}`; set('texts', [...cover.texts, { id, text: '추가 글', x: 50, y: 82 - cover.texts.length * 6, size: COVER_TEXT_SIZE.default }]); setSelectedBox(id); }}>+ 글상자 추가</SubtleButton></div></section>}
-      {tab === 'photo' && <section className="album-stage__section"><h2>표지 사진</h2><PhotoGrid photos={photos} selectedIds={cover.photoId ? [cover.photoId] : []} onToggle={(id) => set('photoId', id)} />
-        <div className="album-editor__fit-toggle" role="group" aria-label="표지 사진 맞춤 방식">
-          <button type="button" className={cover.crop.fit !== 'contain' ? 'is-selected' : ''} aria-pressed={cover.crop.fit !== 'contain'} onClick={() => set('crop', { ...cover.crop, fit: 'cover' })}>꽉 채우기</button>
-          <button type="button" className={cover.crop.fit === 'contain' ? 'is-selected' : ''} aria-pressed={cover.crop.fit === 'contain'} onClick={() => set('crop', { ...defaultCoverCrop, fit: 'contain' })}>전체 보이기</button>
-        </div>
-        <div className="album-editor__crop-controls">{[['photoSize', '전체 크기'], ['photoWidth', '가로(좌우) 크기'], ['photoHeight', '세로(상하) 크기']].map(([field, label]) => <label key={field}>{label} <strong>{fullPhoto ? '표지 전체' : `${cover[field]}%`}</strong><input type="range" min={COVER_PHOTO_SIZE.min} max={COVER_PHOTO_SIZE.max} step="5" disabled={fullPhoto} value={cover[field]} onChange={(event) => set(field, Number(event.target.value))} /></label>)}</div>
-        {fullPhoto && <p className="album-stage__muted">'포토 풀' 스타일은 사진이 표지 전체를 채워서 크기를 따로 바꿀 수 없어요.</p>}
-        <p className="album-editor__gesture-hint">위 표지의 사진을 꾹 누른 채 끌면 표지 안에서 사진 위치가 옮겨지고, 그냥 끌면 사진 속 보이는 부분이 바뀌어요. 마우스 휠이나 두 손가락으로 확대·축소할 수 있어요.</p>
-        <div className="album-stage__actions"><SubtleButton disabled={!cover.photoId} onClick={() => { set('crop', defaultCoverCrop); set('photoOffset', { x: 0, y: 0 }); set('photoSize', 100); set('photoWidth', 100); set('photoHeight', 100); }}>사진 크기·위치 처음 상태로</SubtleButton></div></section>}
-    </div>
+    <AlbumCoverEditor value={cover} photos={photos} onChange={albumDraft.setAlbumCover}
+      renderPhoto={(photo) => <AlbumPhotoVisual key={photo.id} photo={photo} draft={draft} />} />
     <p className="album-flow__note">표지에도 사진별 최종 사용 버전을 표시해요. 표지 설정은 페이지 구성과 별도로 저장됩니다.</p>
     {error && <p className="album-stage__error" role="alert">{error}</p>}
   </AlbumPage>;

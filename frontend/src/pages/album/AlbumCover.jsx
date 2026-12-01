@@ -70,8 +70,15 @@ function CoverBox({ as: Tag = 'div', className, style, selected, editable, onSel
 
 // 앨범 표지 미리보기. 편집 화면(editable)에서는 사진을 끌어 보이는 부분을 맞추고, 휠·두 손가락으로 확대한다.
 export function CoverPreview({ draft, editable = false, overrides = null, selectedBox = null, onSelectBox = null }) {
-  const cover = withCoverDefaults({ ...draft.albumDesign.cover, ...overrides });
+  const cover = { ...draft.albumDesign.cover, ...overrides };
   const photo = getSelectedPhotos(draft).find((item) => item.id === cover.photoId);
+  return <CoverSurface value={cover} photo={photo} renderPhoto={(item) => <AlbumPhotoVisual key={item.id} photo={item} draft={draft} />}
+    editable={editable} selectedBox={selectedBox} onSelectBox={onSelectBox} onChange={albumDraft.setAlbumCover} />;
+}
+
+export function CoverSurface({ value, photo, renderPhoto, editable = false, selectedBox = null, onSelectBox, onChange, fallbackTitle = '우리 가족의 사진첩', showEmpty = true, className = '' }) {
+  const cover = withCoverDefaults(value);
+  const title = cover.title.trim() || fallbackTitle;
   const font = COVER_FONTS.find((item) => item.id === cover.font) || COVER_FONTS[0];
   const [live, setLive] = useState(null); // 끄는 동안의 미리보기 값. 손을 떼면 저장한다.
   const [liveOffset, setLiveOffset] = useState(null);
@@ -81,9 +88,9 @@ export function CoverPreview({ draft, editable = false, overrides = null, select
   const { ref, handlers, moving } = useCoverGestures({
     crop: cover.crop, offset: cover.photoOffset,
     onCropChange: setLive,
-    onCropCommit: (next) => { albumDraft.setAlbumCover('crop', next); setLive(null); },
+    onCropCommit: (next) => { onChange?.('crop', next); setLive(null); },
     onOffsetChange: setLiveOffset,
-    onOffsetCommit: (next) => { albumDraft.setAlbumCover('photoOffset', next); setLiveOffset(null); },
+    onOffsetCommit: (next) => { onChange?.('photoOffset', next); setLiveOffset(null); },
   });
   const canEdit = editable && Boolean(photo);
   // 글상자를 끄는 동안의 미리보기 값. 손을 떼면 저장한다.
@@ -95,19 +102,19 @@ export function CoverPreview({ draft, editable = false, overrides = null, select
   const titleBox = liveBox?.id === 'title' && liveBox.box ? liveBox.box : cover.titleBox;
   const texts = cover.texts.map((item) => (liveBox?.id === item.id ? { ...item, ...liveBox.values } : item));
   const itemFont = (item) => COVER_FONTS.find((f) => f.id === item.font) || null;
-  const commitTexts = (next) => albumDraft.setAlbumCover('texts', next);
+  const commitTexts = (next) => onChange?.('texts', next);
 
   return (
     <div
-      className={`album-cover is-${cover.style}`}
+      className={`album-cover is-${cover.style} ${className}`.trim()}
       style={{ '--cover-title-font': font.family, '--cover-title-weight': font.weight, '--cover-photo-w': fractions.w, '--cover-photo-h': fractions.h, '--cover-crop-w': cover.photoWidth / 100, '--cover-crop-h': cover.photoHeight / 100, '--cover-offset-x': offset.x, '--cover-offset-y': offset.y, '--title-x': titleOffset.x, '--title-y': titleOffset.y, '--title-zoom': titleZoom, '--title-w': titleBox.w == null ? 'max-content' : `${titleBox.w}cqw`, '--title-maxw': titleBox.w == null ? '86cqw' : 'none', '--title-h': titleBox.h == null ? '0px' : `${titleBox.h}cqw`, '--title-ax': leftAnchored ? '0%' : '-50%' }}
       onPointerDown={editable ? (event) => { if (!event.target.closest('[data-cover-box]')) select(null); } : undefined}
     >
       <div className="album-cover__inner">
         {/* 제목 자리(ghost)는 항상 기본 크기로 자리만 차지하고, 실제로 보이는 글상자(visual)는 그 위에 겹쳐서 놓는다.
             그래서 제목 글상자를 늘리거나 줄이거나 옮겨도 사진 칸은 변하지 않는다. */}
-        <h2 className="album-cover__title album-cover__title-ghost" aria-hidden="true">{cover.title.trim() || '우리 가족의 사진첩'}
-        <CoverBox as="div" className="album-cover__title album-cover__title-visual" editable={editable} selected={selectedBox === 'title'} onSelect={() => select('title')} label="제목 글상자. 끌어서 옮기고, 모서리 손잡이로 크기를 바꿔요."
+        <div className="album-cover__title album-cover__title-ghost"><span aria-hidden="true">{title}</span>
+        <CoverBox className="album-cover__title album-cover__title-visual" editable={editable} selected={selectedBox === 'title'} onSelect={() => select('title')} label="제목 글상자. 끌어서 옮기고, 모서리 손잡이로 크기를 바꿔요."
           onMove={(dx, dy, rect) => setLiveBox({ id: 'title', offset: { x: clamp(cover.titleOffset.x + (dx / rect.width) * 100, -100, 100), y: clamp(cover.titleOffset.y + (dy / rect.width) * 100, -100, 100) } })}
           onResize={(ratio) => setLiveBox({ id: 'title', zoom: clamp(cover.titleZoom * ratio, COVER_TITLE_ZOOM.min, COVER_TITLE_ZOOM.max) })}
           onEdge={(edge, dx, dy, rect, size) => {
@@ -117,9 +124,9 @@ export function CoverPreview({ draft, editable = false, overrides = null, select
             const box = r.w != null ? { ...base, w: r.w } : { ...base, h: r.h };
             setLiveBox({ id: 'title', box, offset: { x: clamp(from.x + (r.shiftX || 0), -100, 100), y: clamp(from.y + (r.shiftY || 0), -100, 100) } });
           }}
-          onEnd={() => { if (liveBox?.box) albumDraft.setAlbumCover('titleBox', liveBox.box); if (liveBox?.offset) albumDraft.setAlbumCover('titleOffset', liveBox.offset); if (liveBox?.zoom) albumDraft.setAlbumCover('titleZoom', liveBox.zoom); setLiveBox(null); }}>
-          {cover.title.trim() || '우리 가족의 사진첩'}
-        </CoverBox></h2>
+          onEnd={() => { if (liveBox?.box) onChange?.('titleBox', liveBox.box); if (liveBox?.offset) onChange?.('titleOffset', liveBox.offset); if (liveBox?.zoom) onChange?.('titleZoom', liveBox.zoom); setLiveBox(null); }}>
+          {title}
+        </CoverBox></div>
         <div className="album-cover__photo-slot"><div className="album-cover__photo-wrap">
           <div
             className={`album-cover__photo${canEdit ? ' is-editable' : ''}${moving ? ' is-moving' : ''}`}
@@ -128,8 +135,8 @@ export function CoverPreview({ draft, editable = false, overrides = null, select
             aria-label={canEdit ? '표지 사진. 꾹 누른 채 끌면 위치를 옮기고, 그냥 끌면 보이는 부분을 바꿀 수 있어요.' : undefined}
           >
             {photo
-              ? <div className="album-editor__slot-image" style={cropStyle(crop)}><AlbumPhotoVisual photo={photo} draft={draft} /></div>
-              : <span>표지 사진을 골라 주세요</span>}
+              ? <div className="album-editor__slot-image" style={cropStyle(crop)}>{renderPhoto(photo)}</div>
+              : showEmpty && <span>표지 사진을 골라 주세요</span>}
           </div>
         </div></div>
         <small className="album-cover__tagline">함께 남긴 우리의 이야기</small>

@@ -835,6 +835,307 @@
   flex-direction: column;
   gap: var(--space-4);
 }
+.recipe .r-book-album {
+  height: 100%;
+  min-height: 0;
+  color: var(--ink);
+}
+.recipe .r-book-album .album-flow__header,
+.recipe .r-book-album .album-flow__footer {
+  flex: none;
+}
+.recipe .r-book-album .album-flow__body {
+  min-height: 0;
+  overflow-y: auto;
+}
+.recipe .r-book-album .album-flow__body > * {
+  flex-shrink: 0;
+}
+.recipe .r-book-album .album-flow__body:has(> .album-cover-stage) {
+  padding-block-start: 0;
+}
+.recipe .r-book-album .album-flow__body:has(> .album-cover-stage) > .album-flow__heading {
+  padding-block-start: var(--space-5);
+}
+.recipe .r-book-album .album-flow__footer {
+  position: static;
+  padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
+}
+.r-book-album .album-stage__subtle-button[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+.r-book-photo-tools {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+}
+.r-book-photo-tools .album-editor__tray-thumb img,
+.r-book-photo-tools .album-editor__photo-thumb img,
+.r-book-photo-tools .album-editor__move-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.r-book-canvas {
+  display: grid;
+  justify-items: center;
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--r-cream);
+}
+.r-book-cover-frame {
+  width: 100%;
+  margin-inline: auto;
+}
+.album-cover.r-recipe-cover--compact {
+  width: 100%;
+  box-shadow: none;
+  border-radius: 3px;
+}
+.r-recipe-cover-tile { display: block; flex: 0 0 64px; min-width: 0; }
+/* 전체 페이지 보기: 한 줄에 두 쪽씩, 표지도 내지 한 쪽과 같은 칸 크기로 두고 표지만 칸 안에서 살짝 줄인다 */
+.r-book-all-pages .r-book-cover-frame { display: grid; place-items: center; border-radius: 3px; background: var(--r-cream); }
+.r-book-all-pages .r-book-cover-frame .album-cover { width: 70%; }
+.r-book-spread-frame {
+  width: 100%;
+}
+.r-book-single-frame {
+  width: min(100%, 330px);
+}
+.r-book-page-content[data-side="left"] > :nth-child(2),
+.r-book-page-content[data-side="right"] > :first-child {
+  visibility: hidden;
+}
+.r-book-page {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  overflow: hidden;
+}
+.r-book-page__qr {
+  position: absolute;
+  z-index: 4;
+}
+.r-recipe-qr-image {
+  position: relative;
+  display: block;
+  flex: none;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--r-line);
+}
+.r-recipe-qr-image.is-compact {
+  border-radius: 3px;
+}
+.r-recipe-qr-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.r-recipe-qr-image img.is-locked {
+  filter: blur(7px) grayscale(1);
+  opacity: .55;
+}
+.r-recipe-qr-image.is-compact img.is-locked {
+  filter: blur(2px) grayscale(1);
+}
+.r-recipe-qr-image__lock {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 8px;
+  text-align: center;
+}
+.r-recipe-qr-image__lock > span {
+  border-radius: 999px;
+  padding: 6px 12px;
+  background: rgb(59 47 39 / .88);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+}
+.r-book-qr-list {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+.r-book-qr-card,
+.r-book-qr-empty {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  color: var(--r-dark);
+  font-size: 10px;
+}
+.r-book-qr-card {
+  padding: 2px 4px;
+  border-radius: 5px;
+  background: var(--r-cream);
+}
+.r-book-qr-copy {
+  display: grid;
+  min-width: 0;
+  text-align: left;
+}
+.r-book-qr-copy strong,
+.r-book-qr-copy small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.r-book-qr-copy small {
+  font-size: 8px;
+  color: var(--r-mute);
+}
+.r-book-box {
+  position: absolute;
+}
+.r-book-box__content {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+}
+.r-book-box__text {
+  font-size: 18px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.r-book-box.is-editable {
+  outline: 1.5px dashed rgb(59 47 39 / .48);
+  outline-offset: -2px;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+.r-book-box.is-editable.is-selected,
+.r-book-box.is-editable:focus-visible {
+  z-index: 3;
+  outline: 2px solid var(--r-dark);
+  outline-offset: -2px;
+}
+.r-book-box.is-editable.is-selected {
+  touch-action: none;
+}
+.r-book-box.is-slot,
+.r-book-box.is-slot.is-selected {
+  touch-action: pan-y;
+}
+.r-book-box[data-recipe-swap-source] {
+  cursor: grab;
+}
+.r-book-box.is-drop-target {
+  outline: 3px solid var(--primary);
+  outline-offset: -3px;
+}
+.r-book-box__resize {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: var(--book-resize-handle, 18px);
+  height: var(--book-resize-handle, 18px);
+  border: 2px solid var(--r-dark);
+  border-radius: 5px;
+  background: var(--surface);
+  cursor: nwse-resize;
+}
+.r-book-box__resize::before {
+  content: "";
+  position: absolute;
+  inset: -10px;
+}
+.r-book-box__warning {
+  position: absolute;
+  right: 24px;
+  bottom: 2px;
+  padding: 3px 6px;
+  border-radius: 4px;
+  color: var(--r-warn-ink);
+  background: var(--surface);
+  font-size: 12px;
+  pointer-events: none;
+}
+.r-book-canvas [role="button"]:not(.r-book-box) {
+  cursor: pointer;
+}
+.r-book-view-mode {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: var(--radius-lg);
+  background: var(--r-cream);
+}
+.r-book-view-mode .r-chip {
+  min-height: 40px;
+  text-align: center;
+}
+.r-book-layout-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.r-book-edit-panel,
+.r-book-field {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-2);
+}
+.r-book-photo-tray {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 76px;
+  justify-content: start;
+  gap: var(--space-2);
+  overflow-x: auto;
+  padding: 2px 2px var(--space-1);
+}
+.r-book-photo-tray button {
+  border: 1px solid var(--r-line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  overflow: hidden;
+}
+.r-book-photo-tray button[aria-pressed="true"] {
+  outline: 2px solid var(--r-dark);
+  outline-offset: -2px;
+}
+.r-book-photo-tray img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+.r-book-photo-tray span {
+  display: block;
+  padding: var(--space-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-xs);
+}
+.r-book-edit-panel .r-btn[aria-pressed="true"] {
+  background: var(--r-cream);
+  border-color: var(--r-dark);
+}
+.r-book-range {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 5rem minmax(0, 1fr);
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+.r-book-range input {
+  min-width: 0;
+  accent-color: var(--r-dark);
+}
 .r-steps-editor {
   display: grid;
   gap: var(--space-3);
@@ -1160,6 +1461,32 @@
   flex-direction: column;
   gap: var(--space-2);
 }
+.r-recipe-drafts {
+  display: grid;
+  gap: var(--space-2);
+}
+.r-recipe-drafts__book {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 44px;
+  text-align: left;
+}
+.r-recipe-drafts__summary {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+.r-recipe-drafts__resume {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
 .r-recipe {
   display: flex;
   align-items: center;
@@ -1387,6 +1714,11 @@
   border-top: 1px solid var(--r-line);
 }
 .r-studio-shipping label { display: grid; gap: var(--space-1); }
+.r-studio-shipping__recipient {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
 .r-studio-shipping__postcode {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

@@ -5,10 +5,10 @@ import { StudioDetailsPage, StudioDonePage, StudioIntroPage, StudioPayPage, Stud
 import { StoryVoicePage } from './StoryVoicePage.jsx';
 import { Navigate } from 'react-router-dom';
 import AddMethodPage, { CollectPage } from './AddMethodPage.jsx';
-import { BookEditPage, BookPreviewPage, BookSpecPage } from './BookPages.jsx';
+import { BookAllPages, BookEditPage, BookPreviewPage, BookSpecPage } from './BookPages.jsx';
 import { MemoCapturePage, MemoComparePage, MemoLayoutPage } from './MemoPages.jsx';
 import { ConfirmPage, DeliveryPage, PayPage, PrintStatusPage, SharePage, ViewerPage } from './OrderPages.jsx';
-import { HighlightPage, QrNewPage, QrPage, RecipeListPage, VoiceClipPage } from './QrAndListPages.jsx';
+import { HighlightPage, QrNewPage, QrPage, RecipeListPage, RecipeReadPage, VoiceClipPage } from './QrAndListPages.jsx';
 import RecipeLayout from './RecipeLayout.jsx';
 import { ProcessingPage, ResultPage } from './ResultPages.jsx';
 import { AddSourcePage, DonePage, PhotosPage, StoryEditPage, StoryQuestionsPage, StoryStartPage } from './StoryPages.jsx';
@@ -20,7 +20,7 @@ export const recipeRoutes = {
   path: '/recipe',
   element: <RecipeLayout />,
   children: [
-    { index: true, element: <Navigate to="tutorial" replace /> },
+    { index: true, element: <Navigate to="list" replace /> },
     { path: 'tutorial', element: <TutorialPage /> },
     { path: 'new', element: <AddMethodPage /> },
     { path: 'collect', element: <CollectPage /> },
@@ -54,8 +54,10 @@ export const recipeRoutes = {
     { path: 'qr/voice', element: <VoiceClipPage /> },
     { path: 'qr/play/:qrId', element: <QrPlayPage /> },
     { path: 'list', element: <RecipeListPage /> },
+    { path: 'list/:recipeKey', element: <RecipeReadPage /> },
     { path: 'book/spec', element: <BookSpecPage /> },
     { path: 'book/preview', element: <BookPreviewPage /> },
+    { path: 'book/pages', element: <BookAllPages /> },
     { path: 'book/edit', element: <BookEditPage /> },
     { path: 'order/delivery', element: <DeliveryPage /> },
     { path: 'order/confirm', element: <ConfirmPage /> },

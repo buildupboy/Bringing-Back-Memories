@@ -3,26 +3,18 @@ import { useSearchParams } from 'react-router-dom';
 import { useNavigate } from './albumNavigate.js';
 import BottomSheet from '../../components/common/BottomSheet.jsx';
 import { AlbumButton, AlbumPage, showAlbumToast } from './AlbumUI.jsx';
+import { PageCropStage, PageEditorHistory, PageEditorNavigator } from './AlbumEditorControls.jsx';
 import { albumDraft, getSelectedPhotos, useAlbumDraft } from './albumDraft.js';
 import { ALBUM_LAYOUTS, locatePhoto } from './albumLayout.js';
 import { SubtleButton } from './AlbumStage2UI.jsx';
-import AlbumPageCanvas, { AlbumPhotoVisual, cropStyle } from './AlbumPageCanvas.jsx';
-import { useCropGestures, useTrayDrag } from './albumGestures.js';
+import AlbumPageCanvas, { AlbumPhotoVisual } from './AlbumPageCanvas.jsx';
+import { useTrayDrag } from './albumGestures.js';
 import { PhotoImage } from './AlbumStage2UI.jsx';
 import { countLowResolution, describeQuality, getSlotQuality } from './albumQuality.js';
 
 const defaultCrop = { scale: 1, x: 50, y: 50, fit: 'cover' };
 
 // 선택한 칸에 사진이 보이는 모습. 사진을 끌어 보이는 부분을 맞추고, 두 손가락·마우스 휠로 확대한다.
-function CropStage({ photo, draft, crop, aspect, onChange, onCommit }) {
-  const { ref, handlers } = useCropGestures({ crop, onChange, onCommit });
-  return (
-    <div className="album-editor__crop-stage" style={{ aspectRatio: aspect, width: `min(100%, calc(52vh * ${aspect}))` }} ref={ref} {...handlers} role="img" aria-label="사진이 칸에 보이는 모습. 끌어서 위치를 바꿀 수 있어요.">
-      <div className="album-editor__slot-frame"><div className="album-editor__slot-image" style={cropStyle(crop)}><AlbumPhotoVisual photo={photo} draft={draft} /></div></div>
-    </div>
-  );
-}
-
 export default function AlbumDesignEditPage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
@@ -145,10 +137,12 @@ export default function AlbumDesignEditPage() {
 
   return <>
     <AlbumPage title={`${pageNumber}페이지 편집`} intro="사진을 선택해 배치와 표시 위치를 조정해 주세요." onBack={() => navigate(`/album/design/preview?page=${pageNumber}`)} footer={<AlbumButton onClick={() => navigate(`/album/design/preview?page=${pageNumber}`)}>편집 저장하고 미리보기</AlbumButton>}>
-      <div className="album-editor__history"><button type="button" onClick={undo} disabled={!history.past.length}>↶ 되돌리기</button><button type="button" onClick={redo} disabled={!history.future.length}>다시 실행 ↷</button></div>
+      <PageEditorHistory onUndo={undo} onRedo={redo} canUndo={Boolean(history.past.length)} canRedo={Boolean(history.future.length)} />
       <div className="album-editor__book" ref={bookRef}><AlbumPageCanvas page={page} draft={draft} selectedSlot={slotIndex} onSlotClick={setSlotIndex} previewCrop={crop} onSlotSwap={swapSlots} dropSlot={trayDrag?.over ?? null} showQuality /></div>
       <p className="album-editor__gesture-hint">사진을 끌어서 다른 칸이나 빈 칸으로 옮길 수 있어요. 터치는 칸을 길게 누른 채 끌어 주세요. 사진이 잘려 보이면 아래 '사진 보이는 부분 조정'에서 맞출 수 있어요.</p>
-      <div className="album-editor__navigator"><button type="button" disabled={pageNumber <= 1} onClick={() => setParams({ page: String(pageNumber - 1) }, { replace: true })}>← 이전</button><strong>{pageNumber} / {pages.length}페이지</strong><button type="button" disabled={pageNumber >= pages.length} onClick={() => setParams({ page: String(pageNumber + 1) }, { replace: true })}>다음 →</button></div>
+      <PageEditorNavigator label={`${pageNumber} / ${pages.length}페이지`} hasPrevious={pageNumber > 1} hasNext={pageNumber < pages.length}
+        onPrevious={() => setParams({ page: String(pageNumber - 1) }, { replace: true })}
+        onNext={() => setParams({ page: String(pageNumber + 1) }, { replace: true })} edit />
       <section className="album-stage__section"><h2>페이지 레이아웃</h2><div className="album-editor__layouts">{ALBUM_LAYOUTS.map((layout) => <button key={layout.id} type="button" className={page.layout === layout.id ? 'is-selected' : ''} aria-pressed={page.layout === layout.id} onClick={() => changeLayout(layout.id)}><span className={`album-editor__layout-icon is-${layout.id}`} aria-hidden="true">{Array.from({ length: layout.capacity }, (_, index) => <i key={index} />)}</span><strong>{layout.label}</strong></button>)}</div><p className="album-stage__muted">칸이 줄면 남는 사진은 아래 사진 트레이로 옮겨져요.</p></section>
       <section className="album-stage__section"><h2>선택한 칸 · {slotIndex + 1}번</h2><div className="album-stage__summary album-editor__selection-summary"><span>{selectedPhoto?.name || '빈 공간'}</span><strong>{selectedPhoto ? '사진 배치됨' : '사진 없음'}</strong></div>{quality && <p className={`album-editor__quality-note is-${quality.level}`} role="status">{quality.level === 'low' ? '⚠ ' : ''}{describeQuality(quality)}</p>}<div className="album-stage__actions"><SubtleButton onClick={() => { setReplacementPhotoId(null); setSheet('replace'); }}>사진 교체</SubtleButton><SubtleButton disabled={!selectedPhoto} onClick={removeFromSlot}>칸에서 빼기</SubtleButton><SubtleButton disabled={!selectedPhoto} onClick={() => { setDestinationPage(null); setDestinationSlot(null); setSheet('move'); }}>페이지 이동</SubtleButton></div></section>
       <section className="album-stage__section album-editor__tray">
@@ -161,7 +155,7 @@ export default function AlbumDesignEditPage() {
           <button type="button" className={crop.fit !== 'contain' ? 'is-selected' : ''} aria-pressed={crop.fit !== 'contain'} onClick={() => commitCrop({ ...crop, fit: 'cover' })}>꽉 채우기</button>
           <button type="button" className={crop.fit === 'contain' ? 'is-selected' : ''} aria-pressed={crop.fit === 'contain'} onClick={() => commitCrop({ ...defaultCrop, fit: 'contain' })}>전체 보이기</button>
         </div>
-        <div className="album-editor__crop-wrap"><CropStage photo={selectedPhoto} draft={draft} crop={crop} aspect={aspect} onChange={setCrop} onCommit={commitCrop} /></div>
+        <div className="album-editor__crop-wrap"><PageCropStage crop={crop} aspect={aspect} onChange={setCrop} onCommit={commitCrop}><AlbumPhotoVisual photo={selectedPhoto} draft={draft} /></PageCropStage></div>
         <p className="album-editor__gesture-hint">끌어서 위치 이동 · 두 손가락 또는 마우스 휠로 확대·축소</p>
         <details className="album-editor__crop-details"><summary>슬라이더로 세부 조정</summary><p className="album-stage__muted">슬라이더에서 손을 떼면 자동으로 저장돼요.</p><div className="album-editor__crop-controls"><label>확대 <strong>{Math.round(crop.scale * 100)}%</strong><input type="range" min="1" max="2" step="0.05" onPointerUp={() => commitCrop(crop)} onKeyUp={() => commitCrop(crop)} value={crop.scale} onChange={(event) => setCrop({ ...crop, scale: Number(event.target.value) })} /></label><label>가로 위치 <strong>{crop.x}%</strong><input type="range" min="0" max="100" onPointerUp={() => commitCrop(crop)} onKeyUp={() => commitCrop(crop)} value={crop.x} onChange={(event) => setCrop({ ...crop, x: Number(event.target.value) })} /></label><label>세로 위치 <strong>{crop.y}%</strong><input type="range" min="0" max="100" onPointerUp={() => commitCrop(crop)} onKeyUp={() => commitCrop(crop)} value={crop.y} onChange={(event) => setCrop({ ...crop, y: Number(event.target.value) })} /></label></div></details><div className="album-stage__actions"><SubtleButton onClick={resetCrop}>처음 상태로</SubtleButton></div></section>}
       {lowCount > 0 && <p className="album-editor__quality-note is-low" role="status">⚠ 해상도가 낮은 칸이 앨범 전체에 {lowCount}곳 있어요. 해당 칸에 '⚠ 해상도 낮음'이 표시돼요.</p>}

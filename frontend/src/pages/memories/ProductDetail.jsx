@@ -38,7 +38,7 @@ const content = {
       title: '레시피 하나면 시작할 수 있어요', description: '가장 자주 해 먹는 요리 하나를 먼저 담고, 다른 요리는 나중에 더해도 좋아요.',
     },
     steps: ['레시피 자료 등록', '재료와 조리 순서 확인', '표지와 구성 선택 후 미리보기'],
-    button: '레시피북 만들기', path: '/recipe/new',
+    button: '레시피북 만들기', path: '/recipe/list',
   },
   'letter-book': {
     name: '서간집', category: 'LETTER ARCHIVE', title: '소중한 편지를\n한 권의 기록으로',

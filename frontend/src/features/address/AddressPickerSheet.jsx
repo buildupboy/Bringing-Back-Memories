@@ -26,10 +26,10 @@ export function AddressSummary({ address }) {
   );
 }
 
-export default function AddressPickerSheet({ addresses, selectedId, current, onClose, onPick }) {
+export default function AddressPickerSheet({ addresses, selectedId, current, onClose, onPick, allowNew = true }) {
   const add = useAddAddress();
   const location = useLocation();
-  const [mode, setMode] = useState(addresses.length === 0 ? 'new' : 'list');
+  const [mode, setMode] = useState(allowNew && addresses.length === 0 ? 'new' : 'list');
   const [picked, setPicked] = useState(selectedId ?? addresses.find((a) => a.isDefault)?.id ?? null);
 
   const choose = () => {
@@ -59,14 +59,14 @@ export default function AddressPickerSheet({ addresses, selectedId, current, onC
               </li>
             ))}
           </ul>
-          <button type="button" className="addr-add" onClick={() => setMode('new')}>
+          {allowNew && <button type="button" className="addr-add" onClick={() => setMode('new')}>
             <Icon name="plus" size={15} /> 새 배송지 입력
-          </button>
+          </button>}
           <div className="addr-pick__foot">
             <Link to="/my/addresses" state={{ from: location.pathname + location.search }} className="addr-manage">
               배송지 관리
             </Link>
-            <button type="button" className="btn btn--primary" onClick={choose} disabled={!picked}>
+            <button type="button" className="btn btn--primary" onClick={choose} disabled={!addresses.some((address) => address.id === picked)}>
               이 배송지로 받을게요
             </button>
           </div>
