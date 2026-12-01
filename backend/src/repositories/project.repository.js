@@ -140,6 +140,10 @@ export async function findByIdForUser(userId, id) {
   return unwrap(await supabase.from('projects').select(COLUMNS).eq('user_id', userId).eq('id', id).maybeSingle());
 }
 
+export async function removeDraftForUser(userId, id) {
+  unwrap(await supabase.from('projects').delete().eq('user_id', userId).eq('id', id).eq('status', 'draft'));
+}
+
 export async function searchByTitle(userId, term, limit = 10) {
   return unwrap(
     await supabase

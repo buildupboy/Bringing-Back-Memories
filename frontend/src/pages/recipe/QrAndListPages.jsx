@@ -11,7 +11,6 @@ import { HIGHLIGHTS, QR_CAPTIONS, QRS, STATUS, VIDEOS } from './mock.js';
 import { videoHighlightOptions } from './videoRead.js';
 import { Badge, Body, Btn, Foot, Icon, RHeader, Screen } from './ui.jsx';
 
-const FREE_QR = 10; // TODO: 팀 결정 후 확정 ([N])
 
 // 화살표를 안쪽에 둔 드롭다운 스타일 (브라우저 기본 화살표는 칸 끝에 붙는다)
 const SELECT_STYLE = {
@@ -155,7 +154,6 @@ export function QrPage() {
         ))}
         <div className="r-row r-row--between">
           <Btn kind="line" small onClick={() => navigate('/recipe/qr/new')}>+ QR 추가</Btn>
-          <span className="r-small">책 전체 무료 {FREE_QR}개 중 {allQrs.length + 3}개 사용</span>
         </div>
         <p className="r-small">QR을 책의 어느 쪽에 넣을지는 책 편집의 “QR” 도구에서 정해요.</p>
 
@@ -451,7 +449,7 @@ export function QrNewPage() {
             </div>
           </section>
         )}
-        <div className="r-notice r-notice--soft"><Icon name="info" size={18} /> 책 전체 무료 QR {FREE_QR}개를 넘으면 개당 [추가 가격]이 붙어요. 결제할 때 한 번에 계산돼요</div>
+        <div className="r-notice r-notice--soft"><Icon name="info" size={18} /> 목소리 QR은 책당 5건 포함, 초과 시 건당 500원이에요. 동영상 QR은 건당 1,500원이에요.</div>
       </Body>
       <Foot>
         <Btn onClick={() => openContent(available[0])}>

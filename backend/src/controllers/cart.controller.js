@@ -1,6 +1,11 @@
 // controller: req 에서 값을 꺼내 service 를 부르고 ok() 로 응답한다. 그 이상 하지 않는다.
 import * as cartService from '../services/cart.service.js';
 import { ok } from '../utils/response.js';
+import { estimateRecipeBook } from '../services/recipeBookPricing.js';
+
+export function getRecipeBookEstimate(req, res) {
+  res.json(ok(estimateRecipeBook(req.body)));
+}
 
 export async function getCart(req, res) {
   res.json(ok(await cartService.getCart(req.user)));

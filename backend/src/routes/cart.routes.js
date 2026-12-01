@@ -5,6 +5,7 @@ import { requireAuth } from '../middlewares/requireAuth.js';
 
 const router = Router();
 
+router.post('/recipe-estimate', cartController.getRecipeBookEstimate);
 router.use(requireAuth);
 
 router.get('/', cartController.getCart);                // 줄 + 금액 · 합계 · 배송비 (get_cart)
