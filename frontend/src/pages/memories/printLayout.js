@@ -1,3 +1,4 @@
+import { letterPaper } from './letterPaper.js';
 export const PRINT_SPEC = Object.freeze({ trimWidthMm: 148, trimHeightMm: 210, bleedMm: 5, sheetWidthMm: 158, sheetHeightMm: 220, targetPages: 32, textWidthPx: 420, linesPerPage: 27 });
 export function imageScale(value) {
   return typeof value === 'number' && Number.isFinite(value) ? Math.max(40, Math.min(100, value)) : 100;
@@ -36,7 +37,7 @@ export function buildPrintLayout(book, measure) {
   if (!letters.length) errors.push('출력할 편지가 없어요.');
   for (const [index, letter] of letters.entries()) {
     let lines = [];
-    const flush = () => { if (lines.length) { pages.push({ type: 'text', lines }); lines = []; } };
+    const flush = () => { if (lines.length) { pages.push({ type: 'text', lines, paper: letter.inclusion === '원본만' ? 'white' : letterPaper(book, letter) }); lines = []; } };
     const text = value => {
       for (const line of wrapPrintText(value, measure)) {
         if (lines.length === PRINT_SPEC.linesPerPage) flush();

@@ -101,7 +101,7 @@ export default function HandwritingGlyphEditor({ recordKey, sample, onChange }) 
     {glyphs.map(glyph => <span key={glyph.id} style={{display:'inline-flex', alignItems:'center', margin:'4px'}}><img className="memory__thumb" src={glyph.data} alt={`저장한 글자 ${glyph.label}`} /><span>{glyph.label}</span><button type="button" disabled={busy} onClick={() => removeGlyph(glyph.id)} aria-label={`${glyph.label} 삭제`}>삭제</button></span>)}
     <label className="memory__field">모은 글자로 문장 미리보기<input value={preview} maxLength={120} onChange={event => setPreview(event.target.value)} /></label>
     <div aria-label={`미리보기: ${preview}`} style={{lineHeight:2}}>{[...preview.normalize('NFC')].map((char, i) => { const glyph = [...glyphs].reverse().find(item => item.label === char); return glyph ? <img key={i} src={glyph.data} alt="" style={{width:'1.4em',height:'1.4em',objectFit:'contain',verticalAlign:'middle'}} /> : <span key={i}>{char}</span>; })}</div>
-    <p>등록하지 않은 글자는 기본 글씨로 표시돼요. 이 화면은 모은 이미지의 미리보기이며, 글꼴 파일 생성과 서간집 적용은 아직 지원하지 않아요. 계정에 보관하려면 샘플을 수정한 뒤 다시 계정에 저장해 주세요.</p>
+    <p>등록하지 않은 글자는 기본 글씨로 표시돼요. 모은 글자를 편지 미리보기에 적용할 수 있어요. 글꼴 파일 생성과 인쇄 PDF 적용은 아직 지원하지 않아요. 계정에 보관하려면 샘플을 수정한 뒤 다시 계정에 저장해 주세요.</p>
     {error && <p role="alert">{error}</p>}
   </section>;
 }

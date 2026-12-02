@@ -28,7 +28,7 @@ const sentences = [
   '함께한 시간은 무엇과도 바꿀 수 없는 선물이에요.',
 ];
 
-export default function HandwritingSamples({ initialFile = null }) {
+export default function HandwritingSamples({ initialFile = null, onApply }) {
   const [mode, setMode] = useState('간편');
   const [open, setOpen] = useState(Boolean(initialFile));
   const [name, setName] = useState('');
@@ -60,8 +60,8 @@ export default function HandwritingSamples({ initialFile = null }) {
   };
   const selected = mode === '간편' ? sentences.slice(0, 5) : sentences;
   return <section className="memory__card">
-    <h3>손글씨 글꼴 샘플 준비</h3>
-    <p>직접 쓴 글씨 사진을 등록해 다음에 다시 확인할 수 있어요. 글꼴 생성과 서간집 적용은 아직 지원하지 않아요.</p>
+    <h3>내 손글씨로 꾸미기</h3>
+    <p>사진에서 글자를 모아 편지 미리보기에 적용해요. 등록하지 않은 글자는 기본 글씨로 표시돼요. 글꼴 파일을 생성하는 기능은 아직 지원하지 않아요.</p>
     <button type="button" className="memory__secondary" onClick={() => setOpen(!open)}>{open ? '샘플 안내 닫기' : '샘플 작성 안내 보기'}</button>
     {open && <div>
       <p>{initialFile ? '현재 편지 사진으로 손글씨 샘플을 준비해요.' : '편지나 손글씨 사진을 선택해 주세요.'}</p><details><summary>새로 작성할 문장이 필요하다면</summary><p>밝은 곳에서 그림자 없이 촬영해 주세요. 문장 수는 실험용이에요.</p>
@@ -77,7 +77,7 @@ export default function HandwritingSamples({ initialFile = null }) {
       <details><summary>계정에 보관하거나 불러오기</summary><p>계정에 저장하면 다른 기기에서 불러올 수 있어요. 저장할 때 계정에 있던 샘플 모음은 현재 이 기기의 모음으로 교체돼요.</p>
       <div className="memory__row"><button type="button" className="memory__secondary" disabled={busy || backup.isPending || restore.isPending} onClick={async () => { if (!window.confirm('계정에 저장된 손글씨 샘플 모음을 이 기기의 샘플로 교체할까요?')) return; try { const items = await listRecords('re-handwriting-sample-'); await backup.mutateAsync({ samples: items }); setMessage('손글씨 샘플을 계정에 저장했어요.'); } catch (error) { setMessage(error.message || '계정에 저장하지 못했어요.'); } }}>계정에 샘플 저장</button><button type="button" className="memory__secondary" disabled={busy || backup.isPending || restore.isPending} onClick={async () => { try { const result = await restore.mutateAsync(); const samples = result?.draft?.samples; if (result?.version !== 1 || result.type !== 'handwriting-samples' || !Array.isArray(samples) || samples.some(item => typeof item?.key !== 'string' || !/^re-handwriting-sample-[0-9a-f-]{36}$/i.test(item.key) || !item.value || !Array.isArray(item.value.files))) throw new Error('저장된 샘플 형식이 올바르지 않아요.'); for (const item of samples) await writeRecord(item.key, item.value); await refresh(); setMessage('계정에서 샘플을 불러왔어요. 같은 샘플은 계정에 저장된 내용으로 바뀌었어요.'); } catch (error) { setMessage(error.message || '계정에서 불러오지 못했어요.'); } }}>계정에서 불러오기</button></div>
       </details>{!saved.length && <p>저장된 샘플이 없어요.</p>}
-      {saved.map(({ key, value }) => <details key={key} open={activeKey === key} onToggle={event => { if (event.currentTarget.open) setActiveKey(key); else if (activeKey === key) setActiveKey(null); }}><summary>{value.name} · 사진 {value.files.length}장</summary><HandwritingGlyphEditor recordKey={key} sample={value} onChange={refresh} /><button type="button" disabled={busy} onClick={async () => { if (!window.confirm(`‘${value.name}’ 샘플을 삭제할까요?`)) return; setBusy(true); try { await deleteRecord(key); await refresh(); setMessage('샘플을 삭제했어요.'); } catch { setMessage('샘플을 삭제하지 못했어요.'); } finally { setBusy(false); } }}>샘플 삭제</button></details>)}
+      {saved.map(({ key, value }) => <details key={key} open={activeKey === key} onToggle={event => { if (event.currentTarget.open) setActiveKey(key); else if (activeKey === key) setActiveKey(null); }}><summary>{value.name} · 사진 {value.files.length}장</summary><HandwritingGlyphEditor recordKey={key} sample={value} onChange={refresh} />{onApply && <button type="button" className="memory__primary" disabled={!value.glyphs?.length} onClick={() => { onApply({ name: value.name, glyphs: value.glyphs.map(({ label, data }) => ({ label, data })) }); setMessage('모은 글자를 이 편지에 적용했어요.'); }}>모은 손글씨를 이 편지에 적용</button>}<button type="button" disabled={busy} onClick={async () => { if (!window.confirm(`‘${value.name}’ 샘플을 삭제할까요?`)) return; setBusy(true); try { await deleteRecord(key); await refresh(); setMessage('샘플을 삭제했어요.'); } catch { setMessage('샘플을 삭제하지 못했어요.'); } finally { setBusy(false); } }}>샘플 삭제</button></details>)}
       {message && <p role="status">{message}</p>}
     </div>}
   </section>;

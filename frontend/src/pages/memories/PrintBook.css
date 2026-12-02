@@ -14,7 +14,7 @@
   .memory > .memory__header, .memory__body > :not(.print-book) { display: none !important; }
   .memory__body { display: block; padding: 0; }
   .print-book { display: block; width: 158mm; margin: 0; padding: 0; color: black; background: white; font-family: sans-serif; }
-  .print-book__page { width: 158mm; height: 220mm; position: relative; box-sizing: border-box; overflow: hidden; break-after: page; page-break-after: always; background: white; }
+  .print-book__page { width: 158mm; height: 220mm; position: relative; box-sizing: border-box; overflow: hidden; break-after: page; page-break-after: always; }
   .print-book__page:last-child { break-after: auto; page-break-after: auto; }
   .print-book__lines { position: absolute; left: 20mm; top: 22mm; width: 118mm; font: 10pt / 5.2mm sans-serif; }
   .print-book__line { height: 5.2mm; white-space: pre; overflow: visible; }
@@ -22,3 +22,5 @@
   .print-book__image img { position:absolute; display: block; object-fit: contain; }
   .print-book__number { position: absolute; left: 20mm; right: 20mm; bottom: 12mm; text-align: center; font: 8pt / 1 sans-serif; }
 }
+
+.print-book__text-preview { min-height: 200px; padding: 16px; }

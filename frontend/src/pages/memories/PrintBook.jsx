@@ -20,7 +20,7 @@ function loadImage(page) {
 }
 
 function PrintPage({ page, index }) {
-  return <section className="print-book__page">
+  return <section className={`print-book__page letter-paper--${page.type === 'text' ? page.paper : 'white'}`}>
     {page.type === 'text' && <div className="print-book__lines">{page.lines.map((line, i) => <div className="print-book__line" key={i}>{line || '\u00a0'}</div>)}</div>}
     {page.type === 'image' && <div className="print-book__image"><img src={page.src} alt={page.label} style={imagePlacement(page.scale, page.x, page.y)} /></div>}
     {page.type !== 'blank' && <span className="print-book__number">{index + 1}</span>}
@@ -74,15 +74,16 @@ export default function PrintBook({ book, collapsible = false }) {
   const page = layout?.pages[current];
   const controls = <section className="memory__card print-book__controls">
       <h3>인쇄 내지 · 32쪽</h3>
+      {book.letters?.some(letter => letter.handwriting?.glyphs?.length) && <p className="memory__error">손글씨로 꾸민 글자는 인쇄 내지 PDF에 아직 적용되지 않으며 기본 글씨로 출력돼요.</p>}
       <p>편지와 사진을 내지 32쪽으로 나눠요. 남는 쪽은 빈 페이지로 채우며, 표지는 포함하지 않아요.</p>
       {!layout || !images ? <p role="status">인쇄 페이지와 이미지를 확인하고 있어요…</p> : <>
         <p>내용 {layout.usedPages}쪽 · 빈 페이지 {layout.blankPages}쪽 · 목표 {PRINT_SPEC.targetPages}쪽</p>
         {layout.errors.map(error => <p className="memory__error" role="alert" key={error}>{error}</p>)}
         {invalidImages.map(item => <p className="memory__error" role="alert" key={item.label}>{item.label}: 이미지를 읽을 수 없어요.</p>)}
         {lowResolution.map(item => <p className="memory__error" key={item.label}>{item.label}: 약 {item.dpi}dpi로, 권장 300dpi보다 낮아요.</p>)}
-        {layout.pages.length > 0 && <><label className="memory__field">페이지 확인<select value={current} onChange={event => setCurrent(Number(event.target.value))}>{layout.pages.map((item, index) => <option key={index} value={index}>{index + 1}쪽 · {item.type === 'blank' ? '빈 페이지' : item.type === 'image' ? item.label : '편지 글'}</option>)}</select></label><div className="print-book__preview">{page?.type === 'text' ? <pre>{page.lines.join('\n')}</pre> : page?.type === 'image' ? <div className="print-book__preview-sheet"><div className="print-book__preview-area"><img src={page.src} alt={page.label} style={imagePlacement(page.scale, page.x, page.y)} /></div></div> : <p>빈 페이지</p>}</div></>}
+        {layout.pages.length > 0 && <><label className="memory__field">페이지 확인<select value={current} onChange={event => setCurrent(Number(event.target.value))}>{layout.pages.map((item, index) => <option key={index} value={index}>{index + 1}쪽 · {item.type === 'blank' ? '빈 페이지' : item.type === 'image' ? item.label : '편지 글'}</option>)}</select></label><div className="print-book__preview">{page?.type === 'text' ? <pre className={`print-book__text-preview letter-paper--${page.paper}`}>{page.lines.join('\n')}</pre> : page?.type === 'image' ? <div className="print-book__preview-sheet"><div className="print-book__preview-area"><img src={page.src} alt={page.label} style={imagePlacement(page.scale, page.x, page.y)} /></div></div> : <p>빈 페이지</p>}</div></>}
       </>}
-      <p>내지 작업 크기 158 × 220mm · A5 재단 148 × 210mm · 사방 도련 5mm. 인쇄 창에서 배율 100%, 여백 없음, 머리글·바닥글 끄기를 확인해 주세요.</p>
+      <p>내지 작업 크기 158 × 220mm · A5 재단 148 × 210mm · 사방 도련 5mm. 인쇄 창에서 배율 100%, 여백 없음, 머리글·바닥글 끄기와 배경 그래픽 인쇄를 확인해 주세요.</p>
       <button type="button" className="memory__secondary" disabled={!canPrint} onClick={() => window.print()}>32쪽 내지 PDF 저장</button>
       <label className="memory__field">저장한 내지 PDF 검사<input type="file" accept="application/pdf,.pdf" disabled={pdfBusy} onChange={checkPdf} /></label>
       {pdfBusy && <p role="status">PDF를 확인하고 있어요…</p>}

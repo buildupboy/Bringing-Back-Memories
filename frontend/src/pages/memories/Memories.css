@@ -1,4 +1,4 @@
-﻿@import url('https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&display=swap');
 .memory { max-width:var(--app-max-width); min-height:100dvh; margin:auto; background:var(--bg); color:var(--ink); }
 .memory__header { position:sticky; top:0; z-index:2; display:flex; align-items:center; justify-content:space-between; height:60px; padding:0 var(--space-4); background:var(--bg); border-bottom:1px solid var(--border); }
 .memory__header h1 { font-size:var(--text-md); } .memory__header button,.memory__header span { width:36px; font-size:28px; text-align:left; }
@@ -138,3 +138,7 @@
 .memory__album-choice { display:flex; gap:var(--space-3); align-items:center; width:100%; }
 .memory__album-choice small { display:block; color:var(--sub); margin-top:var(--space-1); }
 .memory__album-icon { display:grid; place-items:center; flex:none; width:48px; height:48px; background:var(--primary-soft); border-radius:var(--radius-sm); color:var(--primary); font-size:24px; }
+.memory__letter-cover { width:min(100%,338px); margin:0 auto; } .memory__letter-cover > p { text-align:center; }
+.memory__page-text { padding:16px; }
+.memory__handwritten-glyph { display:inline-block; width:1.4em; height:1.4em; object-fit:contain; vertical-align:middle; }
+.memory__ocr-comparison { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; align-items:start; } .memory__ocr-original { min-width:0; max-height:360px; overflow:auto; } .memory__ocr-original h4 { margin:0 0 6px; } .memory__ocr-original figure { margin:0 0 8px; } .memory__ocr-original img { display:block; width:100%; height:auto; } .memory__ocr-original figcaption { font-size:12px; } .memory__ocr-comparison textarea { min-height:240px; } @media (max-width:380px) { .memory__ocr-comparison { grid-template-columns:1fr; } .memory__ocr-original { max-height:240px; } }

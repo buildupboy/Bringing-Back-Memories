@@ -1,0 +1,9 @@
+﻿.letter-paper-picker { display:grid; gap:12px; }
+.letter-paper-picker h3, .letter-paper-picker p { margin:0; }
+.letter-paper-picker__choices { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+.letter-paper-picker__choices button { display:grid; gap:5px; padding:5px; border:1px solid var(--border); border-radius:var(--radius-sm); font-size:12px; }
+.letter-paper-picker__choices button[aria-pressed=true] { outline:2px solid var(--primary); }
+.letter-paper-picker__swatch { display:block; height:56px; border:1px solid #ddd; }
+.letter-paper-picker__preview { min-height:140px; padding:20px; border:1px solid var(--border); overflow-wrap:anywhere; }
+.letter-paper-picker__preview p { white-space:pre-wrap; max-height:160px; overflow:auto; }
+.letter-paper-picker__actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
