@@ -3,6 +3,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import * as repo from '../repositories/album.repository.js';
 import * as bookSpecRepository from '../repositories/book_spec.repository.js';
 import { PAPER_CODE, SIZE_CODE } from './albumPricing.js';
+import { canRestoreMime, isRestoreConfigured, restoreImage } from './ai/restore.js';
 import { AppError } from '../utils/AppError.js';
 
 const IMAGE_EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/avif': 'avif' };
@@ -177,6 +178,109 @@ export async function requestRestore(user, projectId, body) {
   if (found.length !== photoIds.length) throw new AppError(400, 'PHOTO_NOT_IN_ALBUM', '이 사진첩에 없는 사진이 포함돼 있어요.');
   const job = await repo.replaceRestoreRequest(projectId, photoIds, { options });
   return { jobId: job.id, requested: photoIds.length };
+}
+
+// ── 실제 AI 복원 ────────────────────────────────────────────────────────────
+// 사진 1장당 무료로 성공할 수 있는 복원은 1회. 실패한 시도는 횟수에 세지 않아 무료로 다시 할 수 있고,
+// 성공한 뒤 다시 복원하려면 추가 횟수(restore_extra_attempts)를 사야 한다. 추가 횟수는 주문 금액(restore_retry)에 더해진다.
+export const FREE_RESTORE_ATTEMPTS = 1;
+const MAX_RESTORE_PHOTOS = 100;
+const RESTORE_CONCURRENCY = 2;
+const allowedAttempts = (photo) => FREE_RESTORE_ATTEMPTS + (photo.restore_extra_attempts ?? 0);
+
+// AI 복원을 시작한다. 작업은 백그라운드에서 진행되고, 진행 상황은 getRestoreState 로 조회한다.
+// 서버가 재시작되면 진행 중이던 작업은 멈춘다(상태가 queued/running 으로 남는다) — 운영 단계에서 재큐잉이 필요하다.
+export async function startRestore(user, projectId, body = {}) {
+  await ownedProject(user.id, projectId);
+  if (!isRestoreConfigured()) throw new AppError(503, 'RESTORE_NOT_CONFIGURED', 'AI 복원을 아직 사용할 수 없어요.');
+  const photoIds = [...new Set(Array.isArray(body.photoIds) ? body.photoIds.filter((id) => typeof id === 'string') : [])];
+  if (!photoIds.length) throw new AppError(400, 'PHOTOS_REQUIRED', '복원할 사진을 선택해 주세요.');
+  if (photoIds.length > MAX_RESTORE_PHOTOS) throw new AppError(400, 'TOO_MANY_PHOTOS', `한 번에 복원할 수 있는 사진은 ${MAX_RESTORE_PHOTOS}장까지예요.`);
+  const options = (Array.isArray(body.options) ? body.options : []).filter((item) => RESTORE_OPTIONS.has(item));
+  if (!options.length) throw new AppError(400, 'RESTORE_OPTION_REQUIRED', '복원 옵션을 선택해 주세요.');
+
+  const photos = await repo.findPhotosForRestore(projectId, photoIds);
+  if (photos.length !== photoIds.length) throw new AppError(400, 'PHOTO_NOT_IN_ALBUM', '이 사진첩에 없는 사진이 포함돼 있어요.');
+  if (photos.some((photo) => !canRestoreMime(photo.mime_type))) throw new AppError(400, 'UNSUPPORTED_IMAGE', 'JPG · PNG · WEBP 사진만 복원할 수 있어요.');
+  // 이미 복원에 성공해 횟수를 다 쓴 사진은, 사용자가 추가 요금에 동의했을 때(paidRetry)만 다시 복원한다.
+  const exhausted = photos.filter((photo) => (photo.restore_attempts ?? 0) >= allowedAttempts(photo));
+  if (exhausted.length && body.paidRetry !== true) {
+    throw new AppError(402, 'RESTORE_PAYMENT_REQUIRED', '이미 복원한 사진이에요. 다시 복원하려면 추가 요금이 필요해요.');
+  }
+  if (await repo.findActiveRestoreJob(projectId)) throw new AppError(409, 'RESTORE_IN_PROGRESS', '이미 복원이 진행 중이에요. 끝난 뒤 다시 시도해 주세요.');
+  for (const photo of exhausted) await repo.setPhotoExtraAttempts(photo.id, (photo.restore_extra_attempts ?? 0) + 1); // 요금은 주문 금액에 더해진다
+
+  const { job, results } = await repo.createRestoreRun(projectId, photoIds, { options });
+  processRestoreRun({ userId: user.id, projectId, job, results, photos, options })
+    .catch((error) => console.error('[album.service] restore run', error?.message));
+  return { jobId: job.id, requested: photoIds.length, status: 'queued' };
+}
+
+async function processRestoreRun({ userId, projectId, job, results, photos, options }) {
+  await repo.updateRestoreJob(job.id, { status: 'running', started_at: new Date().toISOString() });
+  const byId = new Map(photos.map((photo) => [photo.id, photo]));
+  let completed = 0;
+  let failed = 0;
+  const queue = [...results];
+
+  const worker = async () => {
+    for (let result = queue.shift(); result; result = queue.shift()) {
+      const photo = byId.get(result.photo_id);
+      await repo.updateRestoreResult(result.id, { status: 'processing' });
+      try {
+        const original = await repo.downloadObject(photo.original_bucket, photo.original_path);
+        const restored = await restoreImage(original, photo.mime_type, options);
+        const path = `${userId}/${projectId}/restored/${randomUUID()}.png`;
+        await repo.uploadObject('album-photos', path, restored.buffer, restored.mime);
+        await repo.updateRestoreResult(result.id, { status: 'completed', restored_bucket: 'album-photos', restored_path: path, completed_at: new Date().toISOString() });
+        await repo.setPhotoAttempts(photo.id, (photo.restore_attempts ?? 0) + 1); // 성공한 복원만 횟수에 센다
+        completed += 1;
+      } catch (error) {
+        console.error('[album.service] restore photo', error?.code ?? '', error?.detail ?? '', error?.message ?? '');
+        failed += 1;
+        await repo.updateRestoreResult(result.id, { status: 'failed', error_code: String(error?.detail ?? error?.code ?? 'RESTORE_FAILED').slice(0, 60) }).catch(() => {});
+      }
+      await repo.updateRestoreJob(job.id, { completed_count: completed }).catch(() => {});
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(RESTORE_CONCURRENCY, results.length) }, worker));
+  await repo.updateRestoreJob(job.id, { status: completed ? 'done' : 'failed', completed_count: completed, finished_at: new Date().toISOString(), ...(failed && { error_code: 'PARTIAL_FAILURE' }) });
+}
+
+// 사진별 복원 상태 · 결과(임시 열람 주소) · 남은 무료 횟수
+export async function getRestoreState(user, projectId) {
+  await ownedProject(user.id, projectId);
+  const { results, photos } = await repo.listRestoreState(projectId);
+  const latest = new Map();
+  for (const result of results) if (!latest.has(result.photo_id)) latest.set(result.photo_id, result); // 최신순이라 처음 만난 것이 최신
+  const items = await Promise.all(photos.filter((photo) => latest.has(photo.id)).map(async (photo) => {
+    const result = latest.get(photo.id);
+    const done = results.find((item) => item.photo_id === photo.id && item.status === 'completed'); // 재생성이 실패해도 직전 성공본을 보여 준다
+    return {
+      photoId: photo.id,
+      status: result.status,
+      errorCode: result.error_code ?? null,
+      restoredUrl: done ? await repo.signedUrl(done.restored_bucket, done.restored_path) : null,
+      attempts: photo.restore_attempts, allowedAttempts: allowedAttempts(photo),
+      remainingAttempts: Math.max(0, allowedAttempts(photo) - photo.restore_attempts),
+      expert: photo.expert_restore,
+    };
+  }));
+  const active = items.some((item) => item.status === 'requested' || item.status === 'processing');
+  const extraAttempts = photos.reduce((sum, photo) => sum + (photo.restore_extra_attempts ?? 0), 0);
+  return { items, active, freeAttempts: FREE_RESTORE_ATTEMPTS, extraAttempts };
+}
+
+// "AI 복원한 사진을 전문가 복원도 진행할까요?" 의 답. yes 면 복원이 끝난 사진 전부에 전문가 복원을 신청한다(사진당 요금).
+export async function setExpertRestore(user, projectId, body = {}) {
+  await ownedProject(user.id, projectId);
+  if (typeof body.expert !== 'boolean') throw new AppError(400, 'INVALID_INPUT', 'expert 값은 true 또는 false 여야 해요.');
+  const { results } = await repo.listRestoreState(projectId);
+  const restoredIds = [...new Set(results.filter((item) => item.status === 'completed').map((item) => item.photo_id))];
+  if (body.expert && !restoredIds.length) throw new AppError(400, 'NO_RESTORED_PHOTOS', 'AI 복원이 끝난 사진이 없어요.');
+  await repo.setExpertRestore(projectId, body.expert ? restoredIds : null, body.expert);
+  await repo.setRestoreScope(projectId, body.expert ? 'expert' : 'basic');
+  return { expert: body.expert, photoCount: body.expert ? restoredIds.length : 0 };
 }
 
 export async function deletePhoto(user, photoId) {

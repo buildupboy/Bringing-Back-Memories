@@ -1,4 +1,5 @@
 import { getFinalPhotoVersion } from './albumRestoration.js';
+import { useRestoredPhotos } from './albumRestored.js';
 import { PhotoImage } from './AlbumStage2UI.jsx';
 import { useSlotGestures } from './albumGestures.js';
 import { getSlotQuality } from './albumQuality.js';
@@ -8,6 +9,7 @@ import { TEX } from '../recipe/materials.js';
 const PAGE_TEXTURES = { matte: TEX.fine, textured: TEX.fiber };
 
 export function AlbumPhotoVisual({ photo, draft }) {
+  useRestoredPhotos(draft.serverProjectId, draft.restoration.targetIds.length > 0); // 복원본 주소가 도착하면 다시 그린다.
   if (!photo) return <span className="album-editor__missing">사진을 찾을 수 없어요</span>;
   const final = getFinalPhotoVersion(draft, photo.id);
   if (final.version === 'restored' && final.asset?.url) return <img src={final.asset.url} alt={photo.name} />;

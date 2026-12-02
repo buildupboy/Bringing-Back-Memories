@@ -12,6 +12,7 @@ export function getAlbumOrderSummary(draft) {
   const voiceCount = Object.entries(draft.qrLinks).filter(([photoId, recordingId]) => ids.has(photoId) && recordingIds.has(recordingId)).length;
   const videoQrCount = draft.videoQrPhotoIds.filter((id) => ids.has(id) && draft.videoQrVideos[id] && draft.videoQrStatus[id] === 'linked').length;
   const restoreRequestCount = photos.filter((photo) => isRestorationRequested(draft, photo.id)).length;
+  const expertRestoreCount = draft.restoration.expert ? restoreRequestCount : 0;
   const design = draft.albumDesign;
   return {
     title: design.cover.title.trim(),
@@ -24,6 +25,8 @@ export function getAlbumOrderSummary(draft) {
     coverPhoto: photos.find((photo) => photo.id === design.cover.photoId) || null,
     mailRequest: Number(draft.mailRequest.quantity) > 0 ? `${draft.mailRequest.quantity}장 접수 정보 입력 · 디지털 사진 미등록` : '접수 정보 없음',
     restoreRequestCount,
+    expertRestoreCount,
+    restoreRetryCount: draft.restoration.retryCount || 0,
     voiceCount,
     videoQrCount,
   };

@@ -33,6 +33,9 @@ export function priceAlbumExtras(options, spec = {}) {
   if (paperRow) items.push({ key: 'paper', label: '내지 용지', once: false, amount: paperRow.price_delta, detail: paperRow.label });
 
   addOver('restore', 'restore', 'AI 사진 복원', count(spec.restoreCount), '장', true);
+  // 쓰지 않았으면 견적에 줄 자체를 넣지 않는다.
+  if (count(spec.expertCount)) addOver('expert', 'expert_restore', '전문가 복원', count(spec.expertCount), '장', true);
+  if (count(spec.retryCount)) addOver('retry', 'restore_retry', 'AI 복원 다시 하기', count(spec.retryCount), '회', true);
   addOver('voice', 'voice_qr', '목소리 QR', count(spec.voiceCount), '건', true);
   addOver('video', 'video_qr', '동영상 QR', count(spec.videoCount), '건', true);
 

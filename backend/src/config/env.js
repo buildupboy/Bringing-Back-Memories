@@ -19,6 +19,7 @@ export const env = Object.freeze({
   // OpenAI 키는 음성 인식과 대체 AI 정리에 사용한다. backend/.env 에만 둔다.
   openaiApiKey: (process.env.OPENAI_API_KEY ?? '').trim(),
   openaiRecipeModel: (process.env.OPENAI_RECIPE_MODEL ?? '').trim() || 'gpt-5.4-mini',
+  openaiRestoreModel: (process.env.OPENAI_RESTORE_MODEL ?? '').trim() || 'gpt-image-2.6-sunburst',
   openaiTranscribeModel: (process.env.OPENAI_TRANSCRIBE_MODEL ?? '').trim() || 'whisper-1',
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
   clovaOcrUrl: (process.env.CLOVA_OCR_INVOKE_URL || process.env.CLOVA_OCR_URL || '').trim(),
