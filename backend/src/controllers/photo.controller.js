@@ -90,6 +90,18 @@ export async function requestRestore(req, res) {
   res.status(201).json(ok(await albumService.requestRestore(req.user, id(req.params.projectId, '사진첩'), req.body ?? {})));
 }
 
+export async function startRestore(req, res) {
+  res.status(202).json(ok(await albumService.startRestore(req.user, id(req.params.projectId, '사진첩'), req.body ?? {})));
+}
+
+export async function getRestoreState(req, res) {
+  res.json(ok(await albumService.getRestoreState(req.user, id(req.params.projectId, '사진첩'))));
+}
+
+export async function setExpertRestore(req, res) {
+  res.json(ok(await albumService.setExpertRestore(req.user, id(req.params.projectId, '사진첩'), req.body ?? {})));
+}
+
 export async function deletePhoto(req, res) {
   await albumService.deletePhoto(req.user, id(req.params.photoId, '사진'));
   res.json(ok({ removed: true }));

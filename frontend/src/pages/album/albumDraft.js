@@ -57,7 +57,7 @@ function createInitialState() {
   videoQrStatus: {},
   contentSkipped: false,
   contentComplete: false,
-  restoration: { targetIds: [], options: ['color'], confirmed: false, skipped: false },
+  restoration: { targetIds: [], options: ['color'], confirmed: false, skipped: false, runRequested: false, expert: null, retryCount: 0 },
   albumDesign: { size: 'square', paper: ALBUM_PAPERS[0].id, pageCount: 1, pageCountCustomized: false, pages: [], generatedSpec: null, confirmed: false, cover: { style: 'classic', title: '우리 가족의 사진첩', photoId: null }, coverComplete: false },
   application: { values: { ...emptyAlbumApplication }, revision: 0, reviewedRevision: null, reviewedAlbumSignature: null, submitted: false },
   };
@@ -470,7 +470,21 @@ export const albumDraft = {
     return true;
   },
   skipRestoration() {
-    change((current) => ({ ...current, restoration: { ...current.restoration, targetIds: [], confirmed: true, skipped: true } }));
+    change((current) => ({ ...current, restoration: { ...current.restoration, targetIds: [], confirmed: true, skipped: true, runRequested: false, expert: null } }));
+  },
+  // 복원 진행 화면이 한 번만 AI 복원을 시작하도록, 시작 요청을 표시했다가 시작할 때 지운다.
+  beginRestoreRun() {
+    change((current) => ({ ...current, restoration: { ...current.restoration, runRequested: true, expert: null, confirmed: false, skipped: false } }));
+  },
+  endRestoreRun() {
+    change((current) => ({ ...current, restoration: { ...current.restoration, runRequested: false } }));
+  },
+  setRestoreRetryCount(retryCount) {
+    if ((state.restoration.retryCount ?? 0) === retryCount) return;
+    change((current) => ({ ...current, restoration: { ...current.restoration, retryCount } }));
+  },
+  setRestoreExpert(expert) {
+    change((current) => ({ ...current, restoration: { ...current.restoration, expert: Boolean(expert) } }));
   },
   setAlbumSize(size) {
     if (!['square', 'portrait', 'landscape'].includes(size)) return;

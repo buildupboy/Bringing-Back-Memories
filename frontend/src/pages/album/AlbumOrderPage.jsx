@@ -37,10 +37,11 @@ function AlbumSummary({ draft, summary, cover = false }) {
 
 function FeatureSummary({ summary }) {
   return <section className="album-order__section"><h2>추가 기능</h2><DetailList rows={[
-    ['AI 복원 요청', `${summary.restoreRequestCount}장 · 제작 신청 후 검토`],
+    ['AI 복원', `${summary.restoreRequestCount}장`],
+    ['전문가 복원', summary.expertRestoreCount ? `${summary.expertRestoreCount}장 신청` : '신청 안 함'],
     ['목소리 QR', `${summary.voiceCount}건 연결`],
     ['동영상 QR', `${summary.videoQrCount}건 연결`],
-  ]} /><p className="album-order__hint">제작 신청 후 AI 복원과 전문가 검수를 거쳐, 필요할 때 추가로 보정해 드려요. QR 코드는 인쇄 단계에서 만들어 사진첩에 넣어요.</p></section>;
+  ]} /><p className="album-order__hint">전문가 복원을 신청한 사진은 제작 신청 후 전문가가 한 번 더 보정해요. QR 코드는 인쇄 단계에서 만들어 사진첩에 넣어요.</p></section>;
 }
 
 // 쪽수·용지·복원·QR 요금은 서버가 요금표(DB)로 계산해 보내 준다. 청구 금액은 장바구니에서 서버가 저장된 구성으로 다시 계산한다.
@@ -63,7 +64,7 @@ function FooterActions({ previous, next, nextLabel, disabled = false }) {
 function EstimatePage() {
   const navigate = useNavigate();
   const { draft, summary } = useOrderData();
-  const spec = { pageCount: draft.albumDesign.pageCount, paper: draft.albumDesign.paper, restoreCount: summary.restoreRequestCount, voiceCount: summary.voiceCount, videoCount: summary.videoQrCount };
+  const spec = { pageCount: draft.albumDesign.pageCount, paper: draft.albumDesign.paper, restoreCount: summary.restoreRequestCount, expertCount: summary.expertRestoreCount, retryCount: summary.restoreRetryCount, voiceCount: summary.voiceCount, videoCount: summary.videoQrCount };
   const estimate = useQuery({ queryKey: ['album-estimate', spec], queryFn: () => fetchAlbumEstimate(spec), placeholderData: keepPreviousData, staleTime: 30_000 });
   const cart = useAddToCart();
   const [busy, setBusy] = useState(false);

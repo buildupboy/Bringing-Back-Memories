@@ -186,15 +186,89 @@ export async function listContributors(projectId) {
     .eq('project_id', projectId).eq('role', 'contributor').order('joined_at'));
 }
 
-// 요금 계산용: 책에 들어간 AI 복원 장수 · 목소리/동영상이 연결된 사진 수
+// 요금 계산용: 책에 들어간 AI 복원 장수(실패 제외, 사진 중복 제외) · 전문가 복원 장수 · 목소리/동영상이 연결된 사진 수
 export async function countAddOns(projectId) {
-  const [jobs, media] = await Promise.all([
-    supabase.from('processing_jobs').select('total_count').eq('project_id', projectId).eq('job_type', 'restore')
-      .order('created_at', { ascending: false }).limit(1),
+  const [results, expert, media] = await Promise.all([
+    supabase.from('restoration_results').select('photo_id, status, processing_jobs!inner(project_id, job_type)')
+      .eq('processing_jobs.project_id', projectId).eq('processing_jobs.job_type', 'restore').neq('status', 'failed'),
+    supabase.from('photos').select('expert_restore, restore_extra_attempts').eq('project_id', projectId),
     supabase.from('photo_media').select('photo_id, kind, photos!inner(project_id)').eq('photos.project_id', projectId),
   ]);
-  const restoreCount = check(jobs)?.[0]?.total_count ?? 0;
+  const restoreCount = new Set((check(results) ?? []).map((row) => row.photo_id)).size;
+  const photoRows = check(expert) ?? [];
   const rows = check(media) ?? [];
   const photosWith = (kind) => new Set(rows.filter((row) => row.kind === kind).map((row) => row.photo_id)).size;
-  return { restoreCount, voiceCount: photosWith('voice'), videoCount: photosWith('video') };
+  return {
+    restoreCount, expertCount: photoRows.filter((row) => row.expert_restore).length,
+    retryCount: photoRows.reduce((sum, row) => sum + (row.restore_extra_attempts ?? 0), 0), voiceCount: photosWith('voice'), videoCount: photosWith('video') };
+}
+
+// ── AI 복원 실행 ─────────────────────────────────────────────────────────────
+export async function downloadObject(bucket, path) {
+  const { data, error } = await supabase.storage.from(bucket).download(path);
+  if (error || !data) {
+    console.error('[album.repository] download', error?.message);
+    throw new AppError(500, 'DOWNLOAD_FAILED', '사진 파일을 읽지 못했어요.');
+  }
+  return Buffer.from(await data.arrayBuffer());
+}
+
+export async function findPhotosForRestore(projectId, photoIds) {
+  return check(await supabase.from('photos')
+    .select('id, original_bucket, original_path, mime_type, restore_attempts, restore_extra_attempts')
+    .eq('project_id', projectId).in('id', photoIds));
+}
+
+export async function findActiveRestoreJob(projectId) {
+  return check(await supabase.from('processing_jobs').select('id, status').eq('project_id', projectId).eq('job_type', 'restore')
+    .in('status', ['queued', 'running']).order('created_at', { ascending: false }).limit(1).maybeSingle());
+}
+
+// 복원 실행 작업 하나와 사진별 결과 행을 만든다. 이전 작업과 결과는 남겨 둔다(재생성 이력).
+export async function createRestoreRun(projectId, photoIds, options) {
+  const job = check(await supabase.from('processing_jobs')
+    .insert({ project_id: projectId, job_type: 'restore', status: 'queued', options, total_count: photoIds.length }).select().single(), 'RESTORE_CREATE_FAILED');
+  try {
+    const results = check(await supabase.from('restoration_results')
+      .insert(photoIds.map((photoId) => ({ job_id: job.id, photo_id: photoId, status: 'requested' }))).select('id, photo_id'));
+    return { job, results };
+  } catch (error) {
+    await supabase.from('processing_jobs').delete().eq('id', job.id);
+    throw error;
+  }
+}
+
+export async function updateRestoreJob(jobId, patch) {
+  check(await supabase.from('processing_jobs').update(patch).eq('id', jobId));
+}
+
+export async function updateRestoreResult(resultId, patch) {
+  check(await supabase.from('restoration_results').update(patch).eq('id', resultId));
+}
+
+export async function setPhotoExtraAttempts(photoId, value) {
+  check(await supabase.from('photos').update({ restore_extra_attempts: value }).eq('id', photoId));
+}
+
+export async function setPhotoAttempts(photoId, attempts) {
+  check(await supabase.from('photos').update({ restore_attempts: attempts }).eq('id', photoId));
+}
+
+// 사진별 가장 최근 결과(최신 작업 순) + 횟수 정보. 화면이 진행률 · 결과 · 남은 횟수를 그리는 데 쓴다.
+export async function listRestoreState(projectId) {
+  const results = check(await supabase.from('restoration_results')
+    .select('id, photo_id, status, restored_bucket, restored_path, error_code, created_at, completed_at, processing_jobs!inner(id, project_id, job_type, status)')
+    .eq('processing_jobs.project_id', projectId).eq('processing_jobs.job_type', 'restore').order('created_at', { ascending: false }));
+  const photos = check(await supabase.from('photos').select('id, restore_attempts, restore_extra_attempts, expert_restore').eq('project_id', projectId));
+  return { results: results ?? [], photos: photos ?? [] };
+}
+
+export async function setExpertRestore(projectId, photoIds, value) {
+  let query = supabase.from('photos').update({ expert_restore: value }).eq('project_id', projectId);
+  if (photoIds) query = query.in('id', photoIds);
+  check(await query);
+}
+
+export async function setRestoreScope(projectId, scope) {
+  check(await supabase.from('photo_albums').update({ restore_scope: scope }).eq('project_id', projectId));
 }

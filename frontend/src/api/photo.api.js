@@ -82,6 +82,22 @@ export function requestAlbumRestore(projectId, body) {
   return client.post(`/photos/albums/${projectId}/restore-requests`, body);
 }
 
+// POST /api/v1/photos/albums/:projectId/restore — { photoIds: 서버 사진 id[], options } → { jobId, requested }
+// 실제 AI 복원을 시작한다(비용 발생). 사진당 무료 3회, 넘으면 402 RESTORE_LIMIT_REACHED.
+export function startAlbumRestore(projectId, body) {
+  return client.post(`/photos/albums/${projectId}/restore`, body);
+}
+
+// GET /api/v1/photos/albums/:projectId/restore — { items: [{ photoId, status, restoredUrl, remainingAttempts, ... }], active }
+export function fetchAlbumRestore(projectId) {
+  return client.get(`/photos/albums/${projectId}/restore`);
+}
+
+// PUT /api/v1/photos/albums/:projectId/restore/expert — { expert: boolean } 복원한 사진에 전문가 복원도 신청할지
+export function setAlbumExpertRestore(projectId, expert) {
+  return client.put(`/photos/albums/${projectId}/restore/expert`, { expert });
+}
+
 // 앨범 구성(쪽수·용지·크기)을 서버에 저장한다. 장바구니·결제 금액의 쪽수·용지 추가 요금은 이 값으로 서버가 계산한다.
 export function saveAlbumSpec(projectId, body) {
   return client.put(`/photos/albums/${projectId}/spec`, body);

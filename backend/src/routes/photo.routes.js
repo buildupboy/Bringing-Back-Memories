@@ -29,6 +29,10 @@ router.post('/albums/:projectId/photos', requireAuth, uploadLimit, imageBody, ph
 router.post('/albums/:projectId/invites', requireAuth, photoController.createInvite);
 router.get('/albums/:projectId/contributors', requireAuth, photoController.getContributors);
 router.post('/albums/:projectId/restore-requests', requireAuth, photoController.requestRestore);
+// 실제 AI 복원 (비용 발생: 사용자당 시간당 횟수 제한 + 사진당 복원 횟수 제한)
+router.post('/albums/:projectId/restore', requireAuth, rateLimit({ max: 20, windowMs: hour, name: 'AI 복원' }), photoController.startRestore);
+router.get('/albums/:projectId/restore', requireAuth, photoController.getRestoreState);
+router.put('/albums/:projectId/restore/expert', requireAuth, photoController.setExpertRestore);
 router.delete('/media/:mediaId', requireAuth, photoController.removeMedia);
 router.patch('/:photoId', requireAuth, photoController.updatePhoto);
 router.delete('/:photoId', requireAuth, photoController.deletePhoto);

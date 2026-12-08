@@ -42,6 +42,8 @@ export const FALLBACK_PRODUCT_OPTIONS = [
       { product_type: type, kind: 'paper', code: 'gloss', label: '반광', price_delta: 0, included_qty: 0, discount_rate: null },
       { product_type: type, kind: 'paper', code: 'cream', label: '텍스처', price_delta: 4000, included_qty: 0, discount_rate: null },
       { product_type: type, kind: 'restore', code: 'extra_restore', label: 'AI 복원', price_delta: 2000, included_qty: 5, discount_rate: null },
+      { product_type: type, kind: 'expert_restore', code: 'expert_restore', label: '전문가 복원', price_delta: 5000, included_qty: 0, discount_rate: null },
+      { product_type: type, kind: 'restore_retry', code: 'restore_retry', label: 'AI 복원 재생성', price_delta: 1000, included_qty: 0, discount_rate: null },
       { product_type: type, kind: 'voice_qr', code: 'extra_voice_qr', label: '목소리 QR', price_delta: 500, included_qty: 5, discount_rate: null },
       { product_type: type, kind: 'video_qr', code: 'extra_video_qr', label: '동영상 QR', price_delta: 1500, included_qty: 0, discount_rate: null },
     ];

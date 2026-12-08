@@ -150,7 +150,7 @@ export const router = createBrowserRouter([
       { path: '/album/restore/options', element: <DeferredAlbumPage Page={AlbumRestorePage} step="options" /> },
       { path: '/album/restore/examples', element: <DeferredAlbumPage Page={AlbumRestorePage} step="examples" /> },
       { path: '/album/restore/review', element: <DeferredAlbumPage Page={AlbumRestorePage} step="review" /> },
-      { path: '/album/restore/progress', element: <Navigate to="/album/restore/examples" replace /> },
+      { path: '/album/restore/progress', element: <DeferredAlbumPage Page={AlbumRestorePage} step="progress" /> },
       { path: '/album/restore/results', element: <Navigate to="/album/restore/review" replace /> },
       { path: '/album/restore/compare', element: <Navigate to="/album/restore/examples" replace /> },
       { path: '/album/restore/done', element: <DeferredAlbumPage Page={AlbumRestorePage} step="done" /> },

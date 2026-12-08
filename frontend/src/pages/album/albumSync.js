@@ -1,13 +1,25 @@
 // 로그인한 사용자의 사진첩 작업을 서버(Supabase)에 저장한다.
 // - 로그인하지 않았거나 서버에 닿지 않으면 조용히 건너뛴다. 화면 작업은 항상 이 기기에 먼저 저장된다.
 // - 한 번에 하나만 실행하고, 이미 올린 파일(serverId 가 있는 것)은 다시 올리지 않는다.
-// - 체험용 예시 사진(파일 없음)은 올리지 않는다.
-import { createAlbum, deleteAlbumPhoto, fetchAlbumContributors, fetchAlbum, requestAlbumRestore, saveAlbumSpec, updateAlbumPhoto, uploadAlbumPhoto, uploadPhotoMedia } from '../../api/photo.api.js';
+// - 체험용 예시 사진(파일 없음)은 올리지 않는다. 단, AI 복원 대상으로 고른 예시 사진은 이미지를 불러와 올린다.
+import { createAlbum, deleteAlbumPhoto, fetchAlbumContributors, fetchAlbum, saveAlbumSpec, updateAlbumPhoto, uploadAlbumPhoto, uploadPhotoMedia } from '../../api/photo.api.js';
 import { supabase } from '../../lib/supabase.js';
 import { albumDraft } from './albumDraft.js';
 
 let running = null;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+// AI 복원 대상으로 고른 체험용 예시 사진: 파일이 없어도 이미지 주소에서 파일을 만들어 서버에 올린다.
+const needsUpload = (draft, photo) => !photo.serverId && (photo.file || (photo.source === 'demo' && draft.restoration.targetIds.includes(photo.id)));
+
+async function fileOf(photo) {
+  if (photo.file) return photo.file;
+  const response = await fetch(photo.url);
+  if (!response.ok) throw new Error('demo photo');
+  const blob = await response.blob();
+  const name = decodeURIComponent(photo.url.split('/').pop() || 'demo.jpg');
+  return new File([blob], name, { type: blob.type.startsWith('image/') ? blob.type : 'image/jpeg' });
+}
 
 async function isLoggedIn() {
   if (!supabase) return false;
@@ -68,7 +80,7 @@ export async function importFamilyPhotos() {
 async function run() {
   if (!(await isLoggedIn())) return { skipped: 'login' };
   let draft = getState();
-  if (!draft.photos.some((photo) => photo.file) && !draft.pendingServerDeletes.length) return { skipped: 'empty' };
+  if (!draft.photos.some((photo) => photo.file || needsUpload(draft, photo)) && !draft.pendingServerDeletes.length) return { skipped: 'empty' };
 
   const projectId = await ensureServerAlbum();
 
@@ -84,9 +96,9 @@ async function run() {
   if (deleted.length) albumDraft.clearServerDeletes(deleted);
 
   draft = getState();
-  for (const photo of draft.photos.filter((item) => item.file && !item.serverId)) {
+  for (const photo of draft.photos.filter((item) => needsUpload(draft, item))) {
     try {
-      const { photo: saved } = await uploadAlbumPhoto(projectId, photo.file, { width: photo.width, height: photo.height });
+      const { photo: saved } = await uploadAlbumPhoto(projectId, await fileOf(photo), { width: photo.width, height: photo.height });
       albumDraft.markPhotoSynced(photo.id, saved.id);
     } catch { failed.push(photo.name); }
   }
@@ -123,18 +135,7 @@ async function run() {
     } catch { failed.push('동영상'); }
   }
 
-  // 복원 요청(대상 사진·옵션)이 바뀌었을 때만 서버에 다시 알린다.
-  draft = getState();
-  const targets = draft.restoration.targetIds
-    .map((photoId) => draft.photos.find((item) => item.id === photoId)?.serverId)
-    .filter(Boolean);
-  const signature = JSON.stringify({ targets: [...targets].sort(), options: [...draft.restoration.options].sort() });
-  if (targets.length && signature !== draft.serverRestoreSignature) {
-    try {
-      await requestAlbumRestore(projectId, { photoIds: targets, options: draft.restoration.options });
-      albumDraft.markRestoreSynced(signature);
-    } catch { failed.push('복원 요청'); }
-  }
+  // AI 복원은 복원 화면(AlbumRestorePage)에서 직접 시작한다. 여기서는 복원 요청을 서버에 보내지 않는다.
 
   // 앨범 구성(쪽수·용지·크기)이 바뀌었을 때만 서버에 저장한다. 쪽수·용지 추가 요금을 서버가 이 값으로 계산한다.
   draft = getState();
