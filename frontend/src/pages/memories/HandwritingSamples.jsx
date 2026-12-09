@@ -4,6 +4,10 @@ import { deleteRecord, listRecords, writeRecord } from './localStore.js';
 import { useMutation } from '@tanstack/react-query';
 import { fetchMemoryBackup, saveMemoryBackup } from '../../api/memoryBackup.api.js';
 import HandwritingGlyphEditor from './HandwritingGlyphEditor.jsx';
+import HandwritingAI from './HandwritingAI.jsx';
+import HandwritingExchange from './HandwritingExchange.jsx';
+import HandwrittenText from './HandwrittenText.jsx';
+import { handwritingCoverageForText } from './handwritingText.js';
 
 const sentences = [
   '사랑하는 가족에게 따뜻한 마음을 전합니다.',
@@ -28,7 +32,7 @@ const sentences = [
   '함께한 시간은 무엇과도 바꿀 수 없는 선물이에요.',
 ];
 
-export default function HandwritingSamples({ initialFile = null, onApply }) {
+export default function HandwritingSamples({ initialFile = null, onApply, letterText = '', onUseText }) {
   const [mode, setMode] = useState('간편');
   const [open, setOpen] = useState(Boolean(initialFile));
   const [name, setName] = useState('');
@@ -59,9 +63,10 @@ export default function HandwritingSamples({ initialFile = null, onApply }) {
     finally { setBusy(false); }
   };
   const selected = mode === '간편' ? sentences.slice(0, 5) : sentences;
+  const active = saved.find(item => item.key === activeKey)?.value;
   return <section className="memory__card">
     <h3>내 손글씨로 꾸미기</h3>
-    <p>사진에서 글자를 모아 편지 미리보기에 적용해요. 등록하지 않은 글자는 기본 글씨로 표시돼요. 글꼴 파일을 생성하는 기능은 아직 지원하지 않아요.</p>
+    <p>사진에서 글자를 모아 편지 미리보기에 적용해요. 등록하지 않은 글자는 기본 글씨로 표시돼요. 글꼴 파일을 생성하는 기능은 아직 지원하지 않아요. 다른 사람의 글씨는 사용 권한과 동의를 확인해 주세요.</p>
     <button type="button" className="memory__secondary" onClick={() => setOpen(!open)}>{open ? '샘플 안내 닫기' : '샘플 작성 안내 보기'}</button>
     {open && <div>
       <p>{initialFile ? '현재 편지 사진으로 손글씨 샘플을 준비해요.' : '편지나 손글씨 사진을 선택해 주세요.'}</p><details><summary>새로 작성할 문장이 필요하다면</summary><p>밝은 곳에서 그림자 없이 촬영해 주세요. 문장 수는 실험용이에요.</p>
@@ -74,10 +79,11 @@ export default function HandwritingSamples({ initialFile = null, onApply }) {
       <button type="button" className="memory__primary" disabled={busy} onClick={save}>샘플 저장</button>
       <p>사진은 이 기기의 브라우저에만 저장돼요. 브라우저 데이터를 지우거나 다른 기기를 사용하면 볼 수 없어요.</p>
       <h4>저장한 샘플</h4>
+      {active && <div><p>{active.name} · 이 편지에 필요한 저장된 한글 {handwritingCoverageForText(letterText, active.glyphs).present.length}종 · 부족한 한글 {handwritingCoverageForText(letterText, active.glyphs).missing.length}종</p><div className="memory__pre"><HandwrittenText text={letterText} glyphs={active.glyphs} highlightMissing /></div><HandwritingExchange key={activeKey} recordKey={activeKey} sample={active} onChange={refresh} letterText={letterText} /></div>}
       <details><summary>계정에 보관하거나 불러오기</summary><p>계정에 저장하면 다른 기기에서 불러올 수 있어요. 저장할 때 계정에 있던 샘플 모음은 현재 이 기기의 모음으로 교체돼요.</p>
       <div className="memory__row"><button type="button" className="memory__secondary" disabled={busy || backup.isPending || restore.isPending} onClick={async () => { if (!window.confirm('계정에 저장된 손글씨 샘플 모음을 이 기기의 샘플로 교체할까요?')) return; try { const items = await listRecords('re-handwriting-sample-'); await backup.mutateAsync({ samples: items }); setMessage('손글씨 샘플을 계정에 저장했어요.'); } catch (error) { setMessage(error.message || '계정에 저장하지 못했어요.'); } }}>계정에 샘플 저장</button><button type="button" className="memory__secondary" disabled={busy || backup.isPending || restore.isPending} onClick={async () => { try { const result = await restore.mutateAsync(); const samples = result?.draft?.samples; if (result?.version !== 1 || result.type !== 'handwriting-samples' || !Array.isArray(samples) || samples.some(item => typeof item?.key !== 'string' || !/^re-handwriting-sample-[0-9a-f-]{36}$/i.test(item.key) || !item.value || !Array.isArray(item.value.files))) throw new Error('저장된 샘플 형식이 올바르지 않아요.'); for (const item of samples) await writeRecord(item.key, item.value); await refresh(); setMessage('계정에서 샘플을 불러왔어요. 같은 샘플은 계정에 저장된 내용으로 바뀌었어요.'); } catch (error) { setMessage(error.message || '계정에서 불러오지 못했어요.'); } }}>계정에서 불러오기</button></div>
       </details>{!saved.length && <p>저장된 샘플이 없어요.</p>}
-      {saved.map(({ key, value }) => <details key={key} open={activeKey === key} onToggle={event => { if (event.currentTarget.open) setActiveKey(key); else if (activeKey === key) setActiveKey(null); }}><summary>{value.name} · 사진 {value.files.length}장</summary><HandwritingGlyphEditor recordKey={key} sample={value} onChange={refresh} />{onApply && <button type="button" className="memory__primary" disabled={!value.glyphs?.length} onClick={() => { onApply({ name: value.name, glyphs: value.glyphs.map(({ label, data }) => ({ label, data })) }); setMessage('모은 글자를 이 편지에 적용했어요.'); }}>모은 손글씨를 이 편지에 적용</button>}<button type="button" disabled={busy} onClick={async () => { if (!window.confirm(`‘${value.name}’ 샘플을 삭제할까요?`)) return; setBusy(true); try { await deleteRecord(key); await refresh(); setMessage('샘플을 삭제했어요.'); } catch { setMessage('샘플을 삭제하지 못했어요.'); } finally { setBusy(false); } }}>샘플 삭제</button></details>)}
+      {saved.map(({ key, value }) => <details key={key} open={activeKey === key} onToggle={event => { if (event.currentTarget.open) setActiveKey(key); else if (activeKey === key) setActiveKey(null); }}><summary>{value.name} · 사진 {value.files.length}장</summary><HandwritingGlyphEditor recordKey={key} sample={value} onChange={refresh} /><HandwritingAI recordKey={key} sample={value} onChange={refresh} letterText={letterText} onUseText={onUseText} />{onApply && <button type="button" className="memory__primary" disabled={!value.glyphs?.length} onClick={() => { onApply({ name: value.name, glyphs: value.glyphs.map(({ label, data, source }) => ({ label, data, ...(source ? { source } : {}) })) }); setMessage('모은 글자를 이 편지에 적용했어요.'); }}>모은 손글씨를 이 편지에 적용</button>}<button type="button" disabled={busy} onClick={async () => { if (!window.confirm(`‘${value.name}’ 샘플을 삭제할까요?`)) return; setBusy(true); try { await deleteRecord(key); await refresh(); setMessage('샘플을 삭제했어요.'); } catch { setMessage('샘플을 삭제하지 못했어요.'); } finally { setBusy(false); } }}>샘플 삭제</button></details>)}
       {message && <p role="status">{message}</p>}
     </div>}
   </section>;

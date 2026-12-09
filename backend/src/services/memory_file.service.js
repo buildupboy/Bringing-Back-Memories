@@ -8,13 +8,18 @@ import { trackFileOperation } from './memory_file_operation.service.js';
 const idPattern = /^(?:[0-9a-f]{64}|[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i;
 const typePattern = /^(image|audio|video)\/[a-z0-9.+-]+$|^application\/octet-stream$/i;
 
+// Storage can report an existing object as HTTP 400 with this specific code.
+export function isExistingObject(error) {
+  return Boolean(error) && (Number(error.statusCode || error.status) === 409 || error.code === 'KeyAlreadyExists' || error.statusCode === 'KeyAlreadyExists' || error.error === 'Duplicate');
+}
+
 export async function uploadFile(userId, buffer, type) {
   if (!supabase) throw new AppError(503, 'STORAGE_UNAVAILABLE', '저장소가 설정되지 않았습니다.');
   if (!Buffer.isBuffer(buffer) || !buffer.length || typeof type !== 'string' || !typePattern.test(type)) throw new AppError(400, 'INVALID_FILE', '지원하지 않는 파일 형식입니다.');
   const id = createHash('sha256').update(type).update('\0').update(buffer).digest('hex');
   return trackFileOperation(userId, 'upload', [id], async () => {
     const { error } = await repository.upload(`${userId}/${id}`, buffer, type);
-    if (error && Number(error.statusCode || error.status) !== 409 && error.error !== 'Duplicate') throw new AppError(503, 'FILE_UPLOAD_FAILED', '파일을 업로드하지 못했습니다.');
+    if (error && !isExistingObject(error)) throw new AppError(503, 'FILE_UPLOAD_FAILED', '파일을 업로드하지 못했습니다.');
     return { __re_media_v1: id, mime: type };
   });
 }

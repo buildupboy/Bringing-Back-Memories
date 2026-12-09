@@ -1,7 +1,9 @@
-export default function HandwrittenText({ text = '', glyphs = [] }) {
-  const byCharacter = new Map(glyphs.filter(glyph => glyph?.label && glyph?.data).map(glyph => [glyph.label.normalize('NFC'), glyph.data]));
+import { glyphMap } from './handwritingText.js';
+
+export default function HandwrittenText({ text = '', glyphs = [], highlightMissing = false }) {
+  const byCharacter = glyphMap(glyphs);
   return <span aria-label={text}>{Array.from(text.normalize('NFC')).map((char, index) => {
-    const image = byCharacter.get(char);
-    return image ? <img key={index} src={image} alt="" className="memory__handwritten-glyph" /> : <span key={index}>{char}</span>;
+    const glyph = byCharacter.get(char);
+    return glyph ? <img key={index} src={glyph.data} alt="" className="memory__handwritten-glyph" /> : <span key={index} className={highlightMissing && /^[가-힣]$/u.test(char) ? 'handwriting-missing' : undefined}>{char}</span>;
   })}</span>;
 }

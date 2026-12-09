@@ -26,5 +26,13 @@ export async function recognizeLetter(buffer, mime) {
   if (!response.ok) throw new AppError(502, 'OCR_FAILED', '글자 인식 요청에 실패했어요. 잠시 후 다시 시도해 주세요.');
   let result;
   try { result = await response.json(); } catch { throw new AppError(502, 'OCR_FAILED', '글자 인식 결과를 읽지 못했어요.'); }
-  return { text: textFromResult(result) };
+  const text = textFromResult(result);
+  const fields = result.images[0].fields.slice(0, 2000).map(field => ({
+    text: typeof field.inferText === 'string' ? field.inferText.slice(0, 200) : '',
+    lineBreak: field.lineBreak === true,
+    confidence: Number.isFinite(field.inferConfidence) ? field.inferConfidence : null,
+    vertices: Array.isArray(field.boundingPoly?.vertices) && field.boundingPoly.vertices.length === 4
+      ? field.boundingPoly.vertices.map(({ x, y }) => ({ x, y })) : [],
+  })).filter(field => field.vertices.length === 4 && field.vertices.every(point => Number.isFinite(point.x) && Number.isFinite(point.y)));
+  return { text, fields };
 }

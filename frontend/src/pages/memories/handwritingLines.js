@@ -69,6 +69,46 @@ export function findInkColumns(data, width, height) {
   return runs;
 }
 
+// Select actual blank columns, never equally spaced cuts through ink. If there
+// are too few gaps, leave the line for a person to crop rather than guess.
+export function findSyllableBoundaries(data, width, height, count) {
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 || data.length !== width * height * 4 || !Number.isInteger(count) || count < 1) throw new Error('분리할 글자 수나 이미지가 올바르지 않아요.');
+  const occupied = Array.from({ length: width }, (_, x) => {
+    for (let y = 0; y < height; y++) { const i = (y * width + x) * 4; if (data[i + 3] > 64 && data[i] * .299 + data[i + 1] * .587 + data[i + 2] * .114 < 150) return true; }
+    return false;
+  });
+  const left = occupied.indexOf(true), right = occupied.lastIndexOf(true) + 1;
+  if (left < 0) return null;
+  if (count === 1) return [{ start: left, end: right }];
+  const gaps = [];
+  for (let x = left; x < right; x++) if (!occupied[x]) {
+    const start = x; while (x + 1 < right && !occupied[x + 1]) x++;
+    gaps.push({ start, end: x + 1, size: x + 1 - start });
+  }
+  if (gaps.length < count - 1) return null;
+  gaps.sort((a, b) => b.size - a.size || a.start - b.start);
+  const cuts = gaps.slice(0, count - 1).map(gap => Math.floor((gap.start + gap.end) / 2)).sort((a, b) => a - b);
+  const edges = [left, ...cuts, right];
+  return edges.slice(0, -1).map((start, i) => ({ start, end: edges[i + 1] }));
+}
+
+export async function splitLineByText(file, text) {
+  const chars = Array.from(text.normalize('NFC')).filter(char => !/\s/u.test(char));
+  if (!chars.length || chars.some(char => !/^[가-힣]$/u.test(char)) || chars.length > 200) return null;
+  const image = new Image(); image.src = file.data; await image.decode();
+  const canvas = document.createElement('canvas'); canvas.width = image.naturalWidth; canvas.height = image.naturalHeight;
+  const context = canvas.getContext('2d', { willReadFrequently: true }); if (!context) throw new Error('사진을 분석할 수 없어요.');
+  context.drawImage(image, 0, 0);
+  const boundaries = findSyllableBoundaries(context.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height, chars.length);
+  if (!boundaries) return null;
+  return boundaries.map(({ start, end }, i) => {
+    const crop = document.createElement('canvas'); crop.width = end - start; crop.height = canvas.height;
+    const target = crop.getContext('2d'); if (!target) throw new Error('사진을 분석할 수 없어요.');
+    target.drawImage(canvas, start, 0, end - start, canvas.height, 0, 0, end - start, canvas.height);
+    return { name: '분리한 글자 후보', type: 'image/png', data: crop.toDataURL('image/png'), label: chars[i], confirmed: false };
+  });
+}
+
 export async function extractGlyphCandidates(file) {
   const image = new Image(); image.src = file.data; await image.decode();
   const canvas = document.createElement('canvas'); canvas.width = image.naturalWidth; canvas.height = image.naturalHeight;

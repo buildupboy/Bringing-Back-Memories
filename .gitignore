@@ -8,6 +8,11 @@ node_modules/
 dist/
 build/
 coverage/
+.venv/
+__pycache__/
+*.pyc
+ai/handwriting/weights/
+ai/handwriting/work/
 
 # ── 로그 ──────────────────────────────────────────────
 *.log

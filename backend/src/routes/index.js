@@ -8,6 +8,8 @@ import cartRoutes from './cart.routes.js';
 import gatherRoutes from './gather.routes.js';
 import homeRoutes from './home.routes.js';
 import letterOcrRoutes from './letter_ocr.routes.js';
+import handwritingAiRoutes from './handwriting_ai.routes.js';
+import handwritingErukuRoutes from './handwriting_eruku.routes.js';
 import memoryBackupRoutes from './memory_backup.routes.js';
 import memoryPublicationRoutes from './memory_publication.routes.js';
 import memoryFileRoutes from './memory_file.routes.js';
@@ -30,6 +32,8 @@ router.get('/health', (req, res) => {
 router.use('/auth', authRoutes);
 router.use('/home', homeRoutes);
 router.use('/letter-ocr', letterOcrRoutes);
+router.use('/handwriting-ai', handwritingAiRoutes);
+router.use('/handwriting-eruku', handwritingErukuRoutes);
 router.use('/memory-backups', memoryBackupRoutes);
 router.use('/memory-publications', memoryPublicationRoutes);
 router.use('/memory-files', memoryFileRoutes);

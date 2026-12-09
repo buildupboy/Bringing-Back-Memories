@@ -2,8 +2,7 @@ import { client } from './client.js';
 
 const fileData = /^data:(?:(?:image|audio|video)\/[a-z0-9.+-]+|application\/octet-stream);base64,/i;
 
-export async function uploadDraftFiles(value, onProgress) {
-  const uploaded = new Map();
+export async function uploadDraftFiles(value, onProgress, uploaded = new Map()) {
   let index = 0;
   let totalSize = 0;
   async function transform(item) {

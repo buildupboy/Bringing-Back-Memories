@@ -20,10 +20,70 @@
 .letter-collection__safe { position:absolute; left:12.66%; top:10%; width:74.68%; height:75%; display:flex; align-items:center; justify-content:center; }
 .letter-collection__safe img { position:absolute; display:block; object-fit:contain; }
 .letter-collection__auto { display:flex; align-items:center; gap:var(--space-2); font-size:var(--text-sm); }
-.handwriting-auto-list { display:flex; flex-wrap:wrap; gap:var(--space-2); }
-.handwriting-auto-item { display:grid; gap:var(--space-1); width:58px; }
-.handwriting-auto-item img { width:58px; height:58px; object-fit:contain; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--surface); }
-.handwriting-auto-item input { width:100%; padding:6px 2px; text-align:center; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--surface); color:var(--ink); }
+.handwriting-auto-list { display:flex; flex-wrap:nowrap; overflow-x:auto; gap:var(--space-2); padding-bottom:var(--space-2); }
+.handwriting-originals { display:flex; flex-wrap:wrap; gap:var(--space-2); }
+.handwriting-originals figure { margin:0; max-width:180px; }
+.handwriting-originals img { display:block; max-width:100%; max-height:180px; object-fit:contain; }
+.handwriting-missing { text-decoration: underline dotted; text-decoration-color: var(--warn); text-underline-offset: 0.2em; }
+.handwriting-auto-item { display:grid; align-content:start; gap:var(--space-2); flex:0 0 150px; min-width:0; padding:var(--space-2); border:1px solid var(--border); border-radius:var(--radius-sm); }
+.handwriting-auto-item img { width:100%; height:90px; object-fit:contain; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--surface); }
+.handwriting-auto-item input:not([type=checkbox]) { width:100%; padding:6px; text-align:center; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--surface); color:var(--ink); }
+.handwriting-auto-item label { display:block; word-break:keep-all; }
+.handwriting-auto-item input[type=checkbox] { width:auto; margin-right:5px; }
+.handwriting-auto-item button { white-space:nowrap; }
 .memory__backup-menu { border:1px solid var(--border); border-radius:var(--radius-md); padding:var(--space-3); background:var(--surface); }
 .memory__backup-menu > summary { cursor:pointer; font-size:var(--text-sm); font-weight:700; }
 .memory__backup-menu > section { margin-top:var(--space-3); }
+/* 서간집: 종이의 여백과 차분한 잉크를 중심으로 한 편집 화면 */
+.memory--letter { --primary:#754b40; --primary-soft:#f1e7df; --ink:#352e2b; --sub:#786d65; --border:#e3d8ce; --surface:#fffdf9; --bg:#f8f5f0; background:#f8f5f0; }
+.memory--letter .memory__header { background:rgba(248,245,240,.96); border-color:#ece3da; }
+.memory--letter .memory__header h1 { font-size:15px; letter-spacing:-.02em; }
+.memory--letter .memory__body { gap:18px; }
+.memory--letter .memory__backup-menu { background:transparent; border-color:#e9dfd5; }
+.memory--letter .memory__primary { min-height:54px; border-radius:12px; background:#754b40; color:#fffdf9; }
+.memory--letter .memory__secondary { min-height:48px; border-color:#dfd1c5; border-radius:12px; background:#fffdf9; }
+.memory--letter .memory__field input,.memory--letter .memory__field textarea,.memory--letter .memory__field select { border-color:#e5d9ce; border-radius:10px; }
+.letter-collection { gap:14px; }
+.letter-collection__progress { display:grid; grid-template-columns:repeat(4,1fr); gap:5px; margin:0 0 8px; }
+.letter-collection__progress span { display:flex; flex-direction:column; gap:5px; padding:10px 0 9px; border-bottom:2px solid #e8dfd6; color:#9a8c82; font-size:11px; font-weight:600; }
+.letter-collection__progress span.is-current { border-color:#754b40; color:#754b40; }
+.letter-collection__progress i { font-size:10px; font-style:normal; letter-spacing:.08em; }
+.letter-collection__intro { padding:8px 0 12px; }
+.letter-collection__intro h2,.letter-design-intro h2 { margin:8px 0 10px; color:#352e2b; font-family:var(--font-serif); font-size:27px; line-height:1.38; letter-spacing:-.04em; }
+.letter-collection__intro p,.letter-design-intro p { margin:0; }
+.letter-collection__intro .memory__eyebrow,.letter-design-intro .memory__eyebrow { font-size:10px!important; letter-spacing:.15em; }
+.letter-collection__note { display:flex; align-items:center; gap:14px; padding:16px; border-radius:12px; background:#eee6dc; }
+.letter-collection__note > span { display:grid; place-items:center; width:36px; height:36px; flex:none; border-radius:50%; background:#fffaf3; color:#8f6655; font-size:22px; }
+.letter-collection__note p { margin:0; font-size:12px!important; line-height:1.6; }
+.letter-collection__note strong { color:#4e3b32; }
+.letter-collection__upload { min-height:54px!important; }
+.letter-collection__editor { gap:17px; padding:20px; border:1px solid #e9dfd5; border-radius:16px; background:#fffdf9; box-shadow:0 8px 28px rgba(75,52,36,.045); }
+.letter-collection__editor-heading { display:flex; align-items:end; justify-content:space-between; }
+.letter-collection__editor-heading span { font-size:10px; letter-spacing:.12em; color:#a08e82; }
+.letter-collection__editor-heading h3 { margin:4px 0 0; font-family:var(--font-serif); font-size:18px; }
+.letter-collection__editor-heading p { margin:0; color:#754b40; font-size:14px; font-weight:700; }
+.letter-collection__editor-heading p span { letter-spacing:0; font-size:12px; font-weight:400; }
+.letter-collection__image { padding:14px; min-height:180px; border-radius:10px; background:#f2ede6; }
+.letter-collection__section-label { margin:0; color:#43362f!important; font-weight:700; }
+.letter-collection__inclusion { grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
+.letter-collection__inclusion .memory__choice { display:flex; flex-direction:column; justify-content:center; gap:5px; min-height:82px; padding:10px; border-color:#eadfd5; border-radius:11px; background:#fffdf9; }
+.letter-collection__inclusion .memory__choice[aria-pressed=true] { border:1.5px solid #85594c; background:#f8f0ea; }
+.letter-collection__inclusion strong { font-size:12px; color:#43362f; }
+.letter-collection__inclusion small { font-size:10px; line-height:1.4; color:#8e7e72; }
+.letter-collection__details { border-color:#eee4da; background:#fcf9f5; }
+.letter-collection__details summary { color:#594a40; }
+.letter-collection__photo-actions { display:grid; gap:8px; margin-top:12px; }
+.letter-collection__strip { margin:2px -2px; }
+.letter-collection__strip button { border-radius:10px; background:#fffdf9; }
+.memory--letter .memory__ocr { padding:16px; border-color:#ecdfd4; border-radius:12px; background:#f9f3ed; }
+.memory--letter .memory__ocr h3 { margin:0 0 4px; color:#4e3b32; }
+.memory--letter .memory__ocr p { font-size:12px; }
+.memory--letter .memory__ocr-original img { border-radius:8px; }
+.memory--letter .memory__ocr-comparison { margin:14px 0; }
+.letter-design-intro { padding:14px 0 4px; }
+.memory--letter .letter-paper-picker { padding:18px; border:1px solid #eadfd5; border-radius:16px; background:#fffdf9; }
+.memory--letter .letter-paper-picker__choices button { padding:6px; border-color:#e8ddd2; border-radius:9px; background:#fff; }
+.memory--letter .letter-paper-picker__choices button[aria-pressed=true] { outline:2px solid #85594c; }
+.memory--letter .letter-paper-picker__swatch { height:72px; }
+.memory--letter .letter-paper-picker__preview { border-color:#e8ddd2; border-radius:4px; box-shadow:0 5px 15px rgba(75,52,36,.05); }
+@media (max-width:360px) { .letter-collection__editor { padding:14px; } .letter-collection__inclusion strong { font-size:11px; } .letter-collection__inclusion .memory__choice { padding:7px; } }

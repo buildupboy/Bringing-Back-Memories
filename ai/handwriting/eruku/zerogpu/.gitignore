@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.env
+.venv/
+outputs/
+*.png
+*.jpg
+*.jpeg
+*.safetensors
+*.pt
+*.bin

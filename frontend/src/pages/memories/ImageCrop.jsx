@@ -1,18 +1,20 @@
 ﻿import { useRef, useState } from 'react';
 import './Memories.css';
 
-export default function ImageCrop({ file, onApply, onCancel }) {
+export default function ImageCrop({ file, onApply, onCancel, requireSelection = false, selectionMessage = '글자 한 개만 드래그하거나 경계를 조절해 선택해 주세요.' }) {
   const [area, setArea] = useState({ left:0, top:0, right:100, bottom:100 });
   const [brightness, setBrightness] = useState(100);
   const [contrast, setContrast] = useState(100);
   const [error, setError] = useState('');
+  const [selected, setSelected] = useState(false);
   const origin = useRef(null);
-  const update = (name, value) => setArea(current => ({...current,[name]:Number(value)}));
+  const update = (name, value) => { setSelected(true); setArea(current => ({...current,[name]:Number(value)})); };
   const point = event => { const rect=event.currentTarget.getBoundingClientRect(); return {x:Math.max(0,Math.min(100,(event.clientX-rect.left)/rect.width*100)), y:Math.max(0,Math.min(100,(event.clientY-rect.top)/rect.height*100))}; };
   const start = event => { if (event.button !== 0) return; origin.current=point(event); event.currentTarget.setPointerCapture(event.pointerId); };
-  const move = event => { if (!origin.current) return; const end=point(event); setArea({left:Math.min(origin.current.x,end.x),top:Math.min(origin.current.y,end.y),right:Math.max(origin.current.x,end.x),bottom:Math.max(origin.current.y,end.y)}); };
+  const move = event => { if (!origin.current) return; const end=point(event); setSelected(true); setArea({left:Math.min(origin.current.x,end.x),top:Math.min(origin.current.y,end.y),right:Math.max(origin.current.x,end.x),bottom:Math.max(origin.current.y,end.y)}); };
   const finish = () => { origin.current=null; };
   const apply = async () => {
+    if (requireSelection && !selected) return setError(selectionMessage);
     if (area.right <= area.left || area.bottom <= area.top) return setError('이미지에서 영역을 드래그하거나 경계를 조절해 주세요.');
     try {
       const image = new Image(); image.src=file.data; await image.decode();

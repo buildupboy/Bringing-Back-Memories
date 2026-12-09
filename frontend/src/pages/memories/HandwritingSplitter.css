@@ -1,0 +1,12 @@
+.handwriting-split { display:grid; gap:12px; min-width:0; padding:16px; border:1px solid var(--border); border-radius:var(--radius-md); background:var(--surface); }
+.handwriting-split__scroll { overflow-x:auto; max-width:100%; }
+.handwriting-split__image { position:relative; display:inline-block; min-width:300px; max-width:900px; cursor:crosshair; line-height:0; }
+.handwriting-split__image img { display:block; width:100%; height:auto; }
+.handwriting-split__line { position:absolute; top:0; bottom:0; width:2px; background:var(--primary); pointer-events:none; }
+.handwriting-split__line b { position:absolute; top:0; padding:8px; color:var(--surface); background:var(--primary); line-height:1; }
+.handwriting-split__control { display:flex; align-items:center; gap:8px; }
+.handwriting-split__control input { flex:1; min-width:80px; }
+.handwriting-split__previews { display:flex; gap:8px; overflow-x:auto; }
+.handwriting-split__previews figure { flex:0 0 80px; margin:0; text-align:center; }
+.handwriting-split__previews img { width:80px; height:80px; object-fit:contain; border:1px solid var(--border); }
+.handwriting-split__actions { display:flex; flex-wrap:wrap; gap:8px; }
