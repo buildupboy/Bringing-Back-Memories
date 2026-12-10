@@ -34,4 +34,17 @@ class FontTests(unittest.TestCase):
         for glyphs in [[{'label':'x','image':encoded}], [{'label':'가','image':encoded},{'label':'가','image':encoded}]]:
             with TemporaryDirectory() as directory, self.assertRaises(ValueError): module.build(glyphs, directory)
 
+    def test_experimental_capacity_and_punctuation(self):
+        import io
+        image = Image.new('RGB', (30, 30), 'white'); ImageDraw.Draw(image).rectangle((5, 5, 20, 20), fill='black')
+        data = io.BytesIO(); image.save(data, format='PNG'); encoded = 'data:image/png;base64,' + base64.b64encode(data.getvalue()).decode()
+        glyphs = [{'label': chr(0xAC00 + i), 'image': encoded} for i in range(51)]
+        with TemporaryDirectory() as directory:
+            with self.assertRaises(ValueError): module.build(glyphs, directory)
+            module.build(glyphs, directory, max_glyphs=100, include_basic_punctuation=True)
+            with TTFont(Path(directory) / 'personal-font.ttf') as font:
+                cmap = font.getBestCmap()
+                self.assertEqual(cmap[ord('.')], 'period'); self.assertEqual(cmap[ord(',')], 'comma')
+                self.assertEqual(cmap[0xAC00 + 50], f'uni{0xAC00 + 50:04X}')
+
 if __name__ == '__main__': unittest.main()

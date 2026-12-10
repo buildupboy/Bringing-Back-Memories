@@ -15,7 +15,7 @@ from fontTools.ttLib import TTFont
 
 MAX_GLYPHS = 50
 
-def glyph_from_png(raw):
+def glyph_from_png(raw, contour_tolerance=0.6):
     if len(raw) > 2_000_000:
         raise ValueError('이미지 크기는 2MB 이하여야 합니다.')
     with Image.open(io.BytesIO(raw)) as image:
@@ -37,7 +37,7 @@ def glyph_from_png(raw):
     for index, contour in enumerate(contours):
         if abs(cv2.contourArea(contour)) < 2:
             continue
-        approx = cv2.approxPolyDP(contour, 0.6, True).reshape(-1, 2)
+        approx = cv2.approxPolyDP(contour, contour_tolerance, True).reshape(-1, 2)
         if len(approx) < 3:
             continue
         depth = 0; parent = hierarchy[0][index][3]
@@ -52,11 +52,18 @@ def glyph_from_png(raw):
         pen.closePath()
     return pen.glyph(), max(300, min(1000, round(w * scale + 180)))
 
-def build(glyphs, output):
-    if not isinstance(glyphs, list) or not 1 <= len(glyphs) <= MAX_GLYPHS:
-        raise ValueError('1~50개의 글자 이미지가 필요합니다.')
+def build(glyphs, output, contour_tolerance=0.6, max_glyphs=MAX_GLYPHS, include_basic_punctuation=False):
+    if not isinstance(glyphs, list) or not 1 <= len(glyphs) <= max_glyphs:
+        raise ValueError(f'1~{max_glyphs}개의 글자 이미지가 필요합니다.')
     shapes = {'.notdef': TTGlyphPen(None).glyph(), 'space': TTGlyphPen(None).glyph()}
     metrics = {'.notdef': (600, 0), 'space': (350, 0)}; cmap = {32: 'space'}
+    if include_basic_punctuation:
+        # Explicitly generic geometric punctuation, not inferred handwriting.
+        for char, name, points in [('.', 'period', [(95, 100), (155, 100), (155, 160), (95, 160)]),
+                                   (',', 'comma', [(90, 60), (125, 155), (175, 155), (160, 95), (115, 35)])]:
+            pen = TTGlyphPen(None); pen.moveTo(points[0])
+            for point in points[1:]: pen.lineTo(point)
+            pen.closePath(); shapes[name] = pen.glyph(); metrics[name] = (270, 0); cmap[ord(char)] = name
     for entry in glyphs:
         label = entry.get('label', '')
         if len(label) != 1 or not ('가' <= label <= '힣') or ord(label) in cmap:
@@ -66,7 +73,7 @@ def build(glyphs, output):
             raise ValueError('PNG 이미지가 필요합니다.')
         raw = base64.b64decode(payload.split(',', 1)[1], validate=True)
         name = f'uni{ord(label):04X}'
-        glyph, advance = glyph_from_png(raw); shapes[name] = glyph; metrics[name] = (advance, 0); cmap[ord(label)] = name
+        glyph, advance = glyph_from_png(raw, contour_tolerance); shapes[name] = glyph; metrics[name] = (advance, 0); cmap[ord(label)] = name
     fb = FontBuilder(1000, isTTF=True)
     fb.setupGlyphOrder(list(shapes)); fb.setupCharacterMap(cmap); fb.setupGlyf(shapes); fb.setupHorizontalMetrics(metrics)
     fb.setupHorizontalHeader(ascent=900, descent=-200)
