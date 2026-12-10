@@ -1,0 +1,15 @@
+{
+  "id": "YOUR_KAGGLE_USERNAME/re-eruku-private-test",
+  "title": "RE Eruku Private Test",
+  "code_file": "RE_Eruku_Kaggle.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": "true",
+  "enable_gpu": "true",
+  "enable_internet": "true",
+  "machine_shape": "NvidiaTeslaT4",
+  "dataset_sources": ["YOUR_KAGGLE_USERNAME/re-eruku-input"],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}

@@ -69,6 +69,7 @@ import VaultPage from './pages/records/VaultPage.jsx';
 import VoicesPage from './pages/records/VoicesPage.jsx';
 import ViewerPage from './pages/records/ViewerPage.jsx';
 import { recipeRoutes } from './pages/recipe/recipe.routes.jsx';
+import Labs from './pages/labs/Labs.jsx';
 
 const AlbumRestorePage = lazy(() => import('./pages/album/AlbumRestorePage.jsx'));
 const AlbumDesignPage = lazy(() => import('./pages/album/AlbumDesignPage.jsx'));
@@ -192,6 +193,7 @@ export const router = createBrowserRouter([
       recipeRoutes, // 레시피북 제작 플로우 (/recipe/*)
       { path: '/anniversary', element: <AnniversaryPage /> },
       { path: '/my', element: <MyPage /> }, //                               Y-01
+      { path: '/labs', element: <Labs /> },
       { path: '/my/family', element: <FamilyPage /> }, //                    Y-02
       { path: '/my/anniversaries', element: <AnniversariesPage /> }, //      Y-03
       { path: '/my/storage', element: <StoragePage /> }, //                  Y-04

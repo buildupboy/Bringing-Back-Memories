@@ -1,0 +1,4 @@
+fonttools>=4.69,<5
+brotli>=1.2,<2
+pillow>=13,<14
+opencv-python-headless>=5,<6

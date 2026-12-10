@@ -1,6 +1,8 @@
 // Y-01 MY 홈 — 프로필 · 우리 가족 · 기념일 · 내 자료 관리 · 설정 목록
 //   내 자료 관리를 눈에 띄게 둔다: 민감한 자료를 다루는 서비스라 통제권을 먼저 보여준다.
 import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { client } from '../../api/client.js';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import Icon from '../../components/common/Icon.jsx';
 import QueryState from '../../components/common/QueryState.jsx';
@@ -11,6 +13,12 @@ import { supabase } from '../../lib/supabase.js';
 import { formatDday, formatMonthDay } from '../../utils/format.js';
 import { useAnniversaries, useFamily, useMe, useResetDemo, useStorage, useUpdateStorage } from './useMy.js';
 import './MyPage.css';
+
+function LabsLink() {
+  const [allowed, setAllowed] = useState(false);
+  useEffect(() => { let active = true; client.get('/labs/access').then(value => { if (active) setAllowed(value.allowed === true); }).catch(() => {}); return () => { active = false; }; }, []);
+  return allowed ? <Link to="/labs" className="list-group__item"><span className="list-group__label">RE 실험실</span><Icon name="chevron" size={15} className="row-link__chevron" /></Link> : null;
+}
 
 function accountLine(me) {
   if (me.isDemo) return '시연 모드 · 눌러서 로그인';
@@ -193,6 +201,7 @@ export default function MyPage() {
       <StorageCard />
 
       <nav className="list-group" aria-label="설정">
+        <LabsLink />
         <Link to="/my/wallet" className="list-group__item">
           <span className="list-group__label">결제 수단 · 쿠폰 · 적립금</span>
           <Icon name="chevron" size={15} className="row-link__chevron" />

@@ -1,0 +1,9 @@
+.labs .card { display: grid; gap: 12px; }
+.labs .card h2, .labs .card p { margin: 0; }
+.labs label { display: grid; gap: 5px; }
+.labs textarea, .labs input:not([type='range']):not([type='file']), .labs select { width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: inherit; }
+.labs button { width: fit-content; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: inherit; cursor: pointer; }
+.labs button:disabled { opacity: .5; cursor: default; }
+.labs__glyph { display: grid; grid-template-columns: 100px minmax(90px, 1fr) auto; align-items: center; gap: 10px; }
+.labs__glyph img { max-width: 100%; max-height: 100px; }
+.labs__preview { margin: 8px 0; padding: 14px; background: #fff; border: 1px solid var(--border); border-radius: var(--radius-sm); }
