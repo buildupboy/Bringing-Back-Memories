@@ -95,7 +95,7 @@ export async function generateEruku({ image, targetText, styleText, ocrConsent, 
     const result = Buffer.from(await output.arrayBuffer());
     if (!result.length || result.length > 10485760) throw fail();
     const png = await sharp(result, { limitInputPixels: 16000000 }).png().toBuffer();
-    return { image: `data:image/png;base64,${png.toString('base64')}`, targetText: target };
+    return { image: `data:image/png;base64,${png.toString('base64')}`, targetText: target, styleText: style };
   } catch (err) {
     if (err instanceof AppError) throw err;
     throw fail();
