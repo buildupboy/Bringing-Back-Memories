@@ -3,7 +3,8 @@
 import { PAPER_INFO, SIZE_RATIO } from './BookSpread.jsx';
 import { TEX } from './materials.js';
 
-export function BookRender({ book, width = 150, angle = 30 }) {
+// front: 앞표지 위에 얹을 표지 디자인(선택). 책 크기·표지 종류(하드/소프트/천)가 그대로 적용된 책 위에 보인다.
+export function BookRender({ book, width = 150, angle = 30, front = null }) {
   const ratio = SIZE_RATIO[book.size] ?? 1;
   const W = width;
   const H = Math.round(W / ratio);
@@ -30,6 +31,8 @@ export function BookRender({ book, width = 150, angle = 30 }) {
         <div style={face(W, H, `translateZ(${T / 2}px)`, { borderRadius: rad, ...material() })}>
           {/* 빛 반사: 코팅한 표지는 대각선으로 반짝이고, 천은 반사가 거의 없다 */}
           {!cloth && <div aria-hidden="true" style={{ position: 'absolute', inset: 0, background: soft ? 'linear-gradient(115deg, rgba(255,255,255,0) 35%, rgba(255,255,255,.16) 47%, rgba(255,255,255,0) 60%)' : 'linear-gradient(115deg, rgba(255,255,255,0) 28%, rgba(255,255,255,.26) 42%, rgba(255,255,255,.05) 52%, rgba(255,255,255,0) 62%)' }} />}
+          {/* 표지 디자인: 따로 판을 깔지 않고 책 표지 재질 위에 제목·사진이 바로 얹힌다 */}
+          {front && <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', borderRadius: rad }}>{front}</div>}
           {/* 가장자리 닳은 하이라이트 */}
           <div aria-hidden="true" style={{ position: 'absolute', inset: 0, borderRadius: rad, boxShadow: 'inset 0 0 0 .5px rgba(255,255,255,.25), inset 0 -2px 3px -2px rgba(0,0,0,.35)' }} />
         </div>

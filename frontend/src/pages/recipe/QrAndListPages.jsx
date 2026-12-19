@@ -1347,7 +1347,7 @@ export function VoiceClipPage() {
 // 분류(국·찌개, 밥·반찬 …)별로 레시피를 모아 두고, 그중 책에 넣을 레시피를 골라 책을 만든다. (몇 개를 모아야 한다는 기준은 없다)
 const bookDraftDate = new Intl.DateTimeFormat('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
-function SavedBooks({ books, onResume }) {
+function SavedBooks({ books, onResume, onDelete }) {
   const recipeNameOf = useRecipeName();
   const coverLibrary = useBookData()().photoLibrary;
   return (
@@ -1361,7 +1361,7 @@ function SavedBooks({ books, onResume }) {
           const contents = keys.length > 1 ? `${first} 외 ${keys.length - 1}개` : first;
           const stage = book.spreads?.length ? `${book.size} · ${book.spreads.length * 2}쪽` : '책 사양 선택 중';
           return (
-            <li key={draft.id}>
+            <li key={draft.id} style={{ display: 'grid', gap: 4 }}>
               <button type="button" className="r-recipe-drafts__book" onClick={() => onResume(draft)}>
                 <span className="r-recipe-cover-tile" aria-hidden="true"><RecipeBookCover book={book} library={coverLibrary} compact /></span>
                 <span className="r-recipe-drafts__summary">
@@ -1370,6 +1370,10 @@ function SavedBooks({ books, onResume }) {
                   {draft.updatedAt > 0 && <time className="r-small" dateTime={new Date(draft.updatedAt).toISOString()}>{bookDraftDate.format(draft.updatedAt)} 편집</time>}
                 </span>
                 <span className="r-small r-recipe-drafts__resume">이어서 보기 <Icon name="chevron" size={16} /></span>
+              </button>
+              <button type="button" className="r-link" style={{ fontSize: 12, color: 'var(--r-mute)', fontWeight: 400, justifySelf: 'end', width: 'auto', textAlign: 'right', paddingBlock: 6 }}
+                onClick={() => { if (window.confirm(`'${book.title.trim() || RECIPE_BOOK_TITLE}' 책을 삭제할까요?\n레시피와 영상은 그대로 남고, 이 책의 구성과 편집 내용만 지워져요.`)) onDelete(draft.id); }}>
+                이 책 삭제
               </button>
             </li>
           );
@@ -1383,7 +1387,7 @@ export function RecipeListPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const choosing = params.get('pick') === '1';
-  const { bookPick, setBookPick, savedBooks, makeNewBook, resumeBook } = useRecipe();
+  const { bookPick, setBookPick, savedBooks, makeNewBook, resumeBook, deleteBook } = useRecipe();
   const registered = useRegisteredRecipes();
   const mine = registered.flatMap((group) => group.items.filter((recipe) => recipe.cur));
   // 예시 레시피도 구분 없이 전부 내가 작성한 레시피로 보여 주고, 밥·국 같은 분류는 그대로 나눈다
@@ -1421,7 +1425,7 @@ export function RecipeListPage() {
             <span className="r-small r-recipe-drafts__resume">이어서 하기 <Icon name="chevron" size={16} /></span>
           </button>
         </section>}
-        {!choosing && savedBooks.length > 0 && <SavedBooks books={savedBooks} onResume={openBook} />}
+        {!choosing && savedBooks.length > 0 && <SavedBooks books={savedBooks} onResume={openBook} onDelete={deleteBook} />}
         {!choosing && !groups.length && <div className="r-card">
           <h3 className="r-h3">내가 작성한 레시피</h3>
           <p className="r-small">아직 작성한 레시피가 없어요.</p>
@@ -1489,6 +1493,7 @@ export function RecipeReadPage() {
   const { state } = useLocation();
   const recipe = useRegisteredRecipes().flatMap((group) => group.items).find((item) => item.key === recipeKey);
   const dataOf = useBookData();
+  const { deleteRecipe } = useRecipe();
   const back = () => navigate(state?.choosing ? '/recipe/list?pick=1' : '/recipe/list', { replace: true });
   const data = recipe && dataOf(recipe.key);
 
@@ -1510,7 +1515,16 @@ export function RecipeReadPage() {
           </section>
         </> : <p className="r-lead">레시피를 찾을 수 없어요.</p>}
       </Body>
-      {recipe?.cur && <Foot><Btn onClick={() => navigate('/recipe/result')}>레시피 수정</Btn></Foot>}
+      {recipe && (
+        <Foot>
+          <Btn onClick={() => navigate(recipe.cur ? '/recipe/result' : `/recipe/list/${recipe.key}/edit`)}>레시피 수정</Btn>
+          <Btn kind="line" onClick={() => {
+            if (!window.confirm(`'${data?.title ?? recipe.name}' 레시피를 삭제할까요?\n${recipe.cur ? '올린 영상·메모·녹음과 정리한 내용이 모두 지워져요. ' : ''}이 레시피가 들어간 책에서도 빠져요.`)) return;
+            deleteRecipe(recipe.key);
+            if (!recipe.cur) back();
+          }}>레시피 삭제</Btn>
+        </Foot>
+      )}
     </Screen>
   );
 }

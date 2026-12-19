@@ -2,7 +2,7 @@
 import { useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import FamilyRequestCard from './FamilyRequestCard.jsx';
-import { METHODS, RECIPE_CATEGORIES } from './mock.js';
+import { isTakenRecipeName, METHODS, RECIPE_CATEGORIES, TAKEN_NAME_MESSAGE } from './mock.js';
 import { useRecipe } from './RecipeContext.jsx';
 import { SourcesSheet } from './ResultPages.jsx';
 import { Badge, Body, Btn, Foot, Icon, RHeader, Screen } from './ui.jsx';
@@ -12,10 +12,11 @@ export default function AddMethodPage() {
   const { state } = useLocation();
   const { recipeName, setRecipeName, recipeCategory, setRecipeCategory } = useRecipe();
   const nameRef = useRef(null);
+  const taken = isTakenRecipeName(recipeName);
   const [needName, setNeedName] = useState(false);
   // 방법을 고르기 전에 레시피 이름을 먼저 적게 한다
   const go = (to) => {
-    if (!recipeName.trim()) {
+    if (!recipeName.trim() || isTakenRecipeName(recipeName)) {
       setNeedName(true);
       nameRef.current?.focus();
       return;
@@ -45,9 +46,10 @@ export default function AddMethodPage() {
             placeholder="예) 할머니 김치찌개"
             value={recipeName}
             onChange={(e) => { setRecipeName(e.target.value); setNeedName(false); }}
-            style={{ marginTop: 6, borderColor: needName ? 'var(--danger)' : undefined }}
+            style={{ marginTop: 6, borderColor: needName || taken ? 'var(--danger)' : undefined }}
           />
-          {needName && <p className="r-small" style={{ color: 'var(--danger)', marginTop: 4 }}>레시피 이름을 먼저 적어주세요</p>}
+          {taken ? <p className="r-small" style={{ color: 'var(--danger)', marginTop: 4 }}>{TAKEN_NAME_MESSAGE}</p>
+            : needName && <p className="r-small" style={{ color: 'var(--danger)', marginTop: 4 }}>레시피 이름을 먼저 적어주세요</p>}
         </div>
 
         <div>
@@ -120,7 +122,7 @@ export function CollectPage() {
                   <button type="button" className="r-row r-grow" style={{ gap: 10, textAlign: 'left', justifyContent: 'space-between' }} onClick={() => setView(a.f)}>
                     <span className="r-row" style={{ gap: 10 }}>
                       <Icon name="check" size={18} />
-                      <span><b>{a.t}</b><br /><span className="r-small">{a.d} · 눌러서 보기</span></span>
+                      <span><b>{a.t}</b><br /><span className="r-small">{a.d} · 눌러서 보기 · 삭제</span></span>
                     </span>
                     <Icon name="chevron" />
                   </button>

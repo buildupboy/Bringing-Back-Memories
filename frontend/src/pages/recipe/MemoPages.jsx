@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useRecipe } from './RecipeContext.jsx';
 import { MEMO_LINES } from './mock.js';
-import { readMemo } from '../../api/recipe.api.js';
-import { fixPhoto, shrinkForAi, useFixedUrls } from './memoFix.js';
+import { useFixedUrls } from './memoFix.js';
+import { readMemoPhotos } from './memoRead.js';
 import { MeasureSheet } from './ResultPages.jsx';
 import { Badge, Body, Btn, Foot, Icon, RHeader, Screen } from './ui.jsx';
 
@@ -161,26 +161,8 @@ export function MemoComparePage() {
   const [errCode, setErrCode] = useState('');
   const run = async () => {
     setRs('loading');
-    const agg = { sig: memoSig, servings: '', ingredients: [], steps: [], tip: '', failed: 0 };
-    let lastErr = null;
-    for (const p of memoPhotos) {
-      try {
-        // 보정이 안 되는 사진(예: 아이폰 HEIC)은 원본 그대로, 줄이기가 안 되면 그대로 보낸다
-        let src;
-        try { src = await fixPhoto(p.id, p.url, memoFix); } catch { src = await (await fetch(p.url)).blob(); }
-        let blob;
-        try { blob = await shrinkForAi(src); } catch { blob = src; }
-        const r = await readMemo(blob);
-        agg.ingredients.push(...r.ingredients);
-        agg.steps.push(...r.steps);
-        agg.servings = agg.servings || r.servings;
-        agg.tip = agg.tip || r.tip;
-      } catch (e) {
-        agg.failed += 1;
-        lastErr = e;
-      }
-    }
-    if (agg.failed === memoPhotos.length) { setErrMsg(lastErr?.message || ''); setErrCode(lastErr?.code || ''); setRs('error'); return; }
+    const { agg, lastErr, allFailed } = await readMemoPhotos(memoPhotos, memoFix, memoSig);
+    if (allFailed) { setErrMsg(lastErr?.message || ''); setErrCode(lastErr?.code || ''); setRs('error'); return; }
     setMemoReading(agg);
     setRs('done');
   };
@@ -411,7 +393,7 @@ const MODES = [
 ];
 
 export function MemoLayoutPage() {
-  const { markSource, memoPhotos, memoFix, memoReading, memoReadingValid, recipeTitle } = useRecipe();
+  const { markSource, memoPhotos, memoFix, memoReading, memoReadingValid, recipeTitle, ingredients, steps } = useRecipe();
   const navigate = useNavigate();
   const [mode, setMode] = useState('both');
   const [pi, setPi] = useState(0);
@@ -420,26 +402,34 @@ export function MemoLayoutPage() {
   const cur = memoPhotos[Math.min(pi, memoPhotos.length - 1)];
   const rd = hasPhoto && memoReadingValid ? memoReading : null;
 
-  // 책 한 쪽 미리보기에 들어갈 정리 글: 읽은 내용이 있으면 그것, 없으면 샘플
+  // 책 한 쪽 미리보기에 들어갈 정리 글: 이 레시피의 재료·조리 순서를 빠짐없이 보여 준다.
+  // (메모를 읽은 결과가 있으면 그것, 아니면 지금 레시피에 정리된 내용, 둘 다 없으면 샘플)
   const lines = rd
-    ? rd.ingredients.slice(0, 6).map((x) => ({ n: x.name || x.raw, a: x.estimate || x.written }))
-    : MEMO_LINES.map((l) => ({ n: l.out, a: l.val }));
-  const stepList = rd ? rd.steps.slice(0, 3) : ['멸치물 자작하게 붓고 끓여요'];
+    ? rd.ingredients.map((x) => ({ n: x.name || x.raw, a: x.estimate || x.written }))
+    : ingredients.length ? ingredients.map((x) => ({ n: x.name, a: x.amount })) : MEMO_LINES.map((l) => ({ n: l.out, a: l.val }));
+  const stepList = rd ? rd.steps : steps.length ? steps.map((x) => x.t) : ['멸치물 자작하게 붓고 끓여요'];
 
   const Photo = hasPhoto ? (
     <img src={fixed[cur.id] ?? cur.url} alt="메모 사진" style={{ width: '100%', height: '100%', objectFit: 'contain', background: '#efe6d3', display: 'block' }} />
   ) : (
     <div style={{ width: '100%', height: '100%', background: '#f1e3c6', display: 'grid', placeItems: 'center', color: 'var(--r-mute)', fontSize: 12 }}>메모 사진</div>
   );
-  const Clean = (big) => (
-    <div style={{ padding: big ? 16 : 10, display: 'flex', flexDirection: 'column', gap: 4, fontSize: big ? 14 : 11, lineHeight: 1.45, overflow: 'hidden' }}>
-      <b style={{ fontFamily: 'var(--font-serif)', fontSize: big ? 18 : 14 }}>{recipeTitle}</b>
-      {lines.map((l, k) => (
-        <span key={k} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, borderBottom: '1px dotted var(--r-line)' }}><span>{l.n}</span><span style={{ color: 'var(--r-mute)' }}>{l.a}</span></span>
-      ))}
-      {stepList.map((t, k) => <span key={k}>{k + 1}. {t}</span>)}
-    </div>
-  );
+  // 내용은 하나도 빼지 않는다. 칸에 다 안 들어가면 글자를 줄이고, 그래도 넘치면 이 칸 안에서 스크롤한다.
+  const Clean = (big) => {
+    const many = lines.length + stepList.length > 8;
+    const size = big ? (many ? 11 : 13) : (many ? 9 : 10.5);
+    return (
+      <div style={{ flex: 1, minHeight: 0, padding: big ? 14 : '10px 12px', display: 'flex', flexDirection: 'column', gap: big ? 4 : 2, fontSize: size, lineHeight: 1.35, overflowY: 'auto' }}>
+        <b style={{ fontFamily: 'var(--font-serif)', fontSize: size + 4 }}>{recipeTitle}</b>
+        {lines.map((l, k) => (
+          <span key={k} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, borderBottom: '1px dotted var(--r-line)' }}>
+            <span>{l.n}</span><span style={{ color: 'var(--r-mute)', textAlign: 'right' }}>{l.a}</span>
+          </span>
+        ))}
+        {stepList.map((t, k) => <span key={k}>{k + 1}. {t}</span>)}
+      </div>
+    );
+  };
 
   return (
     <Screen>
@@ -451,12 +441,12 @@ export function MemoLayoutPage() {
         </div>
 
         {/* 책 한 쪽 미리보기 */}
-        <div aria-label="책 미리보기" style={{ alignSelf: 'center', width: '62%', aspectRatio: '3 / 4', background: '#fffdf8', borderRadius: 6, boxShadow: '0 6px 18px rgb(0 0 0 / .18), 0 0 0 1px var(--r-line)', display: 'flex', flexDirection: 'column', overflow: 'hidden', flex: 'none' }}>
-          {mode === 'orig' && <div style={{ flex: 1, minHeight: 0 }}>{Photo}</div>}
+        <div aria-label="책 미리보기" style={{ width: '100%', height: mode === 'clean' ? 'auto' : 250, minHeight: 250, background: '#fffdf8', borderRadius: 8, boxShadow: '0 4px 14px rgb(0 0 0 / .14), 0 0 0 1px var(--r-line)', display: 'flex', flexDirection: 'row', overflow: 'hidden', flex: 'none' }}>
+          {mode === 'orig' && <div style={{ flex: 1, minWidth: 0 }}>{Photo}</div>}
           {mode === 'clean' && Clean(true)}
           {mode === 'both' && (
             <>
-              <div style={{ flex: '0 0 46%', minHeight: 0 }}>{Photo}</div>
+              <div style={{ flex: '0 0 38%', minWidth: 0 }}>{Photo}</div>
               {Clean(false)}
             </>
           )}

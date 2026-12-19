@@ -48,7 +48,12 @@ export function loadDraft() {
   }
 }
 
+// 레시피를 지우고 새로고침하는 동안 예전 내용이 다시 저장되지 않게 막는다
+let frozen = false;
+export const freezeDraft = () => { frozen = true; };
+
 export function saveDraft(data) {
+  if (frozen) return false;
   try {
     localStorage.setItem(KEY, JSON.stringify(data));
     return true;

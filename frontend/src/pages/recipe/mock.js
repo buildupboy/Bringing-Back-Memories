@@ -294,6 +294,14 @@ export const CHAPTERS = [
     { id: 6, name: '갈비찜', by: '할머니' },
   ] },
 ];
+// 이미 있는 레시피 이름인지. 내가 만드는 레시피(1번 자리)는 빼고, 목록에 이미 있는 다른 레시피와 같은 이름은 못 쓴다. (띄어쓰기는 무시)
+const nameKey = (name) => String(name ?? '').replace(/\s+/g, '');
+export const isTakenRecipeName = (name) => {
+  const key = nameKey(name);
+  return Boolean(key) && CHAPTERS.some((c) => c.items.some((r) => r.id !== 1 && nameKey(r.name) === key));
+};
+export const TAKEN_NAME_MESSAGE = '이미 있는 레시피 이름이에요. 다른 이름을 적어 주세요.';
+
 export const STATUS = {
   done: ['완료', 'ok'],
   check: ['확인 필요', 'warn'],
@@ -312,7 +320,7 @@ export const BOOK_PAPERS = ['무광', '유광', '미색 종이'];
 // 페이지 템플릿: 펼침면(양쪽 쪽) 배치. id 는 BookSpread.jsx 에서 실제로 그려지는 배치와 같다.
 export const TEMPLATES = [
   { id: 'photo', name: '완성 사진 중심', desc: '왼쪽에 큰 사진, 오른쪽에 재료와 만드는 법' },
-  { id: 'steps', name: '재료·순서 자세히', desc: '재료와 만드는 법을 빠짐없이 담아요' },
+  { id: 'steps', name: '레시피 + 사진 한 쪽에', desc: '재료·만드는 법 글 아래에 사진을 함께 넣어요 (사진 1~4장)' },
   { id: 'story', name: '사진 + 이야기', desc: '사진 아래 제목, 오른쪽에 가족 이야기' },
   { id: 'grid', name: '사진 여러 장', desc: '사진 4장과 레시피를 함께' },
   { id: 'memo', name: '손글씨 메모', desc: '메모 원본 사진과 정리한 레시피' },

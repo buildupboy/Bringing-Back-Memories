@@ -7,16 +7,40 @@ import { useQueryClient } from '@tanstack/react-query';
 import { completeMeasureCheck, recordKeys } from '../../api/records.api.js'; // 내 기록 · My 파트: 계량 확인 끝 → 주문 추적
 import { readAllVideos } from './videoRead.js';
 import BottomSheet from '../../components/common/BottomSheet.jsx';
+import { readMemoPhotos } from './memoRead.js';
 import { useRecipe } from './RecipeContext.jsx';
 import { INGREDIENTS, PROCESS_STEPS, SOURCES, STEPS, UNITS } from './mock.js';
 import { Badge, Body, Btn, Foot, Icon, RHeader, Screen } from './ui.jsx';
 
 /* ---------- R-04 ---------- */
+// AI 가 합친 결과에 손글씨 메모의 재료·양이 빠지거나 영상의 추정 양에 밀렸으면 메모 내용으로 바로잡는다.
+// 메모에 적힌 양은 가족이 직접 쓴 기록이라 영상에서 짐작한 양보다 우선한다. 합친 결과에 없는 메모 재료는 덧붙인다.
+const sameName = (a, b) => Boolean(a && b) && (a === b || a.includes(b) || b.includes(a));
+export function withMemo(merged, memo) {
+  const list = merged.ingredients.map((x) => ({ ...x, from: [...(x.from ?? [])] }));
+  for (const mi of memo.ingredients ?? []) {
+    const name = String(mi.name || mi.raw || '').trim();
+    const amount = String(mi.written || mi.estimate || '').trim();
+    if (!name) continue;
+    const hit = list.find((x) => sameName(x.name, name));
+    if (hit) {
+      if (amount) hit.amount = amount;
+      if (!hit.from.includes('메모')) hit.from.push('메모');
+    } else {
+      list.push({ id: '', name, amount, from: ['메모'] });
+    }
+  }
+  // 조리 순서는 AI 가 문장을 다듬어 합치므로 덧붙이면 겹친다. 합친 결과에 순서가 하나도 없을 때만 메모 순서를 쓴다.
+  const steps = merged.steps.length ? merged.steps : (memo.steps ?? []).filter(Boolean).map((t) => ({ t, at: '', from: ['메모'] }));
+  return { ...merged, servings: merged.servings || memo.servings || '', ingredients: list, steps };
+}
+
 export function ProcessingPage() {
   const navigate = useNavigate();
   const {
     recipeTitle, aiBacked, sources, writtenText, voice, applyMerged, memoReading, memoReadingValid,
     pickedVideos, realVideo, videoReading, videoReadingValid, setVideoReading,
+    memoPhotos, memoFix, memoSig, setMemoReading,
   } = useRecipe();
   const [step, setStep] = useState(0);
   const [progress, setProgress] = useState(''); // "영상 2/3 · 장면을 고르는 중" 같은 실제 진행 상황
@@ -28,12 +52,15 @@ export function ProcessingPage() {
   //   - 글만 쓴 경우는 쓰기를 끝낼 때 이미 정리해 두었으니 다시 부르지 않는다
   // 합치기가 실패하면 있던 결과를 그대로 보여준다.
   const hasMock = sources.video && !realVideo; // 샘플 영상일 때만 샘플 결과를 쓴다
+  const memoUnread = sources.memo && memoPhotos.length > 0 && !memoReadingValid; // 함께 모으기 등으로 담아 아직 읽지 않은 메모
   const memoRead = sources.memo && memoReadingValid ? memoReading : null;
   const spoken = sources.voice ? (voice?.transcript ?? '').trim() : '';
   const written = sources.write ? writtenText : null;
-  const needMerge = Boolean(spoken) || Boolean(memoRead) || realVideo || (hasMock && Boolean(written));
+  const needMerge = Boolean(spoken) || Boolean(memoRead) || memoUnread || realVideo || (hasMock && Boolean(written));
   const [merged, setMerged] = useState(!needMerge);
   const started = useRef(false);
+  const skipMemo = useRef(false); // 읽기에 실패했을 때 메모 없이 계속하기로 했는지
+  const [memoFailed, setMemoFailed] = useState(false);
 
   const run = async () => {
     setErr('');
@@ -48,6 +75,22 @@ export function ProcessingPage() {
       setVideoReading(agg);
       vr = agg;
     }
+    // 담기만 하고 비교 화면을 거치지 않은 메모는 여기서 읽는다
+    let mr = memoRead;
+    if (memoUnread && !skipMemo.current) {
+      setProgress('손글씨 메모를 읽는 중');
+      const { agg, lastErr, allFailed } = await readMemoPhotos(memoPhotos, memoFix, memoSig);
+      if (allFailed) {
+        // 조용히 넘어가면 메모의 양이 빠진 채 정리돼서 이유를 알 수 없다. 이유를 보여 주고 다시 시도하거나 메모 없이 계속하게 한다.
+        setProgress('');
+        setErr(`손글씨 메모를 읽지 못했어요.${lastErr?.message ? ` (${lastErr.message})` : ''} 다시 시도하거나, 메모 없이 계속할 수 있어요.`);
+        setMemoFailed(true);
+        return;
+      }
+      setMemoFailed(false);
+      setMemoReading(agg);
+      mr = agg;
+    }
     if (needMerge) {
       setProgress('읽은 내용을 하나로 합치는 중');
       // 합칠 때 영상에서 읽은 재료 중 "확인 필요"인 것은 id 를 달아 계량 확인 항목과 이어 준다
@@ -58,19 +101,22 @@ export function ProcessingPage() {
       try {
         const m = await mergeSources({
           extracted: fromVideo ?? (hasMock ? { ingredients: INGREDIENTS.filter((x) => String(x.src).includes('영상')), steps: STEPS } : { ingredients: [], steps: [] }),
-          memo: memoRead ? { servings: memoRead.servings, ingredients: memoRead.ingredients, steps: memoRead.steps, tip: memoRead.tip } : undefined,
+          memo: mr ? { servings: mr.servings, ingredients: mr.ingredients, steps: mr.steps, tip: mr.tip } : undefined,
           written: written ?? undefined,
           spoken: spoken || undefined,
         });
-        applyMerged(m);
+        applyMerged(mr ? withMemo(m, mr) : m);
       } catch {
         if (fromVideo) {
           // 합치기만 실패했으면 영상에서 읽은 그대로 보여준다
-          applyMerged({
+          const base = {
             servings: vr.servings,
             ingredients: fromVideo.ingredients.map((x) => ({ ...x, from: ['영상'] })),
             steps: fromVideo.steps.map((x) => ({ ...x, from: ['영상'] })),
-          });
+          };
+          applyMerged(mr ? withMemo(base, mr) : base);
+        } else if (mr) {
+          applyMerged(withMemo({ servings: '', ingredients: [], steps: [] }, mr)); // 합치기가 실패해도 메모에서 읽은 내용은 넣는다
         } else if (!hasMock && !written) {
           applyMerged({ servings: '', ingredients: [], steps: [] }); // 샘플 재료가 남지 않게 비운다
         }
@@ -118,6 +164,7 @@ export function ProcessingPage() {
             <Icon name="warn" size={18} />
             <span className="r-grow">{err}</span>
             <Btn small kind="line" onClick={() => { started.current = true; run(); }}>다시 시도</Btn>
+            {memoFailed && <Btn small kind="ghost" onClick={() => { skipMemo.current = true; setMemoFailed(false); run(); }}>메모 없이 계속</Btn>}
           </div>
         )}
         <div className="r-card r-card--cream r-lead">
@@ -351,12 +398,14 @@ function Lightbox({ item, onClose }) {
 
 // 담긴 자료 시트: 영상·메모 사진은 작은 썸네일로 보이고, 누르면 크게(라이트박스) 열린다.
 export function SourcesSheet({ open, onClose, pickedVideos, focus, sources, voice }) {
-  const { writtenText, memoPhotos, memoReading } = useRecipe();
+  const { writtenText, memoPhotos, memoReading, removeSource, removePickedVideo, removeOneMemoPhoto } = useRecipe();
+  const ask = (what, fn) => { if (window.confirm(`${what}을(를) 이 레시피에서 뺄까요?`)) fn(); };
+  const delStyle = { color: 'var(--danger)', fontSize: 13, padding: '6px 4px', flex: 'none' };
   const hl = (on) => (on ? { boxShadow: 'inset 0 0 0 2px var(--r-dark)' } : undefined); // 태그에서 열면 해당 자료를 강조 (안쪽 테두리라 스크롤 영역에 잘리지 않는다)
   const [big, setBig] = useState(null); // 크게 보는 사진·영상
   // 앨범에서 고른 영상이 있으면 그 영상들을, 없으면 샘플 영상 이름을 보여준다(재생은 고른 영상만 가능)
   const videos = pickedVideos.length
-    ? pickedVideos.map((v) => ({ name: v.name, sub: `${(v.size / 1024 / 1024).toFixed(1)}MB`, url: v.url }))
+    ? pickedVideos.map((v) => ({ id: v.id, name: v.name, sub: `${(v.size / 1024 / 1024).toFixed(1)}MB`, url: v.url }))
     : SOURCES.videos.map((v) => ({ name: v.name, sub: `${v.len} · ${v.note}`, url: null }));
   const none = !sources.video && !sources.memo && !sources.voice && !sources.write;
   const thumb = { width: 56, height: 56, borderRadius: 10, objectFit: 'cover', background: '#000', display: 'block', flex: 'none' };
@@ -369,8 +418,8 @@ export function SourcesSheet({ open, onClose, pickedVideos, focus, sources, voic
             <>
               <h3 className="r-h3">영상 {videos.length}개</h3>
               {videos.map((v, i) => (
+                <div key={v.name + i} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <button
-                  key={v.name + i}
                   type="button"
                   className="r-card r-row"
                   style={{ textAlign: 'left', gap: 12, ...hl(focus.includes('영상')) }}
@@ -384,6 +433,8 @@ export function SourcesSheet({ open, onClose, pickedVideos, focus, sources, voic
                     <span className="r-small">{v.url ? `${v.sub} · 눌러서 크게 보기` : `${v.sub} · 샘플 자료라 재생할 영상이 없어요`}</span>
                   </span>
                 </button>
+                {v.id && <button type="button" aria-label={`${v.name} 삭제`} style={delStyle} onClick={() => ask(`영상 '${v.name}'`, () => removePickedVideo(v.id))}>삭제</button>}
+                </div>
               ))}
             </>
           )}
@@ -394,12 +445,15 @@ export function SourcesSheet({ open, onClose, pickedVideos, focus, sources, voic
                 <div className="r-card" style={{ display: 'flex', flexDirection: 'column', gap: 10, ...hl(focus.includes('메모')) }}>
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                     {memoPhotos.map((m, i) => (
-                      <button key={m.id} type="button" aria-label={`메모 사진 ${i + 1} 크게 보기`} onClick={() => setBig({ kind: 'photo', url: m.url, title: `손글씨 메모 ${i + 1}` })} style={{ padding: 0 }}>
-                        <img src={m.url} alt={`메모 사진 ${i + 1}`} style={{ width: 64, height: 84, objectFit: 'cover', borderRadius: 8, display: 'block' }} />
-                      </button>
+                      <div key={m.id} style={{ display: 'grid', gap: 2, justifyItems: 'center' }}>
+                        <button type="button" aria-label={`메모 사진 ${i + 1} 크게 보기`} onClick={() => setBig({ kind: 'photo', url: m.url, title: `손글씨 메모 ${i + 1}` })} style={{ padding: 0 }}>
+                          <img src={m.url} alt={`메모 사진 ${i + 1}`} style={{ width: 64, height: 84, objectFit: 'cover', borderRadius: 8, display: 'block' }} />
+                        </button>
+                        <button type="button" aria-label={`메모 사진 ${i + 1} 삭제`} style={delStyle} onClick={() => ask(`메모 사진 ${i + 1}`, () => removeOneMemoPhoto(m.id))}>삭제</button>
+                      </div>
                     ))}
                   </div>
-                  <p className="r-small">사진을 누르면 크게 볼 수 있어요</p>
+                  <p className="r-small">사진을 누르면 크게 보고, 아래 삭제로 한 장씩 뺄 수 있어요</p>
                   {memoReading?.ingredients?.length > 0 && (
                     <p className="r-small">읽은 재료 · {memoReading.ingredients.map((x) => x.name || x.raw).join(', ')}</p>
                   )}
@@ -419,7 +473,7 @@ export function SourcesSheet({ open, onClose, pickedVideos, focus, sources, voic
           )}
           {sources.voice && (
             <>
-              <h3 className="r-h3">녹음 1개</h3>
+              <h3 className="r-h3" style={{ display: 'flex', justifyContent: 'space-between' }}>녹음 1개 <button type="button" style={delStyle} onClick={() => ask('녹음', () => removeSource('voice'))}>삭제</button></h3>
               <div className="r-card" style={{ display: 'flex', flexDirection: 'column', gap: 8, ...hl(focus.includes('녹음')) }}>
                 <span className="r-row"><span className="r-thumb"><Icon name="mic" /></span><b>말로 설명한 녹음</b></span>
                 {voice ? <audio src={voice.url} controls style={{ width: '100%' }} /> : <p className="r-small">녹음 파일을 불러올 수 없어요.</p>}
@@ -429,7 +483,7 @@ export function SourcesSheet({ open, onClose, pickedVideos, focus, sources, voic
           )}
           {sources.write && (
             <>
-              <h3 className="r-h3">직접 쓴 글</h3>
+              <h3 className="r-h3" style={{ display: 'flex', justifyContent: 'space-between' }}>직접 쓴 글 <button type="button" style={delStyle} onClick={() => ask('직접 쓴 글', () => removeSource('write'))}>삭제</button></h3>
               <div className="r-card" style={{ display: 'flex', flexDirection: 'column', gap: 6, ...hl(focus.includes('글')) }}>
                 <span className="r-row">
                   <span className="r-thumb"><Icon name="lines" /></span>

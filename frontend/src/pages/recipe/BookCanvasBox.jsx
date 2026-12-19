@@ -10,6 +10,20 @@ export default function BookCanvasBox({ id, frame, edit, selected, label, onSele
   const [live, setLive] = useState(null);
   const [overflow, setOverflow] = useState(false);
   const rect = live ?? frame;
+  const [fit, setFit] = useState(frame.fontScale ?? 1);
+  // 칸을 줄이면 글자가 잘리지 않도록 칸에 들어갈 때까지 글자를 줄인다
+  useLayoutEffect(() => {
+    const inner = innerRef.current;
+    const content = contentRef.current;
+    if (photo || !inner || !content) return;
+    let s = frame.fontScale ?? 1;
+    inner.style.zoom = s;
+    for (let n = 0; n < 14 && s > 0.35 && content.scrollHeight > content.clientHeight + 1; n += 1) {
+      s = Math.max(0.35, s * 0.93);
+      inner.style.zoom = s;
+    }
+    setFit(s);
+  }, [photo, rect.w, rect.h, frame.fontScale, children]);
   useLayoutEffect(() => {
     if (!edit || !selected || photo) return undefined;
     const content = contentRef.current;
@@ -83,8 +97,9 @@ export default function BookCanvasBox({ id, frame, edit, selected, label, onSele
       {...slotDrag}
     >
       <div ref={contentRef} className="r-book-box__content">
-        {photo ? children : <div ref={innerRef} style={{ zoom: frame.fontScale ?? 1, textAlign: frame.align }}>{children}</div>}
+        {photo ? children : <div ref={innerRef} style={{ zoom: fit, textAlign: frame.align }}>{children}</div>}
       </div>
+      {edit && selected && canMove && !slotDrag && <span aria-hidden="true" className="r-book-box__move" />}
       {edit && selected && canMove && !slotDrag && <span aria-hidden="true" data-book-resize className="r-book-box__resize" />}
       {edit && selected && !photo && overflow && <span className="r-book-box__warning" role="status">글이 일부 잘려요</span>}
     </div>

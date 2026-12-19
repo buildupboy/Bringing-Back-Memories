@@ -4,8 +4,9 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState } from 
 import { DEFAULT_FIX } from './memoFix.js';
 import { GAP, INGREDIENTS, QRS, MEASURES, SOURCES, STEPS } from './mock.js';
 import { mmss } from './videoRead.js';
-import { allBlobIds, collectBlobIds, deleteBlobs, getBlob, loadDraft, newId, putBlob, saveDraft } from './persist.js';
-import { listBookDrafts, openBookDraft, restoreBookDrafts, startBookDraft, updateBookDraft } from './recipeBookDrafts.js';
+import { isExactAmount } from './memoRead.js';
+import { allBlobIds, collectBlobIds, deleteBlobs, freezeDraft, getBlob, loadDraft, newId, putBlob, saveDraft } from './persist.js';
+import { deleteBookDraft, listBookDrafts, openBookDraft, removeRecipeFromBooks, restoreBookDrafts, startBookDraft, updateBookDraft } from './recipeBookDrafts.js';
 
 const RecipeContext = createContext(null);
 const EMPTY_BOOK_HISTORY = { past: [], future: [] };
@@ -49,6 +50,33 @@ export function RecipeProvider({ children }) {
       prev.forEach((v) => URL.revokeObjectURL(v.url));
       return next;
     });
+  };
+
+  // 영상 한 개 · 메모 사진 한 장만 뺀다. 마지막 하나였으면 그 자료 종류도 '담음'에서 뺀다.
+  const removePickedVideo = (id) => {
+    setGapDone(false);
+    setPickedVideosState((prev) => {
+      prev.filter((v) => v.id === id).forEach((v) => URL.revokeObjectURL(v.url));
+      const next = prev.filter((v) => v.id !== id);
+      if (!next.length) setSources((s) => ({ ...s, video: false }));
+      return next;
+    });
+  };
+  const removeOneMemoPhoto = (id) => {
+    setMemoPhotos((list) => {
+      list.filter((p) => p.id === id).forEach((p) => URL.revokeObjectURL(p.url));
+      const next = list.filter((p) => p.id !== id);
+      if (!next.length) setSources((s) => ({ ...s, memo: false }));
+      return next;
+    });
+  };
+  // '지금까지 담은 자료'에서 한 가지를 통째로 뺀다: 영상 · 메모 · 글 · 녹음
+  const removeSource = (k) => {
+    if (k === 'video') { setGapDone(false); setPickedVideosState((prev) => { prev.forEach((v) => URL.revokeObjectURL(v.url)); return []; }); }
+    if (k === 'memo') setMemoPhotos((list) => { list.forEach((p) => URL.revokeObjectURL(p.url)); return []; });
+    if (k === 'voice') setVoiceState((prev) => { if (prev?.url) URL.revokeObjectURL(prev.url); return null; });
+    if (k === 'write') setWrittenText(null);
+    setSources((s) => ({ ...s, [k]: false }));
   };
 
   // 앱에서 찍은 영상을 기존 영상 뒤에 덧붙인다 (앨범에서 고를 때의 setPickedVideos 는 통째로 바꾼다)
@@ -117,6 +145,45 @@ export function RecipeProvider({ children }) {
   const makeNewBook = () => {
     const id = newId('book-');
     setBookDrafts((state) => startBookDraft(state, id));
+    setBookReturn(null);
+  };
+  // 지운 예시 레시피 key('m2' …). 목록과 책에서 보이지 않는다.
+  const [hiddenRecipes, setHiddenRecipes] = useState([]);
+  // 완료된 예시 레시피를 고친 내용 { [key]: { title, meta, ingredients:[{name,amount}], steps:[string] } }. 없으면 원래 내용을 쓴다.
+  const [recipeEdits, setRecipeEdits] = useState({});
+  const saveRecipeEdit = (key, edit) => setRecipeEdits((m) => ({ ...m, [key]: edit }));
+  const resetRecipeEdit = (key) => setRecipeEdits((m) => { const { [key]: _, ...rest } = m; return rest; });
+  // 레시피 삭제. 내가 만들던 레시피('cur')는 작성 내용(영상·메모·글·QR 등)을 비우고, 예시 레시피는 목록에서 숨긴다. 책에서도 함께 빠진다.
+  const deleteRecipe = (key) => {
+    if (key !== 'cur') {
+      setHiddenRecipes((list) => (list.includes(key) ? list : [...list, key]));
+      setBookDrafts((state) => removeRecipeFromBooks(state, key));
+      return;
+    }
+    // 책 정보와 지운 예시 목록만 남기고 저장한 뒤 새로고침한다. (나머지 작성 내용은 새로 시작)
+    const books = removeRecipeFromBooks(bookDrafts, 'cur');
+    freezeDraft();
+    try {
+      localStorage.setItem('recipe-draft-v1', JSON.stringify({
+        version: 1,
+        hiddenRecipes,
+        recipeEdits,
+        activeBookId: books.active.id,
+        book: books.active.book,
+        bookPick: books.active.bookPick,
+        qrPlaces: books.active.qrPlaces,
+        paid: books.active.paid,
+        delivery: books.active.delivery,
+        qty: books.active.qty,
+        bookUpdatedAt: books.active.updatedAt,
+        savedBookDrafts: books.saved,
+      }));
+    } catch { /* 저장하지 못하면 새로고침 뒤에도 그대로 남을 수 있다 */ }
+    window.location.replace('/recipe/list');
+  };
+  const deleteBook = (id) => {
+    setBookDrafts((state) => deleteBookDraft(state, id, newId('book-')));
+    setBookHistories(({ [id]: _removed, ...rest }) => rest);
     setBookReturn(null);
   };
   const resumeBook = (id) => {
@@ -235,10 +302,18 @@ export function RecipeProvider({ children }) {
       const k = free.findIndex((f) => name && (f.name === name || f.name.includes(name) || name.includes(f.name)));
       return k >= 0 ? free.splice(k, 1)[0].id : '';
     };
+    // 메모에 숫자·단위로 정확히 적힌 양이 있으면 영상에서 짐작해 둔 '확인 필요' 계량 대신 메모의 양을 쓴다 (그 계량은 승인 처리)
+    const settled = [];
     setIngredients(m.ingredients.map((x) => {
-      const id = x.id || (x.from.includes('메모') ? take(x.name) : '');
+      const fromMemo = x.from.includes('메모');
+      if (fromMemo && isExactAmount(x.amount)) {
+        if (x.id) settled.push(x.id);
+        return { name: x.name, amount: x.amount, src: x.from.join('·') || '메모' };
+      }
+      const id = x.id || (fromMemo ? take(x.name) : '');
       return { ...(id ? { id } : {}), name: x.name, amount: x.amount || undefined, src: x.from.join('·') || '영상' };
     }));
+    if (settled.length) setMeasures((list) => list.map((ms) => (settled.includes(ms.id) ? { ...ms, status: 'approved' } : ms)));
     setSteps(m.steps.map((x) => ({ t: x.t, at: x.at, em: false })));
     if (m.servings) setServings(m.servings);
     setListsFrom('merged');
@@ -317,6 +392,8 @@ export function RecipeProvider({ children }) {
         if (d.measures) setMeasures(d.measures);
         if (typeof d.recipeName === 'string') setRecipeName(d.recipeName);
         setBookDrafts(restoreBookDrafts(d));
+        setHiddenRecipes(Array.isArray(d.hiddenRecipes) ? d.hiddenRecipes : []);
+        setRecipeEdits(d.recipeEdits && typeof d.recipeEdits === 'object' ? d.recipeEdits : {});
         setPickedVideosState((d.pickedVideos ?? []).map(withUrl).filter(Boolean));
         setVoiceState(withUrl(d.voice));
         setGapScene(d.gapScene ?? null);
@@ -393,6 +470,8 @@ export function RecipeProvider({ children }) {
       activeBookId,
       bookUpdatedAt,
       savedBookDrafts: bookDrafts.saved,
+      hiddenRecipes,
+      recipeEdits,
       qrVoices: Object.fromEntries(Object.entries(qrVoices).map(([k, v]) => [k, stripUrl(v)])),
       stories,
       extraPhotos: extraPhotos.map(stripUrl),
@@ -419,7 +498,7 @@ export function RecipeProvider({ children }) {
       }).catch(() => {});
     }, 300);
     return () => clearTimeout(t);
-  }, [ready, measures, recipeName, delivery, qty, pickedVideos, voice, gapScene, gapDone, qrHighlights, extraQrs, qrVideos, qrCaptions, voiceLib, qrModes, qrPlaces, qrVoices, stories, extraPhotos, memoPhotos, memoFix, memoReading, studio, videoReading, videoSegs, recipeCategory, bookPick, book, bookDrafts, bookReturn, paid, qrChecked, sources, listsFrom, writtenText, servings, writeDrafts, ingredients, steps]);
+  }, [ready, hiddenRecipes, recipeEdits, measures, recipeName, delivery, qty, pickedVideos, voice, gapScene, gapDone, qrHighlights, extraQrs, qrVideos, qrCaptions, voiceLib, qrModes, qrPlaces, qrVoices, stories, extraPhotos, memoPhotos, memoFix, memoReading, studio, videoReading, videoSegs, recipeCategory, bookPick, book, bookDrafts, bookReturn, paid, qrChecked, sources, listsFrom, writtenText, servings, writeDrafts, ingredients, steps]);
 
   // QR 이름: 직접 이름을 쓰지 않고 만든 QR(auto)은 담긴 구간 이름을 그대로 QR 이름으로 쓴다. 구간 이름을 고치면 따라 바뀐다.
   const qrTitleOf = (q) => {
@@ -498,6 +577,12 @@ export function RecipeProvider({ children }) {
       setBookPick,
       savedBooks: listBookDrafts(bookDrafts),
       makeNewBook,
+      deleteBook,
+      deleteRecipe,
+      hiddenRecipes,
+      recipeEdits,
+      saveRecipeEdit,
+      resetRecipeEdit,
       resumeBook,
       bookViewMode,
       setBookViewMode,
@@ -547,6 +632,9 @@ export function RecipeProvider({ children }) {
       applyMerged,
       writtenText,
       setWrittenText,
+      removeSource,
+      removePickedVideo,
+      removeOneMemoPhoto,
       servings,
       sourceLabel,
       videoCount,
@@ -559,7 +647,7 @@ export function RecipeProvider({ children }) {
       approve: (id, patch = {}) => setMeasures((list) => list.map((m) => (m.id === id ? { ...m, ...patch, status: 'approved' } : m))),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [measures, recipeName, delivery, qty, pickedVideos, voice, gapScene, gapDone, qrHighlights, extraQrs, voiceLib, qrModes, qrCaptions, qrVideos, qrVoices, qrPlaces, stories, extraPhotos, memoPhotos, memoFix, memoReading, studio, videoReading, videoSegs, recipeCategory, bookPick, bookViewMode, book, bookDrafts, bookHistory, bookReturn, paid, qrChecked, sources, listsFrom, writtenText, servings, writeDrafts, ingredients, steps]);
+  }, [hiddenRecipes, recipeEdits, measures, recipeName, delivery, qty, pickedVideos, voice, gapScene, gapDone, qrHighlights, extraQrs, voiceLib, qrModes, qrCaptions, qrVideos, qrVoices, qrPlaces, stories, extraPhotos, memoPhotos, memoFix, memoReading, studio, videoReading, videoSegs, recipeCategory, bookPick, bookViewMode, book, bookDrafts, bookHistory, bookReturn, paid, qrChecked, sources, listsFrom, writtenText, servings, writeDrafts, ingredients, steps]);
 
   if (!ready) return null; // 저장된 내용을 불러오는 짧은 순간
 
@@ -613,7 +701,7 @@ function parseEstimate(est) {
 function measuresOf(reading, kind) {
   return (reading?.ingredients ?? [])
     .map((x, i) => ({ x, i }))
-    .filter(({ x }) => x.check)
+    .filter(({ x }) => x.check && !(kind === 'memo' && isExactAmount(x.written)))
     .map(({ x, i }) => {
       const p = parseEstimate(x.estimate);
       return {
