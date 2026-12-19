@@ -33,8 +33,13 @@ async function toDto(item) {
 }
 
 // ── 소유자 ───────────────────────────────────────────────────────────
-export async function getStatus(user) {
-  const collection = await repo.ensureCollection(user.id, user.email);
+// 레시피 이름이 곧 보관함 이름이다. 이름이 바뀌면 다른 보관함(새 초대 주소)이 된다.
+const recipeTitle = (recipe) => text(recipe, 30);
+
+export async function getStatus(user, recipe) {
+  const title = recipeTitle(recipe);
+  const collection = title ? await repo.findCollection(user.id, title) : null;
+  if (!collection) return { title, invite: null, contributors: [], items: [] }; // 아직 초대 주소를 만들지 않은 레시피
   const [invite, items] = await Promise.all([repo.findActiveInvite(collection.id), repo.listItems(collection.id)]);
   const byGuest = new Map();
   for (const item of items) {
@@ -50,8 +55,10 @@ export async function getStatus(user) {
   };
 }
 
-export async function createInvite(user) {
-  const collection = await repo.ensureCollection(user.id, user.email);
+export async function createInvite(user, recipe) {
+  const title = recipeTitle(recipe);
+  if (!title) throw new AppError(400, 'RECIPE_NAME_REQUIRED', '레시피 이름을 먼저 적어 주세요.');
+  const collection = await repo.ensureCollection(user.id, user.email, title);
   await repo.revokeActiveInvites(collection.id); // 새 주소를 만들면 이전 주소는 쓸 수 없다.
   const token = randomBytes(32).toString('base64url');
   const expiresAt = new Date(Date.now() + INVITE_DAYS * 24 * 60 * 60 * 1000).toISOString();
@@ -60,25 +67,21 @@ export async function createInvite(user) {
 }
 
 export async function removeItem(user, itemId) {
-  const collection = await repo.findCollection(user.id);
-  const item = collection && UUID.test(itemId) ? await repo.findOwnedItem(collection.id, itemId) : null;
+  const item = UUID.test(itemId) ? await repo.findOwnedItem(user.id, itemId) : null;
   if (!item) throw new AppError(404, 'ITEM_NOT_FOUND', '올라온 자료를 찾을 수 없어요.');
   await repo.deleteItem(item.id);
   await repo.removeObject(item.path);
 }
 
 export async function markImported(user, itemIds) {
-  const collection = await repo.findCollection(user.id);
-  if (!collection) return { updated: 0 };
   const ids = (Array.isArray(itemIds) ? itemIds : []).filter((id) => typeof id === 'string' && UUID.test(id)).slice(0, 200);
-  if (ids.length) await repo.markImported(collection.id, ids);
+  if (ids.length) await repo.markImported(user.id, ids);
   return { updated: ids.length };
 }
 
 // 시연 모드에서만 쓰는 파일 읽기 (Supabase 에서는 임시 열람 주소를 쓴다)
 export async function readDemoFile(user, itemId) {
-  const collection = await repo.findCollection(user.id);
-  const item = collection && UUID.test(itemId) ? await repo.findOwnedItem(collection.id, itemId) : null;
+  const item = UUID.test(itemId) ? await repo.findOwnedItem(user.id, itemId) : null;
   const file = item ? repo.readMemoryFile(item.id) : null;
   if (!file) throw new AppError(404, 'FILE_NOT_FOUND', '파일을 찾을 수 없어요.');
   return file;

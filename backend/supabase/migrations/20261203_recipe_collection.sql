@@ -6,10 +6,11 @@
 create table if not exists public.recipe_collections (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null,
-  title text not null default '우리 가족 레시피북',
+  title text not null,                             -- 레시피 이름. 레시피마다 보관함 · 초대 주소가 따로 있다
   created_at timestamptz not null default now()
 );
-create unique index if not exists recipe_collections_user_uidx on public.recipe_collections(user_id);
+drop index if exists public.recipe_collections_user_uidx; -- 예전에는 사용자당 보관함 1개였다
+create unique index if not exists recipe_collections_user_title_uidx on public.recipe_collections(user_id, title);
 
 create table if not exists public.recipe_collect_invites (
   id uuid primary key default gen_random_uuid(),

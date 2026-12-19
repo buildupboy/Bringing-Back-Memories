@@ -10,11 +10,11 @@ const header = (req, name) => {
 
 // ── 소유자 (로그인) ──
 export async function getStatus(req, res) {
-  res.json(ok(await service.getStatus(req.user)));
+  res.json(ok(await service.getStatus(req.user, req.query.recipe)));
 }
 
 export async function createInvite(req, res) {
-  res.status(201).json(ok(await service.createInvite(req.user)));
+  res.status(201).json(ok(await service.createInvite(req.user, req.body?.recipe)));
 }
 
 export async function removeItem(req, res) {

@@ -14,8 +14,14 @@ import { inviteUrl } from '../gather/useGather.js';
 import { useRecipe } from './RecipeContext.jsx';
 
 const KIND_LABEL = { video: '영상', voice: '녹음', memo: '메모 사진' };
-const TOKEN_KEY = 're.recipe.collect.invite'; // 이 기기에서 만든 초대 주소 (서버에는 원문이 남지 않아 다시 보여주려고 기기에 적어 둔다)
-const readSaved = () => { try { return JSON.parse(window.localStorage.getItem(TOKEN_KEY) || 'null'); } catch { return null; } };
+// 이 기기에서 만든 초대 주소를 레시피 이름별로 적어 둔다. (서버에는 주소 원문이 남지 않아 다시 보여주려고)
+const TOKEN_KEY = 're.recipe.collect.invites';
+const readSaved = () => { try { return JSON.parse(window.localStorage.getItem(TOKEN_KEY) || '{}') || {}; } catch { return {}; } };
+const saveToken = (name, token) => {
+  const all = { ...readSaved(), [name]: token };
+  try { window.localStorage.setItem(TOKEN_KEY, JSON.stringify(all)); } catch { /* 저장할 수 없으면 이번에만 보여준다 */ }
+  return all;
+};
 const formatDate = (iso) => { const d = new Date(iso); return `${d.getMonth() + 1}월 ${d.getDate()}일`; };
 
 async function copyText(value) {
@@ -58,20 +64,26 @@ export default function RecipeGatherPage({ status = false }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { addMemoPhoto, addPickedVideos, setVoiceRecording, markSource, voice, recipeName, setRecipeName } = useRecipe();
-  const named = Boolean(recipeName.trim());
+  const name = recipeName.trim();
+  const named = Boolean(name);
   const [data, setData] = useState(null);
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [picked, setPicked] = useState({}); // { [itemId]: true } 레시피에 담을 자료
-  const [saved, setSaved] = useState(readSaved);
+  const [saved, setSaved] = useState(readSaved); // { [레시피 이름]: 초대 토큰 }
   const [preview, setPreview] = useState(null); // 크게 보는 자료
 
-  const load = useCallback(() => fetchCollection()
-    .then((result) => setData(result))
-    .catch((reason) => setNotice(reason.message || '불러오지 못했어요.')), []);
-  useEffect(() => { load(); }, [load]);
+  // 레시피 이름이 바뀌면 그 레시피의 보관함(초대 주소 · 올라온 자료)으로 바뀐다.
+  const load = useCallback(() => (name
+    ? fetchCollection(name).then((result) => setData(result)).catch((reason) => setNotice(reason.message || '불러오지 못했어요.'))
+    : Promise.resolve(setData(null))), [name]);
+  useEffect(() => {
+    setData(null); setPicked({}); setNotice('');
+    const timer = setTimeout(load, 300); // 이름을 적는 동안에는 잠깐 기다렸다가 불러온다
+    return () => clearTimeout(timer);
+  }, [load]);
 
-  const url = saved?.token && data?.invite ? inviteUrl(`/recipe-join/${encodeURIComponent(saved.token)}`) : '';
+  const url = saved[name] && data?.invite ? inviteUrl(`/recipe-join/${encodeURIComponent(saved[name])}`) : '';
   const expired = data?.invite && new Date(data.invite.expiresAt) <= new Date();
   const items = data?.items ?? [];
   const chosen = items.filter((item) => picked[item.id]);
@@ -83,10 +95,8 @@ export default function RecipeGatherPage({ status = false }) {
   async function makeInvite() {
     setBusy(true);
     try {
-      const invite = await createCollectInvite();
-      const next = { token: invite.token };
-      window.localStorage.setItem(TOKEN_KEY, JSON.stringify(next));
-      setSaved(next);
+      const invite = await createCollectInvite(name);
+      setSaved(saveToken(name, invite.token));
       await load();
       setNotice('초대 주소를 만들었어요. 이전 주소는 더 이상 쓸 수 없어요.');
     } catch (error) {
@@ -97,9 +107,9 @@ export default function RecipeGatherPage({ status = false }) {
   // 현황 화면에서 링크를 보낼 때, 이 기기에 주소가 없으면 새로 만든다.
   async function ensureUrl() {
     if (url) return url;
-    const invite = await createCollectInvite();
-    window.localStorage.setItem(TOKEN_KEY, JSON.stringify({ token: invite.token }));
-    setSaved({ token: invite.token });
+    if (!named) throw new Error('레시피 이름을 먼저 적어 주세요.');
+    const invite = await createCollectInvite(name);
+    setSaved(saveToken(name, invite.token));
     load();
     return inviteUrl(`/recipe-join/${encodeURIComponent(invite.token)}`);
   }
@@ -152,20 +162,23 @@ export default function RecipeGatherPage({ status = false }) {
     } finally { setBusy(false); }
   }
 
+  const nameCard = (
+      <section className="album-stage__card">
+        <h2>{named ? `담을 레시피: ${recipeName.trim()}` : '담을 레시피'}</h2>
+        <p>{named ? '고른 자료는 지금 만들고 있는 이 레시피에 더해져요.' : '아직 레시피 이름이 없어요. 이름을 적으면 그 레시피에 자료를 담을 수 있어요.'}</p>
+        <label className="album-stage__field">레시피 이름
+          <input maxLength="30" value={recipeName} onChange={(event) => setRecipeName(event.target.value)} placeholder="예) 할머니 김치찌개" />
+        </label>
+      </section>
+  );
+
   const frame = { brand: 'RE · 레시피북', className: 'r-book-album', onBack: () => (status ? navigate('/recipe/gather', { replace: true, state: location.state }) : navigate(location.state?.from || '/recipe/new', { replace: true })) }; // 주소로 바로 들어와도 뒤로 갈 곳이 있도록 이동할 화면을 정해 둔다
 
   if (status) {
     return (
       <AlbumFlowFrame {...frame} title="자료 수집 현황" intro="함께 모은 자료를 확인하고 레시피에 담아 보세요."
         footer={<AlbumButton disabled={!chosen.length || busy || !named} onClick={importChosen}>{busy ? '담는 중…' : !named ? '레시피 이름을 먼저 적어 주세요' : chosen.length ? `${chosen.length}개 레시피에 담기` : '담을 자료를 골라 주세요'}</AlbumButton>}>
-        <section className="album-stage__card">
-          <h2>{named ? `담을 레시피: ${recipeName.trim()}` : '담을 레시피'}</h2>
-          <p>{named ? '고른 자료는 지금 만들고 있는 이 레시피에 더해져요.' : '아직 레시피 이름이 없어요. 이름을 적으면 그 레시피에 자료를 담을 수 있어요.'}</p>
-          <label className="album-stage__field">레시피 이름
-            <input maxLength="30" value={recipeName} onChange={(event) => setRecipeName(event.target.value)} placeholder="예) 할머니 김치찌개" />
-          </label>
-        </section>
-
+        {nameCard}
         <section className="card card--dark gather-hero">
           <p className="gather-hero__eyebrow on-dark-accent">{people.length}명이 함께 모았어요</p>
           <p className="gather-hero__total"><span className="gather-hero__num">{items.length}개</span><span className="on-dark-sub">올라왔어요</span></p>
@@ -237,16 +250,17 @@ export default function RecipeGatherPage({ status = false }) {
   return (
     <AlbumFlowFrame {...frame} title="함께 레시피 모으기" intro="가족에게 초대 주소를 보내면, 받은 사람이 로그인 없이 이름만 쓰고 요리 영상, 녹음, 손글씨 메모 사진을 올릴 수 있어요."
       footer={<AlbumButton onClick={() => navigate('/recipe/gather/status', { state: location.state })}>공동 수집 현황 보기</AlbumButton>}>
+      {nameCard}
       <div className="album-stage__card"><h2>참여자 초대</h2><p>초대받은 사람이 같은 레시피북에 자료를 보태는 방식이에요. 주소는 7일 동안 쓸 수 있고, 한 사람당 자료 {data?.invite?.maxPerPerson ?? 20}개까지 올릴 수 있어요.</p></div>
       <section className="album-stage__section">
         <h2>공유 정보</h2>
         {url ? (
           <><div className="album-stage__link" aria-label="초대 주소">{url}</div><p className="album-stage__muted">{expired ? '만료된 주소예요. 새 주소를 만들어 주세요.' : `${formatDate(data.invite.expiresAt)}까지 사용할 수 있어요.`}</p></>
         ) : (
-          <p className="album-stage__muted">{data?.invite ? '이 기기에서 만든 주소가 아니에요. 새로 만들면 이전 주소는 쓸 수 없어요.' : '아직 초대 주소를 만들지 않았어요.'}</p>
+          <p className="album-stage__muted">{data?.invite ? '이 기기에서 만든 주소가 아니에요. 새로 만들면 이전 주소는 쓸 수 없어요.' : named ? '이 레시피는 아직 초대 주소를 만들지 않았어요.' : '레시피 이름을 적으면 그 레시피의 초대 주소를 만들 수 있어요.'}</p>
         )}
         <div className="album-stage__actions">
-          <SubtleButton disabled={busy || !data} onClick={makeInvite}>{busy ? '만드는 중…' : url ? '초대 주소 다시 만들기' : '초대 링크 만들기'}</SubtleButton>
+          <SubtleButton disabled={busy || !named} onClick={makeInvite}>{busy ? '만드는 중…' : url ? '초대 주소 다시 만들기' : '초대 링크 만들기'}</SubtleButton>
           <SubtleButton disabled={!url || expired} onClick={copyInvite}>링크 복사</SubtleButton>
           <SubtleButton disabled={!url || expired} onClick={shareInvite}>공유하기</SubtleButton>
         </div>

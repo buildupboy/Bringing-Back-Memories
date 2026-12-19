@@ -1,14 +1,14 @@
 import { client } from './client.js';
 
 // ── 소유자 (로그인) ───────────────────────────────────────────────────────────
-// GET /api/v1/recipe-collect — { title, invite: { expiresAt, maxPerPerson } | null, contributors[], items[] }
-export function fetchCollection() {
-  return client.get('/recipe-collect');
+// GET /api/v1/recipe-collect?recipe=레시피이름 — { title, invite: { expiresAt, maxPerPerson } | null, contributors[], items[] }
+export function fetchCollection(recipe) {
+  return client.get('/recipe-collect', { params: { recipe } });
 }
 
 // POST /api/v1/recipe-collect/invite — 새 초대 링크 (이전 링크는 취소) → { token, path, expiresAt, maxPerPerson }
-export function createCollectInvite() {
-  return client.post('/recipe-collect/invite');
+export function createCollectInvite(recipe) {
+  return client.post('/recipe-collect/invite', { recipe });
 }
 
 // POST /api/v1/recipe-collect/imported — 레시피로 가져간 자료 표시
