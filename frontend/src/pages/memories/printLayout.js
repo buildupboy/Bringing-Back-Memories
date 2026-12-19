@@ -1,4 +1,5 @@
 import { letterPaper } from './letterPaper.js';
+import { isLocalQrUrl } from './letterQr.js';
 export const PRINT_SPEC = Object.freeze({ trimWidthMm: 148, trimHeightMm: 210, bleedMm: 5, sheetWidthMm: 158, sheetHeightMm: 220, targetPages: 32, textWidthPx: 420, linesPerPage: 27 });
 export function imageScale(value) {
   return typeof value === 'number' && Number.isFinite(value) ? Math.max(40, Math.min(100, value)) : 100;
@@ -36,6 +37,11 @@ export function buildPrintLayout(book, measure) {
   const letters = Array.isArray(book?.letters) ? book.letters : [];
   if (!letters.length) errors.push('출력할 편지가 없어요.');
   for (const [index, letter] of letters.entries()) {
+    if (letter.qr) {
+      if (!letter.qr.data?.startsWith('data:image/png;base64,') || isLocalQrUrl(letter.qr.url)) errors.push(`“${letter.title || 'QR'}”의 주소를 확인해 주세요. 이 기기에서만 열리는 주소는 인쇄할 수 없어요.`);
+      else pages.push({ type: 'qr', src: letter.qr.data, label: letter.title || '추억 QR', paper: letterPaper(book, letter) });
+      continue;
+    }
     let lines = [];
     let currentGlyphs = null;
     const flush = () => { if (lines.length) { pages.push({ type: 'text', lines, glyphs: currentGlyphs, paper: letter.inclusion === '원본만' ? 'white' : letterPaper(book, letter) }); lines = []; } };

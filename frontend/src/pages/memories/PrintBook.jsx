@@ -33,6 +33,7 @@ function PrintPage({ page, index }) {
   return <section className={`print-book__page letter-paper--${page.paper || 'white'}`}>
     {page.type === 'text' && <div className="print-book__lines">{page.lines.map((line, i) => <div className="print-book__line" key={i}>{page.glyphs ? <HandwrittenText text={line || '\u00a0'} glyphs={page.glyphs} /> : (line || '\u00a0')}</div>)}</div>}
     {page.type === 'image' && <div className="print-book__image"><img src={page.src} alt={page.label} style={imagePlacement(page.scale, page.x, page.y)} /></div>}
+    {page.type === 'qr' && <div className="print-book__qr"><p>{page.label}</p><img src={page.src} alt={`${page.label} QR 코드`} /><p>카메라로 스캔해 추억을 열어 보세요.</p></div>}
     {page.type !== 'blank' && <span className="print-book__number">{index + 1}</span>}
   </section>;
 }
@@ -61,7 +62,7 @@ export default function PrintBook({ book, collapsible = false }) {
           const text = page.lines.join('').normalize('NFC');
           for (const glyph of page.glyphs) if (glyph?.label && glyph?.data && text.includes(glyph.label.normalize('NFC'))) usedGlyphs.set(glyph.label.normalize('NFC'), glyph);
         }
-        const imageResults = await Promise.all([...next.pages.filter(page => page.type === 'image').map(loadImage), ...Array.from(usedGlyphs.values(), loadGlyph)]);
+        const imageResults = await Promise.all([...next.pages.filter(page => page.type === 'image' || page.type === 'qr').map(page => page.type === 'qr' ? loadGlyph({ label: page.label, data: page.src }) : loadImage(page)), ...Array.from(usedGlyphs.values(), loadGlyph)]);
         if (active) setImages(imageResults);
       } catch (error) {
         if (active) { setLayout({ pages: [], usedPages: 0, blankPages: 0, errors: [error.message || '인쇄 페이지를 만들지 못했어요.'] }); setImages([]); }
@@ -84,7 +85,7 @@ export default function PrintBook({ book, collapsible = false }) {
   }
 
   const invalidImages = images?.filter(item => item.error) || [];
-  const lowResolution = images?.filter(item => !item.error && item.dpi < 300) || [];
+  const lowResolution = images?.filter(item => !item.error && Number.isFinite(item.dpi) && item.dpi < 300) || [];
   const canPrint = layout && images && !layout.errors.length && !invalidImages.length;
   const page = layout?.pages[current];
   const controls = <section className="memory__card print-book__controls">
@@ -96,7 +97,8 @@ export default function PrintBook({ book, collapsible = false }) {
         {layout.errors.map(error => <p className="memory__error" role="alert" key={error}>{error}</p>)}
         {invalidImages.map(item => <p className="memory__error" role="alert" key={item.label}>{item.label}: 이미지를 읽을 수 없어요.</p>)}
         {lowResolution.map(item => <p className="memory__error" key={item.label}>{item.label}: 약 {item.dpi}dpi로, 권장 300dpi보다 낮아요.</p>)}
-        {layout.pages.length > 0 && <><label className="memory__field">페이지 확인<select value={current} onChange={event => setCurrent(Number(event.target.value))}>{layout.pages.map((item, index) => <option key={index} value={index}>{index + 1}쪽 · {item.type === 'blank' ? '빈 페이지' : item.type === 'image' ? item.label : '편지 글'}</option>)}</select></label><div className="print-book__preview">{page?.type === 'text' ? <pre className={`print-book__text-preview letter-paper--${page.paper}`}><HandwrittenText text={page.lines.join('\n')} glyphs={page.glyphs || []} /></pre> : page?.type === 'image' ? <div className={`print-book__preview-sheet letter-paper--${page.paper || 'white'}`}><div className="print-book__preview-area"><img src={page.src} alt={page.label} style={imagePlacement(page.scale, page.x, page.y)} /></div></div> : <p>빈 페이지</p>}</div></>}
+        {layout.pages.length > 0 && <details><summary>인쇄할 전체 내지 보기 · {layout.pages.length}쪽</summary><p>표지는 별도이며, 빈 쪽까지 실제 인쇄 순서로 표시해요.</p><div className="print-book__all-pages">{layout.pages.map((item, index) => <button type="button" key={index} className="print-book__thumbnail" aria-label={`인쇄 ${index + 1}쪽 보기`} onClick={() => setCurrent(index)}><PrintPage page={item} index={index} /><span>{index + 1}쪽</span></button>)}</div></details>}
+        {layout.pages.length > 0 && <><label className="memory__field">페이지 확인<select value={current} onChange={event => setCurrent(Number(event.target.value))}>{layout.pages.map((item, index) => <option key={index} value={index}>{index + 1}쪽 · {item.type === 'blank' ? '빈 페이지' : item.type === 'image' || item.type === 'qr' ? item.label : '편지 글'}</option>)}</select></label><div className="print-book__preview">{page?.type === 'text' ? <pre className={`print-book__text-preview letter-paper--${page.paper}`}><HandwrittenText text={page.lines.join('\n')} glyphs={page.glyphs || []} /></pre> : page?.type === 'image' ? <div className={`print-book__preview-sheet letter-paper--${page.paper || 'white'}`}><div className="print-book__preview-area"><img src={page.src} alt={page.label} style={imagePlacement(page.scale, page.x, page.y)} /></div></div> : page?.type === 'qr' ? <div className={`print-book__preview-sheet letter-paper--${page.paper}`}><div className="print-book__qr-preview"><p>{page.label}</p><img src={page.src} alt={`${page.label} QR 코드`} /><p>카메라로 스캔해 추억을 열어 보세요.</p></div></div> : <p>빈 페이지</p>}</div></>}
       </>}
       <p>내지 작업 크기 158 × 220mm · A5 재단 148 × 210mm · 사방 도련 5mm. 인쇄 창에서 배율 100%, 여백 없음, 머리글·바닥글 끄기와 배경 그래픽 인쇄를 확인해 주세요.</p>
       <button type="button" className="memory__secondary" disabled={!canPrint} onClick={() => window.print()}>32쪽 내지 PDF 저장</button>

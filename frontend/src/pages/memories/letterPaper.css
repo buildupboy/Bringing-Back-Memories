@@ -5,3 +5,5 @@
 .letter-paper--white, .letter-paper--cream, .letter-paper--lined, .letter-paper--border { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .letter-handwriting-page { width: 100%; }
 .letter-handwriting-page .memory__image { display: block; width: 100%; }
+.letter-qr { display: grid; justify-items: center; gap: 8px; padding: 16px; text-align: center; }
+.letter-qr img { display: block; width: min(100%, 180px); height: auto; background: white; }
