@@ -58,7 +58,7 @@ export default function RecipeJoinPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
-  const limit = info?.maxPerPerson || 20;
+  const limit = info?.maxPerPerson || 50;
   const remaining = Math.max(0, limit - uploaded);
   const cleanName = (guest?.name || name).trim();
 

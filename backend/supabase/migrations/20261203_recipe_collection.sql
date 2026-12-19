@@ -17,7 +17,7 @@ create table if not exists public.recipe_collect_invites (
   collection_id uuid not null references public.recipe_collections(id) on delete cascade,
   token_hash text not null unique,                 -- 토큰 원문은 저장하지 않는다
   expires_at timestamptz not null,
-  max_per_person int not null default 20,
+  max_per_person int not null default 50,
   revoked_at timestamptz,
   created_at timestamptz not null default now()
 );

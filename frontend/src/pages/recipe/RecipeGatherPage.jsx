@@ -251,7 +251,7 @@ export default function RecipeGatherPage({ status = false }) {
     <AlbumFlowFrame {...frame} title="함께 레시피 모으기" intro="가족에게 초대 주소를 보내면, 받은 사람이 로그인 없이 이름만 쓰고 요리 영상, 녹음, 손글씨 메모 사진을 올릴 수 있어요."
       footer={<AlbumButton onClick={() => navigate('/recipe/gather/status', { state: location.state })}>공동 수집 현황 보기</AlbumButton>}>
       {nameCard}
-      <div className="album-stage__card"><h2>참여자 초대</h2><p>초대받은 사람이 같은 레시피북에 자료를 보태는 방식이에요. 주소는 7일 동안 쓸 수 있고, 한 사람당 자료 {data?.invite?.maxPerPerson ?? 20}개까지 올릴 수 있어요.</p></div>
+      <div className="album-stage__card"><h2>참여자 초대</h2><p>초대받은 사람이 같은 레시피북에 자료를 보태는 방식이에요. 주소는 7일 동안 쓸 수 있고, 한 사람당 자료 {data?.invite?.maxPerPerson ?? 50}개까지 올릴 수 있어요.</p></div>
       <section className="album-stage__section">
         <h2>공유 정보</h2>
         {url ? (

@@ -10,7 +10,7 @@ const KINDS = {
   memo: { label: '메모 사진', ext: { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/avif': 'avif' } },
 };
 const INVITE_DAYS = 7; // 초대 주소 유효 기간
-const MAX_PER_PERSON = 20; // 참여자 1명당 올릴 수 있는 자료 수
+const MAX_PER_PERSON = 50; // 참여자 1명당 올릴 수 있는 자료 수
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const baseMime = (mime = '') => mime.split(';')[0].trim().toLowerCase();
@@ -49,7 +49,7 @@ export async function getStatus(user, recipe) {
   }
   return {
     title: collection.title,
-    invite: invite ? { expiresAt: invite.expires_at, maxPerPerson: invite.max_per_person ?? MAX_PER_PERSON } : null,
+    invite: invite ? { expiresAt: invite.expires_at, maxPerPerson: MAX_PER_PERSON } : null,
     contributors: [...byGuest.entries()].map(([id, person]) => ({ id, ...person })),
     items: await Promise.all(items.map(toDto)),
   };
@@ -101,7 +101,7 @@ async function activeInvite(token) {
 
 export async function getInviteInfo(token, guestId) {
   const invite = await activeInvite(token);
-  const limit = invite.max_per_person ?? MAX_PER_PERSON;
+  const limit = MAX_PER_PERSON;
   const count = guestId && UUID.test(guestId) ? await repo.countGuestItems(invite.collection_id, guestId) : 0;
   const name = guestId && UUID.test(guestId) ? await repo.findGuestName(invite.collection_id, guestId) : null;
   return { title: invite.collection.title, expiresAt: invite.expires_at, maxPerPerson: limit, myCount: count, myName: name };
@@ -122,7 +122,7 @@ export async function guestUpload(token, buffer, mime, meta) {
   const name = knownName || text(meta.guestName, 20);
   if (!name) throw new AppError(400, 'NAME_REQUIRED', '이름을 입력해 주세요.');
 
-  const limit = invite.max_per_person ?? MAX_PER_PERSON;
+  const limit = MAX_PER_PERSON;
   if ((await repo.countGuestItems(collectionId, guestId)) >= limit) {
     throw new AppError(409, 'UPLOAD_LIMIT', `자료는 한 사람당 ${limit}개까지 올릴 수 있어요.`);
   }
