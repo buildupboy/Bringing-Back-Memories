@@ -1517,7 +1517,7 @@ export function RecipeReadPage() {
       </Body>
       {recipe && (
         <Foot>
-          {recipe.cur && <Btn onClick={() => navigate('/recipe/result')}>레시피 수정</Btn>}
+          <Btn onClick={() => navigate(recipe.cur ? '/recipe/result' : `/recipe/list/${recipe.key}/edit`)}>레시피 수정</Btn>
           <Btn kind="line" onClick={() => {
             if (!window.confirm(`'${data?.title ?? recipe.name}' 레시피를 삭제할까요?\n${recipe.cur ? '올린 영상·메모·녹음과 정리한 내용이 모두 지워져요. ' : ''}이 레시피가 들어간 책에서도 빠져요.`)) return;
             deleteRecipe(recipe.key);

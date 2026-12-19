@@ -29,12 +29,12 @@ export const pageHeight = (size) => Math.round(PAGE_W / (SIZE_RATIO[size] ?? 1))
 /* ---------- 책에 들어갈 레시피 목록 ---------- */
 // 등록된 레시피(샘플 목록 + 지금 만들던 레시피). key: 'cur' | `m${id}`
 export function useRegisteredRecipes() {
-  const { recipeName, recipeTitle, recipeCategory, sourceLabel, sources, hiddenRecipes } = useRecipe();
+  const { recipeName, recipeTitle, recipeCategory, sourceLabel, sources, hiddenRecipes, recipeEdits } = useRecipe();
   const hasCur = Boolean(recipeName.trim()) || Object.values(sources).some(Boolean);
   const chapters = CHAPTERS.map((c) => ({
     name: c.name,
     items: c.items.filter((r) => r.id !== 1 && !hiddenRecipes.includes(`m${r.id}`)).map((r) => ({
-      key: `m${r.id}`, name: r.name, by: r.by, how: RECIPE_EXAMPLES[r.id].meta, st: 'done',
+      key: `m${r.id}`, name: recipeEdits?.[`m${r.id}`]?.title || r.name, by: r.by, how: recipeEdits?.[`m${r.id}`] ? recipeEdits[`m${r.id}`].meta ?? '' : RECIPE_EXAMPLES[r.id].meta, st: 'done',
     })),
   }));
   if (hasCur) {
@@ -48,28 +48,31 @@ export function useRegisteredRecipes() {
 
 // 레시피 key('cur' | 'm2' …) → 이름. QR 처럼 "어느 레시피 것인지" 보여 줄 때 쓴다.
 export function useRecipeName() {
-  const { recipeTitle } = useRecipe();
+  const { recipeTitle, recipeEdits } = useRecipe();
   return (key) => {
     if (!key || key === 'cur') return recipeTitle;
     const id = Number(String(key).slice(1));
-    return CHAPTERS.flatMap((c) => c.items).find((r) => r.id === id)?.name ?? '레시피';
+    return recipeEdits?.[key]?.title || CHAPTERS.flatMap((c) => c.items).find((r) => r.id === id)?.name || '레시피';
   };
 }
 
 /* ---------- 레시피별 내용(책에 찍힐 값) ---------- */
 export function useBookData() {
-  const { book, recipeTitle, ingredients, steps, servings, stories, extraPhotos, memoPhotos, videoReading, videoReadingValid, measures } = useRecipe();
+  const { book, recipeTitle, ingredients, steps, servings, stories, extraPhotos, memoPhotos, videoReading, videoReadingValid, measures, recipeEdits, bookPick } = useRecipe();
   const savedSlots = (book.spreads ?? []).flatMap((spread) => (spread.photoSlots ?? []).map((slot) => slot?.id));
   const sampleIds = new Set([...stories.flatMap((story) => story.photos ?? []), ...savedSlots, book.coverPhotoId].filter(Boolean));
   const sampleFrames = [...sampleIds].flatMap((id) => {
     const { src, label } = photoInfo(id);
     return src ? [{ id, src, label: `예시 · ${label}` }] : [];
   });
+  // 표지 사진을 따로 고르지 않았을 때 기본으로 쓸 수 있는 사진은 이 책에 담은 레시피의 것뿐이다.
+  // 이 사진들은 모두 내가 만든 레시피('cur')의 것이라, 그 레시피를 책에 고르지 않았다면 기본 표지에 쓰지 않는다.
+  const coverOk = (bookPick ?? []).includes('cur');
   const photoLibrary = [
     ...extraPhotos.map((p) => ({ id: p.id, src: p.url, label: p.label })),
     ...memoPhotos.map((p) => ({ id: p.id, src: p.url, label: '손글씨 메모' })),
     ...sampleFrames,
-  ];
+  ].map((p) => ({ ...p, cover: coverOk }));
   const measureById = new Map(measures.map((measure) => [measure.id, measure]));
   const amountOf = (ingredient) => {
     const measure = measureById.get(ingredient.id);
@@ -96,12 +99,13 @@ export function useBookData() {
     const id = Number(String(key).slice(1));
     const rec = CHAPTERS.flatMap((c) => c.items).find((r) => r.id === id);
     const example = RECIPE_EXAMPLES[id];
+    const edit = recipeEdits?.[key]; // 사용자가 고친 내용이 있으면 그것을 쓴다
     return {
       key,
-      title: rec?.name ?? '레시피',
-      meta: example?.meta ?? '',
-      ingredients: (example?.ingredients ?? []).map(([name, amount]) => ({ name, amount })),
-      steps: example?.steps ?? [],
+      title: edit?.title || (rec?.name ?? '레시피'),
+      meta: edit ? edit.meta ?? '' : example?.meta ?? '',
+      ingredients: edit ? edit.ingredients : (example?.ingredients ?? []).map(([name, amount]) => ({ name, amount })),
+      steps: edit ? edit.steps : example?.steps ?? [],
       stories: [],
       quote: '',
       photos: [],

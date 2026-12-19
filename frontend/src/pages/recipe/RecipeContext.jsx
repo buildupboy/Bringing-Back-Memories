@@ -149,6 +149,10 @@ export function RecipeProvider({ children }) {
   };
   // 지운 예시 레시피 key('m2' …). 목록과 책에서 보이지 않는다.
   const [hiddenRecipes, setHiddenRecipes] = useState([]);
+  // 완료된 예시 레시피를 고친 내용 { [key]: { title, meta, ingredients:[{name,amount}], steps:[string] } }. 없으면 원래 내용을 쓴다.
+  const [recipeEdits, setRecipeEdits] = useState({});
+  const saveRecipeEdit = (key, edit) => setRecipeEdits((m) => ({ ...m, [key]: edit }));
+  const resetRecipeEdit = (key) => setRecipeEdits((m) => { const { [key]: _, ...rest } = m; return rest; });
   // 레시피 삭제. 내가 만들던 레시피('cur')는 작성 내용(영상·메모·글·QR 등)을 비우고, 예시 레시피는 목록에서 숨긴다. 책에서도 함께 빠진다.
   const deleteRecipe = (key) => {
     if (key !== 'cur') {
@@ -163,6 +167,7 @@ export function RecipeProvider({ children }) {
       localStorage.setItem('recipe-draft-v1', JSON.stringify({
         version: 1,
         hiddenRecipes,
+        recipeEdits,
         activeBookId: books.active.id,
         book: books.active.book,
         bookPick: books.active.bookPick,
@@ -388,6 +393,7 @@ export function RecipeProvider({ children }) {
         if (typeof d.recipeName === 'string') setRecipeName(d.recipeName);
         setBookDrafts(restoreBookDrafts(d));
         setHiddenRecipes(Array.isArray(d.hiddenRecipes) ? d.hiddenRecipes : []);
+        setRecipeEdits(d.recipeEdits && typeof d.recipeEdits === 'object' ? d.recipeEdits : {});
         setPickedVideosState((d.pickedVideos ?? []).map(withUrl).filter(Boolean));
         setVoiceState(withUrl(d.voice));
         setGapScene(d.gapScene ?? null);
@@ -465,6 +471,7 @@ export function RecipeProvider({ children }) {
       bookUpdatedAt,
       savedBookDrafts: bookDrafts.saved,
       hiddenRecipes,
+      recipeEdits,
       qrVoices: Object.fromEntries(Object.entries(qrVoices).map(([k, v]) => [k, stripUrl(v)])),
       stories,
       extraPhotos: extraPhotos.map(stripUrl),
@@ -491,7 +498,7 @@ export function RecipeProvider({ children }) {
       }).catch(() => {});
     }, 300);
     return () => clearTimeout(t);
-  }, [ready, hiddenRecipes, measures, recipeName, delivery, qty, pickedVideos, voice, gapScene, gapDone, qrHighlights, extraQrs, qrVideos, qrCaptions, voiceLib, qrModes, qrPlaces, qrVoices, stories, extraPhotos, memoPhotos, memoFix, memoReading, studio, videoReading, videoSegs, recipeCategory, bookPick, book, bookDrafts, bookReturn, paid, qrChecked, sources, listsFrom, writtenText, servings, writeDrafts, ingredients, steps]);
+  }, [ready, hiddenRecipes, recipeEdits, measures, recipeName, delivery, qty, pickedVideos, voice, gapScene, gapDone, qrHighlights, extraQrs, qrVideos, qrCaptions, voiceLib, qrModes, qrPlaces, qrVoices, stories, extraPhotos, memoPhotos, memoFix, memoReading, studio, videoReading, videoSegs, recipeCategory, bookPick, book, bookDrafts, bookReturn, paid, qrChecked, sources, listsFrom, writtenText, servings, writeDrafts, ingredients, steps]);
 
   // QR 이름: 직접 이름을 쓰지 않고 만든 QR(auto)은 담긴 구간 이름을 그대로 QR 이름으로 쓴다. 구간 이름을 고치면 따라 바뀐다.
   const qrTitleOf = (q) => {
@@ -573,6 +580,9 @@ export function RecipeProvider({ children }) {
       deleteBook,
       deleteRecipe,
       hiddenRecipes,
+      recipeEdits,
+      saveRecipeEdit,
+      resetRecipeEdit,
       resumeBook,
       bookViewMode,
       setBookViewMode,
@@ -637,7 +647,7 @@ export function RecipeProvider({ children }) {
       approve: (id, patch = {}) => setMeasures((list) => list.map((m) => (m.id === id ? { ...m, ...patch, status: 'approved' } : m))),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [measures, recipeName, delivery, qty, pickedVideos, voice, gapScene, gapDone, qrHighlights, extraQrs, voiceLib, qrModes, qrCaptions, qrVideos, qrVoices, qrPlaces, stories, extraPhotos, memoPhotos, memoFix, memoReading, studio, videoReading, videoSegs, recipeCategory, bookPick, bookViewMode, book, bookDrafts, bookHistory, bookReturn, paid, qrChecked, sources, listsFrom, writtenText, servings, writeDrafts, ingredients, steps]);
+  }, [hiddenRecipes, recipeEdits, measures, recipeName, delivery, qty, pickedVideos, voice, gapScene, gapDone, qrHighlights, extraQrs, voiceLib, qrModes, qrCaptions, qrVideos, qrVoices, qrPlaces, stories, extraPhotos, memoPhotos, memoFix, memoReading, studio, videoReading, videoSegs, recipeCategory, bookPick, bookViewMode, book, bookDrafts, bookHistory, bookReturn, paid, qrChecked, sources, listsFrom, writtenText, servings, writeDrafts, ingredients, steps]);
 
   if (!ready) return null; // 저장된 내용을 불러오는 짧은 순간
 

@@ -8,6 +8,7 @@ import AddMethodPage, { CollectPage } from './AddMethodPage.jsx';
 import { BookAllPages, BookEditPage, BookPreviewPage, BookSpecPage } from './BookPages.jsx';
 import { MemoCapturePage, MemoComparePage, MemoLayoutPage } from './MemoPages.jsx';
 import { ConfirmPage, DeliveryPage, PayPage, PrintStatusPage, SharePage, ViewerPage } from './OrderPages.jsx';
+import RecipeEditPage from './RecipeEditPage.jsx';
 import { HighlightPage, QrNewPage, QrPage, RecipeListPage, RecipeReadPage, VoiceClipPage } from './QrAndListPages.jsx';
 import RecipeGatherPage from './RecipeGatherPage.jsx';
 import RecipeLayout from './RecipeLayout.jsx';
@@ -58,6 +59,7 @@ export const recipeRoutes = {
     { path: 'qr/play/:qrId', element: <QrPlayPage /> },
     { path: 'list', element: <RecipeListPage /> },
     { path: 'list/:recipeKey', element: <RecipeReadPage /> },
+    { path: 'list/:recipeKey/edit', element: <RecipeEditPage /> },
     { path: 'book/spec', element: <BookSpecPage /> },
     { path: 'book/preview', element: <BookPreviewPage /> },
     { path: 'book/pages', element: <BookAllPages /> },
