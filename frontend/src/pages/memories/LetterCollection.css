@@ -56,6 +56,13 @@
 .letter-collection__note > span { display:grid; place-items:center; width:36px; height:36px; flex:none; border-radius:50%; background:#fffaf3; color:#8f6655; font-size:22px; }
 .letter-collection__note p { margin:0; font-size:12px!important; line-height:1.6; }
 .letter-collection__note strong { color:#4e3b32; }
+.letter-collection__start { display:grid; gap:10px; }
+.letter-collection__start-choice { display:grid; gap:6px; width:100%; padding:18px; border:1px solid #e8ddd2; border-radius:14px; background:#fffdf9; color:#43362f; text-align:left; cursor:pointer; }
+.letter-collection__start-choice[aria-pressed=true] { border-color:#85594c; background:#f8f0ea; }
+.letter-collection__start-choice strong { font-size:15px; }
+.letter-collection__start-choice span { color:#786d65; font-size:12px; line-height:1.5; }
+.letter-collection__create { border-color:#d6bfb0; background:#f8f0ea; }
+.letter-collection__create > summary { color:#754b40; }
 .letter-collection__upload { min-height:54px!important; }
 .letter-collection__editor { gap:17px; padding:20px; border:1px solid #e9dfd5; border-radius:16px; background:#fffdf9; box-shadow:0 8px 28px rgba(75,52,36,.045); }
 .letter-collection__editor-heading { display:flex; align-items:end; justify-content:space-between; }

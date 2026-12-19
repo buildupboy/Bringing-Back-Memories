@@ -1,6 +1,18 @@
 export const LETTER_MAX_LINES = 5;
 export const LETTER_RECOMMENDED_WIDTH = 24;
 
+export function lineCandidate(line, image, text) {
+  if (!image || !text) throw new Error('생성된 이미지와 문장을 확인해 주세요.');
+  return line.image ? { ...line, candidateImage: image, candidateText: text } : { ...line, image, text, pendingText: undefined, status: '완료' };
+}
+export function acceptLineCandidate(line) {
+  if (!line.candidateImage || !line.candidateText) return line;
+  return { ...line, image: line.candidateImage, text: line.candidateText, pendingText: undefined, candidateImage: undefined, candidateText: undefined, status: '완료' };
+}
+export function discardLineCandidate(line) {
+  return { ...line, candidateImage: undefined, candidateText: undefined, pendingText: undefined };
+}
+
 // Keep every input character, including spaces and explicit empty paragraphs.
 export function splitHandwritingLetter(input, width = LETTER_RECOMMENDED_WIDTH) {
   const text = String(input || '').replace(/\r\n?/g, '\n');
@@ -11,10 +23,10 @@ export function splitHandwritingLetter(input, width = LETTER_RECOMMENDED_WIDTH) 
     let rest = paragraph;
     while (Array.from(rest).length > width) {
       const chars = Array.from(rest);
-      let end = width;
-      for (let i = width - 1; i > 0; i--) if (/\s/u.test(chars[i])) { end = i + 1; break; }
+      let end = width, foundSpace = /\s/u.test(chars[width]);
+      if (!foundSpace) for (let i = width - 1; i > 0; i--) if (/\s/u.test(chars[i])) { end = i + 1; foundSpace = true; break; }
       const part = chars.slice(0, end).join('');
-      lines.push({ text: part, blank: !part.trim() });
+      lines.push({ text: part, blank: !part.trim(), forcedSplit: !foundSpace });
       rest = chars.slice(end).join('');
     }
     if (rest) lines.push({ text: rest, blank: false });
@@ -23,16 +35,25 @@ export function splitHandwritingLetter(input, width = LETTER_RECOMMENDED_WIDTH) 
 }
 
 export const PAPER_SIZES = Object.freeze({ a4: [210, 297], a5: [148, 210], postcard: [100, 148], auto: [148, 210] });
+export function effectiveSourceDpi(item, canvasWidth, paperWidthMm) {
+  const dpi = item.width / (item.renderWidth * paperWidthMm / canvasWidth / 25.4);
+  return Number.isFinite(dpi) && dpi > 0 ? Math.round(dpi) : null;
+}
 export function paginateHandwriting(items, { width, height, marginX, marginY, fontHeight, lineGap, paragraphGap }) {
   const pages = []; let page = [], y = marginY, pending = 0;
   for (const item of items) {
     if (item.blank) { if (page.length) pending += paragraphGap; continue; }
-    const scale = Math.min(fontHeight / item.height, (width - 2 * marginX) / item.width);
+    const lineScale = Math.max(0.7, Math.min(1.3, Number(item.lineScale) || 1));
+    const offsetX = Math.max(0, Math.min(200, Number(item.offsetX) || 0));
+    const gapBefore = Math.max(0, Math.min(100, Number(item.gapBefore) || 0));
+    const available = width - 2 * marginX - offsetX;
+    if (available <= 0 || !Number.isFinite(item.width) || !Number.isFinite(item.height) || item.width <= 0 || item.height <= 0) throw new Error('편지지에 글씨를 배치할 공간이 부족해요.');
+    const scale = Math.min(fontHeight * lineScale / item.height, available / item.width);
     const h = item.height * scale, w = item.width * scale;
     if (h > height - 2 * marginY || width <= 2 * marginX) throw new Error('편지지에 글씨를 배치할 공간이 부족해요.');
-    if (page.length && y + pending + h > height - marginY) { pages.push(page); page = []; y = marginY; pending = 0; }
-    y += pending; pending = 0;
-    page.push({ ...item, x: marginX, y, renderWidth: w, renderHeight: h, scale }); y += h + lineGap;
+    if (page.length && y + pending + gapBefore + h > height - marginY) { pages.push(page); page = []; y = marginY; pending = 0; }
+    y += pending + (page.length ? gapBefore : 0); pending = 0;
+    page.push({ ...item, x: marginX + offsetX, y, renderWidth: w, renderHeight: h, scale }); y += h + lineGap;
   }
   if (page.length) pages.push(page);
   return pages;
@@ -60,7 +81,7 @@ export async function composeHandwritingPages(lines, options = {}) {
     if (right < left) throw new Error('빈 손글씨 이미지가 있어요. 해당 줄을 다시 생성해 주세요.');
     sc.putImageData(pixels, 0, 0);
     left = Math.max(0, left - 3); right = Math.min(source.width - 1, right + 3); top = Math.max(0, top - 3); bottom = Math.min(source.height - 1, bottom + 3);
-    items.push({ source, left, top, width: right - left + 1, height: bottom - top + 1 });
+    items.push({ source, left, top, width: right - left + 1, height: bottom - top + 1, lineScale: line.lineScale, offsetX: line.offsetX, gapBefore: line.gapBefore });
   }
   const layouts = paginateHandwriting(items, { width, height, marginX, marginY, fontHeight, lineGap, paragraphGap });
   if (!layouts.length) throw new Error('생성된 글자가 없어요.');
@@ -77,7 +98,8 @@ export async function composeHandwritingPages(lines, options = {}) {
       for (const p of page) ctx.drawImage(p.source, p.left, p.top, p.width, p.height, p.x, p.y, p.renderWidth, p.renderHeight);
       return canvas.toDataURL('image/png');
     };
-    return { name: `handwritten-letter-${index + 1}.png`, type: 'image/png', data: make(false), compact: make(false, true), transparent: make(true, true), reduced: page.some(p => p.renderHeight < fontHeight * 0.7) };
+    const sourceDpis = page.map(p => effectiveSourceDpi(p, width, mmWidth)).filter(x => x != null);
+    return { name: `handwritten-letter-${index + 1}.png`, type: 'image/png', data: make(false), compact: make(false, true), transparent: make(true, true), transparentData: make(true), reduced: page.some(p => p.renderHeight < fontHeight * 0.7), minSourceDpi: sourceDpis.length ? Math.min(...sourceDpis) : null };
   });
 }
 

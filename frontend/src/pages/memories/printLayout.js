@@ -49,16 +49,17 @@ export function buildPrintLayout(book, measure) {
         lines.push(line);
       }
     };
-    const image = (file, label, scale = 100, x = 50, y = 50) => {
+    const image = (file, label, scale = 100, x = 50, y = 50, paper = null) => {
       flush();
       if (typeof file?.data !== 'string' || !file.data.startsWith('data:image/')) { errors.push(`${label} 이미지를 읽을 수 없어요.`); return; }
-      pages.push({ type: 'image', src: file.data, label, scale: imageScale(scale), x: imagePosition(x), y: imagePosition(y) });
+      pages.push({ type: 'image', src: file.data, label, scale: imageScale(scale), x: imagePosition(x), y: imagePosition(y), ...(paper ? { paper } : {}) });
     };
     if (letter.type === '일반 사진' || letter.type === '이야기') text(`${letter.title || ''}\n`);
     else text(`${index + 1}번째 편지\n${letter.title || ''}\n보낸 사람: ${letter.author || '미입력'}\n받는 사람: ${letter.recipient || '미입력'}\n날짜: ${letter.date || '미입력'}\n`);
     if (letter.storyBefore?.trim()) text(`편지 앞 이야기\n${letter.storyBefore}\n`);
-    if (letter.inclusion !== '텍스트만') (letter.files || []).forEach((file, i) => image(file, letter.handwritingLine?.source === 'ai-generated' ? 'AI 생성 손글씨 이미지' : letter.handwritingLine?.source === 'user-imported' ? '가져온 손글씨 이미지' : `${index + 1}번째 편지 원본 ${i + 1}`, letter.imageScale, letter.imageX, letter.imageY));
-    if (letter.inclusion !== '원본만' && letter.text?.trim()) {
+    if (letter.handwritingPages?.length) letter.handwritingPages.forEach((file, i) => image(file.transparentData ? { ...file, data: file.transparentData } : file, `${index + 1}번째 손글씨 편지 ${i + 1}쪽`, letter.imageScale, letter.imageX, letter.imageY, file.transparentData ? letterPaper(book, letter) : null));
+    else if (letter.inclusion !== '텍스트만') (letter.files || []).forEach((file, i) => image(file, letter.handwritingLine?.source === 'ai-generated' ? 'AI 생성 손글씨 이미지' : letter.handwritingLine?.source === 'user-imported' ? '가져온 손글씨 이미지' : `${index + 1}번째 편지 원본 ${i + 1}`, letter.imageScale, letter.imageX, letter.imageY));
+    if (!letter.handwritingPages?.length && letter.inclusion !== '원본만' && letter.text?.trim()) {
       text(`${letter.type === '이야기' ? '이야기' : '편지 원문'}\n`);
       text(`${letter.text}\n`, letter.handwriting?.glyphs?.length ? letter.handwriting.glyphs : null);
     }

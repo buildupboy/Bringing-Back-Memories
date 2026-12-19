@@ -2,7 +2,7 @@
 .print-book__preview { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: var(--space-3); max-height: 320px; overflow: auto; background: var(--surface); }
 .print-book__preview pre { white-space: pre-wrap; overflow-wrap: anywhere; font: var(--text-sm) / 1.6 var(--font-sans); margin: 0; }
 .print-book__preview img { display: block; max-width: 100%; max-height: 280px; margin: auto; }
-.print-book__preview-sheet { position:relative; width:min(100%, 216px); aspect-ratio:158 / 220; margin:auto; background:var(--bg); border:1px solid var(--border); }
+.print-book__preview-sheet { position:relative; width:min(100%, 216px); aspect-ratio:158 / 220; margin:auto; border:1px solid var(--border); }
 .print-book__preview-area { position:absolute; left:12.66%; top:10%; width:74.68%; height:75%; display:flex; align-items:center; justify-content:center; }
 .print-book__preview-area img { position:absolute; display:block; object-fit:contain; max-width:100%; max-height:100%; margin:0; }
 .print-book__controls a { color: var(--primary); }

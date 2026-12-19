@@ -15,7 +15,13 @@ export function isErukuDeveloper(user) {
 }
 router.get('/capabilities', requireAuth, (req, res) => {
   const publicTest = process.env.ERUKU_SPACE_ADAPTER === 'public-test';
-  res.json(ok({ publicTest, authorized: !publicTest || isErukuDeveloper(req.user), ocrEnabled: process.env.ERUKU_OCR_ENABLED === 'true' }));
+  let configured = false;
+  try {
+    const url = new URL(process.env.ERUKU_SPACE_URL);
+    const safe = url.protocol === 'https:' && url.hostname.endsWith('.hf.space') && !url.username && !url.password && !url.port && url.pathname === '/' && !url.search && !url.hash;
+    configured = safe && (publicTest ? url.hostname === 'heriun-eruku-korean-demo.hf.space' : (process.env.ERUKU_SPACE_ADAPTER || 'private') === 'private' && url.hostname !== 'heriun-eruku-korean-demo.hf.space' && process.env.ERUKU_PRIVATE_SPACE_CONFIRMED === 'true' && !!process.env.HF_ERUKU_TOKEN && /^[a-zA-Z0-9][a-zA-Z0-9._-]*\/[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(process.env.ERUKU_SPACE_ID || ''));
+  } catch { /* Missing or invalid configuration is unavailable. */ }
+  res.json(ok({ publicTest, configured, authorized: !publicTest || isErukuDeveloper(req.user), ocrEnabled: process.env.ERUKU_OCR_ENABLED === 'true' }));
 });
 router.post('/generate', requireAuth, rateLimit({ max: 10, windowMs: 3600000, name: '손글씨 생성' }), async (req, res) => {
   const user = req.user.id;
