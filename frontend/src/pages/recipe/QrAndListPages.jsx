@@ -1493,6 +1493,7 @@ export function RecipeReadPage() {
   const { state } = useLocation();
   const recipe = useRegisteredRecipes().flatMap((group) => group.items).find((item) => item.key === recipeKey);
   const dataOf = useBookData();
+  const { deleteRecipe } = useRecipe();
   const back = () => navigate(state?.choosing ? '/recipe/list?pick=1' : '/recipe/list', { replace: true });
   const data = recipe && dataOf(recipe.key);
 
@@ -1514,7 +1515,16 @@ export function RecipeReadPage() {
           </section>
         </> : <p className="r-lead">레시피를 찾을 수 없어요.</p>}
       </Body>
-      {recipe?.cur && <Foot><Btn onClick={() => navigate('/recipe/result')}>레시피 수정</Btn></Foot>}
+      {recipe && (
+        <Foot>
+          {recipe.cur && <Btn onClick={() => navigate('/recipe/result')}>레시피 수정</Btn>}
+          <Btn kind="line" onClick={() => {
+            if (!window.confirm(`'${data?.title ?? recipe.name}' 레시피를 삭제할까요?\n${recipe.cur ? '올린 영상·메모·녹음과 정리한 내용이 모두 지워져요. ' : ''}이 레시피가 들어간 책에서도 빠져요.`)) return;
+            deleteRecipe(recipe.key);
+            if (!recipe.cur) back();
+          }}>레시피 삭제</Btn>
+        </Foot>
+      )}
     </Screen>
   );
 }

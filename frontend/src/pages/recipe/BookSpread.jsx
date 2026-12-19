@@ -29,11 +29,11 @@ export const pageHeight = (size) => Math.round(PAGE_W / (SIZE_RATIO[size] ?? 1))
 /* ---------- 책에 들어갈 레시피 목록 ---------- */
 // 등록된 레시피(샘플 목록 + 지금 만들던 레시피). key: 'cur' | `m${id}`
 export function useRegisteredRecipes() {
-  const { recipeName, recipeTitle, recipeCategory, sourceLabel, sources } = useRecipe();
+  const { recipeName, recipeTitle, recipeCategory, sourceLabel, sources, hiddenRecipes } = useRecipe();
   const hasCur = Boolean(recipeName.trim()) || Object.values(sources).some(Boolean);
   const chapters = CHAPTERS.map((c) => ({
     name: c.name,
-    items: c.items.filter((r) => r.id !== 1).map((r) => ({
+    items: c.items.filter((r) => r.id !== 1 && !hiddenRecipes.includes(`m${r.id}`)).map((r) => ({
       key: `m${r.id}`, name: r.name, by: r.by, how: RECIPE_EXAMPLES[r.id].meta, st: 'done',
     })),
   }));

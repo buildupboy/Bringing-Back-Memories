@@ -4,8 +4,8 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState } from 
 import { DEFAULT_FIX } from './memoFix.js';
 import { GAP, INGREDIENTS, QRS, MEASURES, SOURCES, STEPS } from './mock.js';
 import { mmss } from './videoRead.js';
-import { allBlobIds, collectBlobIds, deleteBlobs, getBlob, loadDraft, newId, putBlob, saveDraft } from './persist.js';
-import { deleteBookDraft, listBookDrafts, openBookDraft, restoreBookDrafts, startBookDraft, updateBookDraft } from './recipeBookDrafts.js';
+import { allBlobIds, collectBlobIds, deleteBlobs, freezeDraft, getBlob, loadDraft, newId, putBlob, saveDraft } from './persist.js';
+import { deleteBookDraft, listBookDrafts, openBookDraft, removeRecipeFromBooks, restoreBookDrafts, startBookDraft, updateBookDraft } from './recipeBookDrafts.js';
 
 const RecipeContext = createContext(null);
 const EMPTY_BOOK_HISTORY = { past: [], future: [] };
@@ -118,6 +118,35 @@ export function RecipeProvider({ children }) {
     const id = newId('book-');
     setBookDrafts((state) => startBookDraft(state, id));
     setBookReturn(null);
+  };
+  // 지운 예시 레시피 key('m2' …). 목록과 책에서 보이지 않는다.
+  const [hiddenRecipes, setHiddenRecipes] = useState([]);
+  // 레시피 삭제. 내가 만들던 레시피('cur')는 작성 내용(영상·메모·글·QR 등)을 비우고, 예시 레시피는 목록에서 숨긴다. 책에서도 함께 빠진다.
+  const deleteRecipe = (key) => {
+    if (key !== 'cur') {
+      setHiddenRecipes((list) => (list.includes(key) ? list : [...list, key]));
+      setBookDrafts((state) => removeRecipeFromBooks(state, key));
+      return;
+    }
+    // 책 정보와 지운 예시 목록만 남기고 저장한 뒤 새로고침한다. (나머지 작성 내용은 새로 시작)
+    const books = removeRecipeFromBooks(bookDrafts, 'cur');
+    freezeDraft();
+    try {
+      localStorage.setItem('recipe-draft-v1', JSON.stringify({
+        version: 1,
+        hiddenRecipes,
+        activeBookId: books.active.id,
+        book: books.active.book,
+        bookPick: books.active.bookPick,
+        qrPlaces: books.active.qrPlaces,
+        paid: books.active.paid,
+        delivery: books.active.delivery,
+        qty: books.active.qty,
+        bookUpdatedAt: books.active.updatedAt,
+        savedBookDrafts: books.saved,
+      }));
+    } catch { /* 저장하지 못하면 새로고침 뒤에도 그대로 남을 수 있다 */ }
+    window.location.replace('/recipe/list');
   };
   const deleteBook = (id) => {
     setBookDrafts((state) => deleteBookDraft(state, id, newId('book-')));
@@ -322,6 +351,7 @@ export function RecipeProvider({ children }) {
         if (d.measures) setMeasures(d.measures);
         if (typeof d.recipeName === 'string') setRecipeName(d.recipeName);
         setBookDrafts(restoreBookDrafts(d));
+        setHiddenRecipes(Array.isArray(d.hiddenRecipes) ? d.hiddenRecipes : []);
         setPickedVideosState((d.pickedVideos ?? []).map(withUrl).filter(Boolean));
         setVoiceState(withUrl(d.voice));
         setGapScene(d.gapScene ?? null);
@@ -398,6 +428,7 @@ export function RecipeProvider({ children }) {
       activeBookId,
       bookUpdatedAt,
       savedBookDrafts: bookDrafts.saved,
+      hiddenRecipes,
       qrVoices: Object.fromEntries(Object.entries(qrVoices).map(([k, v]) => [k, stripUrl(v)])),
       stories,
       extraPhotos: extraPhotos.map(stripUrl),
@@ -424,7 +455,7 @@ export function RecipeProvider({ children }) {
       }).catch(() => {});
     }, 300);
     return () => clearTimeout(t);
-  }, [ready, measures, recipeName, delivery, qty, pickedVideos, voice, gapScene, gapDone, qrHighlights, extraQrs, qrVideos, qrCaptions, voiceLib, qrModes, qrPlaces, qrVoices, stories, extraPhotos, memoPhotos, memoFix, memoReading, studio, videoReading, videoSegs, recipeCategory, bookPick, book, bookDrafts, bookReturn, paid, qrChecked, sources, listsFrom, writtenText, servings, writeDrafts, ingredients, steps]);
+  }, [ready, hiddenRecipes, measures, recipeName, delivery, qty, pickedVideos, voice, gapScene, gapDone, qrHighlights, extraQrs, qrVideos, qrCaptions, voiceLib, qrModes, qrPlaces, qrVoices, stories, extraPhotos, memoPhotos, memoFix, memoReading, studio, videoReading, videoSegs, recipeCategory, bookPick, book, bookDrafts, bookReturn, paid, qrChecked, sources, listsFrom, writtenText, servings, writeDrafts, ingredients, steps]);
 
   // QR 이름: 직접 이름을 쓰지 않고 만든 QR(auto)은 담긴 구간 이름을 그대로 QR 이름으로 쓴다. 구간 이름을 고치면 따라 바뀐다.
   const qrTitleOf = (q) => {
@@ -504,6 +535,8 @@ export function RecipeProvider({ children }) {
       savedBooks: listBookDrafts(bookDrafts),
       makeNewBook,
       deleteBook,
+      deleteRecipe,
+      hiddenRecipes,
       resumeBook,
       bookViewMode,
       setBookViewMode,
