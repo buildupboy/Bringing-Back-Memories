@@ -22,6 +22,7 @@ import orderRoutes from './order.routes.js';
 import photoRoutes from './photo.routes.js';
 import productRoutes from './product.routes.js';
 import projectRoutes from './project.routes.js';
+import recipeCollectRoutes from './recipeCollect.routes.js';
 import recipeRoutes from './recipe.routes.js';
 import shelfRoutes from './shelf.routes.js';
 
@@ -46,6 +47,7 @@ router.use('/memory-albums', memoryAlbumRoutes);
 router.use('/products', productRoutes);
 router.use('/projects', projectRoutes);
 router.use('/recipes', recipeRoutes);
+router.use('/recipe-collect', recipeCollectRoutes); // 레시피 함께 모으기 (가족 링크 업로드)
 router.use('/gather', gatherRoutes);
 router.use('/photos', photoRoutes);
 router.use('/orders', orderRoutes);

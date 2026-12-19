@@ -5,6 +5,7 @@
 | 파일 | 출처 |
 | --- | --- |
 | recipe-demo.mp4 | 충청남도 금산군, [삼계요리 레시피(오세득셰프)](https://www.kogl.or.kr/recommend/recommendDivView.do?division=video&oc=&recommendIdx=54800), 2021, [공공누리 제1유형](https://www.kogl.or.kr/info/licenseType1.do). 인삼 닭고기 마라볶음 구간을 잘라 해상도와 용량을 줄였다. |
+| recipe-demo-memo.jpg | 위 recipe-demo.mp4 영상에 맞춰 예시 손글씨 메모 사진. Canva AI 이미지 생성으로 만든 이미지(실제 사진 아님, 실존 인물 아님) |
 | story-grandma-recipe.jpg, reco-recipe-notes.jpg | RE 이야기 영상(Kling으로 만든 자체 영상)에서 뽑은 장면 |
 | story-dad-twenties.jpg | Unsplash (Unsplash License) · images.unsplash.com/photo-1528569937393-ee892b976859 |
 | story-letters-214.jpg | Unsplash (Unsplash License) · images.unsplash.com/photo-1559057287-ce0f595679a8 |

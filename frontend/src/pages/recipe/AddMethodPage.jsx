@@ -1,7 +1,8 @@
 // R-01. 레시피 추가 방법 선택
 import { useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { METHODS, RECIPE_CATEGORIES } from './mock.js';
+import FamilyRequestCard from './FamilyRequestCard.jsx';
+import { isTakenRecipeName, METHODS, RECIPE_CATEGORIES, TAKEN_NAME_MESSAGE } from './mock.js';
 import { useRecipe } from './RecipeContext.jsx';
 import { SourcesSheet } from './ResultPages.jsx';
 import { Badge, Body, Btn, Foot, Icon, RHeader, Screen } from './ui.jsx';
@@ -9,12 +10,13 @@ import { Badge, Body, Btn, Foot, Icon, RHeader, Screen } from './ui.jsx';
 export default function AddMethodPage() {
   const navigate = useNavigate();
   const { state } = useLocation();
-  const { resetDraft, recipeName, setRecipeName, recipeCategory, setRecipeCategory } = useRecipe();
+  const { recipeName, setRecipeName, recipeCategory, setRecipeCategory } = useRecipe();
   const nameRef = useRef(null);
+  const taken = isTakenRecipeName(recipeName);
   const [needName, setNeedName] = useState(false);
   // 방법을 고르기 전에 레시피 이름을 먼저 적게 한다
   const go = (to) => {
-    if (!recipeName.trim()) {
+    if (!recipeName.trim() || isTakenRecipeName(recipeName)) {
       setNeedName(true);
       nameRef.current?.focus();
       return;
@@ -26,7 +28,7 @@ export default function AddMethodPage() {
 
   return (
     <Screen>
-      <RHeader title="레시피 추가" left="close" onLeft={() => navigate('/')} right="3 / 20" />
+      <RHeader title="레시피 추가" onLeft={() => navigate('/recipe/list')} />
       <Body>
         <div>
           <p className="r-eyebrow">새 레시피</p>
@@ -44,9 +46,10 @@ export default function AddMethodPage() {
             placeholder="예) 할머니 김치찌개"
             value={recipeName}
             onChange={(e) => { setRecipeName(e.target.value); setNeedName(false); }}
-            style={{ marginTop: 6, borderColor: needName ? 'var(--danger)' : undefined }}
+            style={{ marginTop: 6, borderColor: needName || taken ? 'var(--danger)' : undefined }}
           />
-          {needName && <p className="r-small" style={{ color: 'var(--danger)', marginTop: 4 }}>레시피 이름을 먼저 적어주세요</p>}
+          {taken ? <p className="r-small" style={{ color: 'var(--danger)', marginTop: 4 }}>{TAKEN_NAME_MESSAGE}</p>
+            : needName && <p className="r-small" style={{ color: 'var(--danger)', marginTop: 4 }}>레시피 이름을 먼저 적어주세요</p>}
         </div>
 
         <div>
@@ -79,23 +82,7 @@ export default function AddMethodPage() {
           </button>
         ))}
 
-        {/* 아이콘과 글자 높이가 맞도록 한 줄을 가운데 정렬한 flex 로 둔다 */}
-        <p className="r-small" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, lineHeight: 1 }}>
-          <Icon name="info" size={14} />
-          <span>임시저장된 레시피 1개 ·</span>
-          <button type="button" className="r-link" style={{ lineHeight: 1 }} onClick={() => go('/recipe/result')}>이어서 하기</button>
-        </p>
-        <p className="r-small" style={{ textAlign: 'center' }}>
-          작성 내용은 이 브라우저에 자동 저장돼요 ·{' '}
-          <button
-            type="button"
-            className="r-link"
-            style={{ fontSize: 12, fontWeight: 400, color: 'var(--r-mute)' }}
-            onClick={() => window.confirm('저장된 작성 내용(영상·녹음·사진 포함)을 모두 지우고 처음부터 다시 시작할까요?') && resetDraft()}
-          >
-            처음부터 다시 시작
-          </button>
-        </p>
+        <FamilyRequestCard />
       </Body>
     </Screen>
   );
@@ -135,7 +122,7 @@ export function CollectPage() {
                   <button type="button" className="r-row r-grow" style={{ gap: 10, textAlign: 'left', justifyContent: 'space-between' }} onClick={() => setView(a.f)}>
                     <span className="r-row" style={{ gap: 10 }}>
                       <Icon name="check" size={18} />
-                      <span><b>{a.t}</b><br /><span className="r-small">{a.d} · 눌러서 보기</span></span>
+                      <span><b>{a.t}</b><br /><span className="r-small">{a.d} · 눌러서 보기 · 삭제</span></span>
                     </span>
                     <Icon name="chevron" />
                   </button>
@@ -163,6 +150,7 @@ export function CollectPage() {
             );
           })}
         </section>
+        <FamilyRequestCard />
       </Body>
       <SourcesSheet open={Boolean(view)} onClose={() => setView(null)} pickedVideos={pickedVideos} focus={view ?? ''} sources={sources} voice={voice} />
       <Foot note="여러 방법을 섞어도 하나의 레시피로 합쳐져요">

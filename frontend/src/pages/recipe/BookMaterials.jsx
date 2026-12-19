@@ -1,11 +1,10 @@
 // 책 한 권·속지 한 장을 실물처럼 그려 보여 주는 그림. 사양을 고를 때 재질을 눈으로 확인하는 용도.
 // 책: CSS 3D 로 앞표지·뒤표지·책등·책장 옆면을 따로 만들어 세운 모습 (책등 두께, 책장 줄무늬, 바닥 그림자, 빛 반사)
-import { coverBase, Cover, PAPER_INFO, SIZE_RATIO } from './BookSpread.jsx';
+import { PAPER_INFO, SIZE_RATIO } from './BookSpread.jsx';
 import { TEX } from './materials.js';
 
-const PAGE_W = 320; // BookSpread 의 쪽 기준 너비와 같다 (표지 그림을 줄여 붙일 때 쓴다)
-
-export function BookRender({ book, width = 150, angle = 30 }) {
+// front: 앞표지 위에 얹을 표지 디자인(선택). 책 크기·표지 종류(하드/소프트/천)가 그대로 적용된 책 위에 보인다.
+export function BookRender({ book, width = 150, angle = 30, front = null }) {
   const ratio = SIZE_RATIO[book.size] ?? 1;
   const W = width;
   const H = Math.round(W / ratio);
@@ -13,9 +12,7 @@ export function BookRender({ book, width = 150, angle = 30 }) {
   const cloth = book.cover === '천 표지';
   const T = Math.max(8, Math.round(W * (soft ? 0.085 : 0.165))); // 책 두께
   const inset = soft ? 0 : Math.max(2, Math.round(W * 0.022)); // 하드커버·천: 표지판이 책장보다 조금 더 크다
-  const base = coverBase(book);
-  const pageH = Math.round(PAGE_W / ratio);
-  const k = W / PAGE_W;
+  const base = cloth ? '#6e5a49' : '#a8502e';
   const rad = soft ? 2 : 3;
 
   const face = (w, h, tf, style) => ({ position: 'absolute', left: (W - w) / 2, top: (H - h) / 2, width: w, height: h, transform: tf, backfaceVisibility: 'hidden', overflow: 'hidden', ...style });
@@ -31,21 +28,18 @@ export function BookRender({ book, width = 150, angle = 30 }) {
       <div aria-hidden="true" style={{ position: 'absolute', left: '10%', right: '-2%', bottom: 2, height: Math.round(H * 0.09), background: 'radial-gradient(ellipse at 50% 50%, rgba(0,0,0,.42), rgba(0,0,0,.16) 55%, rgba(0,0,0,0) 72%)', filter: 'blur(3px)' }} />
       <div style={{ position: 'relative', width: W, height: H, transformStyle: 'preserve-3d', transform: `rotateY(${angle}deg) rotateX(4deg)` }}>
         {/* 앞표지 */}
-        <div style={face(W, H, `translateZ(${T / 2}px)`, { borderRadius: rad })}>
-          <div style={{ position: 'relative', width: PAGE_W, height: pageH, transform: `scale(${k})`, transformOrigin: '0 0' }}>
-            <Cover book={book} />
-          </div>
+        <div style={face(W, H, `translateZ(${T / 2}px)`, { borderRadius: rad, ...material() })}>
           {/* 빛 반사: 코팅한 표지는 대각선으로 반짝이고, 천은 반사가 거의 없다 */}
           {!cloth && <div aria-hidden="true" style={{ position: 'absolute', inset: 0, background: soft ? 'linear-gradient(115deg, rgba(255,255,255,0) 35%, rgba(255,255,255,.16) 47%, rgba(255,255,255,0) 60%)' : 'linear-gradient(115deg, rgba(255,255,255,0) 28%, rgba(255,255,255,.26) 42%, rgba(255,255,255,.05) 52%, rgba(255,255,255,0) 62%)' }} />}
+          {/* 표지 디자인: 따로 판을 깔지 않고 책 표지 재질 위에 제목·사진이 바로 얹힌다 */}
+          {front && <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', borderRadius: rad }}>{front}</div>}
           {/* 가장자리 닳은 하이라이트 */}
           <div aria-hidden="true" style={{ position: 'absolute', inset: 0, borderRadius: rad, boxShadow: 'inset 0 0 0 .5px rgba(255,255,255,.25), inset 0 -2px 3px -2px rgba(0,0,0,.35)' }} />
         </div>
         {/* 뒤표지 */}
         <div style={face(W, H, `rotateY(180deg) translateZ(${T / 2}px)`, { borderRadius: rad, ...material() })} />
         {/* 책등 */}
-        <div style={face(T, H, `rotateY(-90deg) translateZ(${W / 2}px)`, { ...material('linear-gradient(90deg, rgba(0,0,0,.34), rgba(255,255,255,.1) 40%, rgba(0,0,0,.28))') })}>
-          <span style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', writingMode: 'vertical-rl', color: book.design === '단색 미니멀' ? '#3b2f27' : '#fff', fontSize: Math.max(7, Math.round(T * 0.5)), fontWeight: 700, letterSpacing: 1, textShadow: cloth ? '0 -1px 1px rgba(0,0,0,.5)' : '0 1px 1px rgba(0,0,0,.25)', whiteSpace: 'nowrap', overflow: 'hidden' }}>{book.title || '우리 가족 레시피북'}</span>
-        </div>
+        <div style={face(T, H, `rotateY(-90deg) translateZ(${W / 2}px)`, material('linear-gradient(90deg, rgba(0,0,0,.34), rgba(255,255,255,.1) 40%, rgba(0,0,0,.28))'))} />
         {/* 책장 옆면(오른쪽) */}
         <div style={face(T - 2, H - inset * 2, `rotateY(90deg) translateZ(${W / 2 - inset}px)`, { backgroundImage: `linear-gradient(90deg, rgba(0,0,0,.18), rgba(0,0,0,.02) 50%, rgba(0,0,0,.14)), ${TEX.pagesV}` })} />
         {/* 윗면·아랫면 */}

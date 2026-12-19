@@ -1,15 +1,16 @@
 // R-14 QR 콘텐츠 · R-14-1 QR 추가 · R-14-2 하이라이트 편집 · R-15 레시피 목록·챕터
 import { useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import BottomSheet from '../../components/common/BottomSheet.jsx';
 import { useRecipe } from './RecipeContext.jsx';
 import { LiveWave } from './WriteAndVoicePages.jsx';
-import { useRecipeName, useRegisteredRecipes } from './BookSpread.jsx';
-import { QrImage } from './QrPlayPage.jsx';
+import { useBookData, useRecipeName, useRegisteredRecipes } from './BookSpread.jsx';
+import { RECIPE_BOOK_TITLE, RecipeBookCover } from './RecipeBookCover.jsx';
+import QrImage from './RecipeQrImage.jsx';
 import { HIGHLIGHTS, QR_CAPTIONS, QRS, STATUS, VIDEOS } from './mock.js';
+import { videoHighlightOptions } from './videoRead.js';
 import { Badge, Body, Btn, Foot, Icon, RHeader, Screen } from './ui.jsx';
 
-const FREE_QR = 10; // TODO: 팀 결정 후 확정 ([N])
 
 // 화살표를 안쪽에 둔 드롭다운 스타일 (브라우저 기본 화살표는 칸 끝에 붙는다)
 const SELECT_STYLE = {
@@ -40,18 +41,17 @@ const onlyFirst = (list) => list.map((h) => ({ ...h, on: h.id === 1 }));
 /* ---------- R-14 ---------- */
 export function QrPage() {
   const navigate = useNavigate();
-  const { extraQrs, qrHighlights, qrModes, qrPlaces, qrVoices, qrVideos, pickedVideos, qrCaptions, qrTitleOf, setQrCaption, setQrMode, saveQrVoice, saveQrHighlight, setBookReturn, paid, qrStale, ackQr } = useRecipe();
+  const { registeredQrs: allQrs, qrHighlights, qrModes, qrPlaces, qrVoices, qrVideos, pickedVideos, qrCaptions, qrTitleOf, setQrCaption, setQrMode, saveQrVoice, saveQrHighlight, setBookReturn, paid, qrStale, ackQr } = useRecipe();
   useEffect(() => { setBookReturn(null); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const recipeNameOf = useRecipeName();
   const nameOfVideo = (q) => {
     const list = videoSourcesFor(q.recipe, pickedVideos, recipeNameOf);
     return (list.find((v) => v.id === qrVideos[q.id]) ?? list[0]).name;
   };
-  const allQrs = [...QRS, ...extraQrs];
-  const [sel, setSel] = useState(useLocation().state?.sel ?? 1);
+  const [sel, setSel] = useState(useLocation().state?.sel ?? allQrs[0]?.id);
   const [scope, setScope] = useState('링크가 있는 사람만');
   const [download, setDownload] = useState(false);
-  const qr = allQrs.find((q) => q.id === sel) ?? allQrs[0];
+  const qr = allQrs.find((q) => q.id === sel) ?? allQrs[0] ?? QRS[0];
   // 목록에 보이는 한 줄 요약: 그 QR 에 실제로 담긴 구간·목소리 (고른 적이 없으면 처음 안내 글)
   const qrSummary = (q) => {
     if ((q.kind ?? 'video') === 'voice') {
@@ -116,6 +116,14 @@ export function QrPage() {
   // QR 하나에는 구간 한 개. 저장한 적이 없으면 AI 추천 첫 구간을 보여준다.
   const clip = (qrHighlights[qr.id] ?? onlyFirst(HIGHLIGHTS)).find((h) => h.on);
 
+  if (!allQrs.length) return (
+    <Screen>
+      <RHeader title="QR 콘텐츠" onLeft={() => navigate('/recipe/done')} />
+      <Body><p className="r-lead">영상 구간이나 목소리를 골라 첫 QR을 만들어 보세요.</p></Body>
+      <Foot><Btn onClick={() => navigate('/recipe/qr/new')}>QR 추가</Btn></Foot>
+    </Screen>
+  );
+
   return (
     <Screen>
       <RHeader title="QR 콘텐츠" onLeft={() => navigate('/recipe/done')} />
@@ -123,19 +131,19 @@ export function QrPage() {
         {!paid && (
           <div className="r-notice r-notice--soft"><Icon name="info" size={18} /> QR은 책을 결제한 뒤에 작동해요. 결제 전에는 QR을 찍어도 열리지 않아요.</div>
         )}
-        {[...QRS, ...extraQrs].some(qrStale) && (
+        {allQrs.some(qrStale) && (
           <div className="r-notice" role="alert">
             <Icon name="warn" size={18} />
             <span>
               QR을 만든 뒤 레시피가 수정됐어요. 아래 표시된 QR의 영상·목소리가 아직 맞는지 확인해 주세요.
               <br />
-              {[...QRS, ...extraQrs].filter(qrStale).map((q) => `‘${qrTitleOf(q)}’(${recipeNameOf(q.recipe)})`).join(', ')}
+              {allQrs.filter(qrStale).map((q) => `‘${qrTitleOf(q)}’(${recipeNameOf(q.recipe)})`).join(', ')}
             </span>
           </div>
         )}
         <h3 className="r-h3">QR 목록 <span className="r-small">· 어느 레시피의 QR인지 함께 보여요</span></h3>
         {allQrs.map((q) => (
-          <button key={q.id} type="button" className={`r-opt ${sel === q.id ? 'is-on' : ''}`} onClick={() => setSel(q.id)}>
+          <button key={q.id} type="button" className={`r-opt ${qr.id === q.id ? 'is-on' : ''}`} onClick={() => setSel(q.id)}>
             <span className="r-icontile"><Icon name="qr" /></span>
             <span className="r-grow">
               <span className="r-small"><b style={{ color: 'var(--r-dark)' }}>{recipeNameOf(q.recipe)}</b> 레시피 · {qrPlaces[q.id] ? `책 ${qrPlaces[q.id]}에 배치` : '아직 책에 배치하지 않았어요'}</span>
@@ -146,7 +154,6 @@ export function QrPage() {
         ))}
         <div className="r-row r-row--between">
           <Btn kind="line" small onClick={() => navigate('/recipe/qr/new')}>+ QR 추가</Btn>
-          <span className="r-small">책 전체 무료 {FREE_QR}개 중 {allQrs.length + 3}개 사용</span>
         </div>
         <p className="r-small">QR을 책의 어느 쪽에 넣을지는 책 편집의 “QR” 도구에서 정해요.</p>
 
@@ -225,7 +232,7 @@ export function QrPage() {
                     <button type="button" className="r-link" style={{ fontSize: 12 }} onClick={() => navigate('/recipe/qr/highlight', { state: { qrId: qr.id } })}>구간 수정하기</button>,
                   )}
                 </div>
-                <span className="r-small">{nameOfVideo(qr.id)}</span>
+                <span className="r-small">{nameOfVideo(qr)}</span>
                 {nameEditor(clip ? clip.t : '아직 고르지 않았어요', Boolean(clip))}
                 {clip && <span className="r-small">{clip.from}–{clip.to} · {fmt(clip.sec)}</span>}
               </div>
@@ -319,12 +326,11 @@ export function QrPage() {
 /* ---------- R-14-1 ---------- */
 export function QrNewPage() {
   const navigate = useNavigate();
-  const { extraQrs, recipeTitle, qrPlaces, qrVoices, qrHighlights, qrTitleOf } = useRecipe();
+  const { extraQrs, registeredQrs: allQrs, recipeTitle, qrPlaces, qrVoices, qrVideos, qrHighlights, qrTitleOf, videoReading, videoReadingValid } = useRecipe();
   // 레시피 목록(분류별). 지금 만들던 레시피가 목록에 없으면 맨 위에 따로 넣는다.
   const groups = useRegisteredRecipes().map((g) => ({ name: g.name, items: g.items.map((r) => ({ key: r.key, name: r.name, by: r.by, how: r.how })) }));
   if (!groups.some((g) => g.items.some((r) => r.key === 'cur'))) groups.unshift({ name: '지금 만드는 레시피', items: [{ key: 'cur', name: recipeTitle, by: '나', how: '작성 중' }] });
   const allRecipes = groups.flatMap((g) => g.items);
-  const allQrs = [...QRS, ...extraQrs];
   const countOf = (key) => allQrs.filter((q) => (q.recipe ?? 'cur') === key).length;
   // 책 편집에서 왔으면 보던 쪽의 레시피를, 아니면 지금 만들던 레시피를 처음 고른 것으로 둔다
   const [recipe, setRecipe] = useState(useLocation().state?.recipe ?? 'cur');
@@ -334,6 +340,17 @@ export function QrNewPage() {
   const mine = allQrs.filter((q) => (q.recipe ?? 'cur') === recipe); // 고른 레시피에 이미 만든 QR
   const [name, setName] = useState('');
   const [kind, setKind] = useState('video'); // QR 하나에는 영상 구간 또는 목소리 중 하나만 담는다
+  const suggestions = kind === 'video' && recipe === 'cur' && videoReadingValid
+    ? videoReading.videos.flatMap((video) => videoHighlightOptions(video).map((clip) => ({ ...clip, video })))
+    : [];
+  const available = suggestions.filter((clip) => !mine.some((qr) => qrVideos[qr.id] === clip.video.id && qrHighlights[qr.id]?.some((h) => h.on && h.from === clip.from && h.to === clip.to)));
+  const openContent = (suggestion) => {
+    const id = Math.max(...QRS.map((q) => q.id), ...extraQrs.map((q) => q.id)) + 1;
+    const newQr = { kind, recipe, title: name.trim() || `새 QR ${extraQrs.length + 1}`, auto: !name.trim(), has: kind === 'voice' ? '목소리' : '하이라이트 영상' };
+    navigate(kind === 'voice' ? '/recipe/qr/voice' : '/recipe/qr/highlight', {
+      state: { qrId: id, newQr, initialVideoId: suggestion?.video.id, initialHighlightId: suggestion?.id },
+    });
+  };
   const clipOf = (q) => {
     if ((q.kind ?? 'video') === 'voice') {
       const v = qrVoices[q.id];
@@ -419,16 +436,23 @@ export function QrNewPage() {
             ))}
           </div>
         </section>
-        <div className="r-notice r-notice--soft"><Icon name="info" size={18} /> 책 전체 무료 QR {FREE_QR}개를 넘으면 개당 [추가 가격]이 붙어요. 결제할 때 한 번에 계산돼요</div>
+        {available.length > 0 && (
+          <section>
+            <h3 className="r-h3" style={{ marginBottom: 8 }}>AI가 추천한 영상 구간</h3>
+            <div className="r-col" style={{ display: 'grid', gap: 8 }}>
+              {available.map((clip) => (
+                <button key={`${clip.video.id}-${clip.id}`} type="button" className="r-opt" onClick={() => openContent(clip)}>
+                  <span className="r-grow"><span className="r-opt__t">{clip.t}</span><span className="r-small">{clip.video.name} · {clip.from}–{clip.to}</span></span>
+                  <Icon name="chevron" />
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+        <div className="r-notice r-notice--soft"><Icon name="info" size={18} /> 목소리 QR은 책당 5건 포함, 초과 시 건당 500원이에요. 동영상 QR은 건당 1,500원이에요.</div>
       </Body>
       <Foot>
-        <Btn
-          onClick={() => {
-            const id = Math.max(...QRS.map((q) => q.id), ...extraQrs.map((q) => q.id)) + 1;
-            const newQr = { kind, recipe, title: name.trim() || `새 QR ${extraQrs.length + 1}`, auto: !name.trim(), has: kind === 'voice' ? '목소리' : '하이라이트 영상' };
-            navigate(kind === 'voice' ? '/recipe/qr/voice' : '/recipe/qr/highlight', { state: { qrId: id, newQr } });
-          }}
-        >
+        <Btn onClick={() => openContent(available[0])}>
           {kind === 'voice' ? '다음: 목소리 올리기' : '다음: 구간 고르기'}
         </Btn>
       </Foot>
@@ -479,7 +503,7 @@ const CLIP_COLORS = ['sc-intro', 'sc-cook', 'sc-done', 'sc-msg']; // 구간마�
 
 export function HighlightPage() {
   const navigate = useNavigate();
-  const { pickedVideos, qrHighlights, qrVideos, saveQrHighlight, saveQrVideo, addQr, bookReturn, setBookReturn, extraQrs } = useRecipe();
+  const { pickedVideos, videoReading, videoReadingValid, qrHighlights, qrVideos, saveQrHighlight, saveQrVideo, addQr, bookReturn, setBookReturn, extraQrs } = useRecipe();
   const recipeNameOf = useRecipeName();
   // 저장 뒤: 책 편집에서 왔으면 거기로, 아니면 QR 화면으로
   const leaveQr = (id) => {
@@ -487,41 +511,50 @@ export function HighlightPage() {
     else navigate('/recipe/qr', { state: { sel: id } });
   };
   // 어느 QR 의 하이라이트인지: QR 마다 하이라이트는 하나뿐이라, 그 QR 에 저장해 둔 것을 불러와 고친다.
-  const { qrId = 1, newQr } = useLocation().state ?? {};
+  const { qrId = 1, newQr, initialVideoId, initialHighlightId } = useLocation().state ?? {};
   // 어느 영상에서 구간을 고를지: 레시피에 담긴 영상이 여러 개라 먼저 고른다. 영상마다 구간 후보를 따로 편집한다.
   // 이 QR 이 속한 레시피: 새로 만드는 중이면 방금 고른 레시피, 아니면 저장된 QR 의 레시피
   const recipeKey = newQr?.recipe ?? [...QRS, ...extraQrs].find((q) => q.id === qrId)?.recipe ?? 'cur';
   const sources = videoSourcesFor(recipeKey, pickedVideos, recipeNameOf);
-  const [videoId, setVideoId] = useState(() => (sources.some((v) => v.id === qrVideos[qrId]) ? qrVideos[qrId] : sources[0].id));
+  const [videoId, setVideoId] = useState(() => sources.find((v) => v.id === (initialVideoId ?? qrVideos[qrId]))?.id ?? sources[0].id);
   const current = sources.find((v) => v.id === videoId) ?? sources[0];
   const video = current.url ? current : null;
+  const readingOf = (id) => videoReadingValid ? videoReading.videos.find((v) => v.id === id) : null;
+  const defaultsFor = (id) => sources.some((v) => v.id === id && v.url)
+    ? videoHighlightOptions(readingOf(id))
+    : onlyFirst(HIGHLIGHTS);
+  const initialList = () => {
+    const defaults = defaultsFor(videoId);
+    return qrHighlights[qrId] ?? (initialHighlightId ? defaults.map((clip) => ({ ...clip, on: clip.id === initialHighlightId })) : defaults);
+  };
   const vref = useRef(null);
   const trackRef = useRef(null);
   const listRef = useRef(null);
   const playerRef = useRef(null);
-  const [lists, setLists] = useState(() => ({ [videoId]: qrHighlights[qrId] ?? onlyFirst(HIGHLIGHTS) }));
-  const list = lists[videoId] ?? onlyFirst(HIGHLIGHTS);
+  const [lists, setLists] = useState(() => ({ [videoId]: initialList() }));
+  const list = lists[videoId] ?? defaultsFor(videoId);
   const setList = (u) =>
     setLists((m) => {
-      const cur = m[videoId] ?? onlyFirst(HIGHLIGHTS);
+      const cur = m[videoId] ?? defaultsFor(videoId);
       return { ...m, [videoId]: typeof u === 'function' ? u(cur) : u };
     });
   const switchVideo = (id) => {
     if (id === videoId) return;
     vref.current?.pause();
     setVideoId(id);
-    setDuration(SAMPLE_DURATION);
+    const nextDuration = readingOf(id)?.durationSec ?? SAMPLE_DURATION;
+    setDuration(nextDuration);
     setPos(0);
-    setRange([0, 30]);
+    setRange([0, Math.min(30, nextDuration)]);
     setSelId(null);
     setEditId(null);
     setZoom(1);
   };
   const orderRef = useRef(list);
   orderRef.current = list;
-  const [duration, setDuration] = useState(SAMPLE_DURATION);
+  const [duration, setDuration] = useState(() => readingOf(videoId)?.durationSec ?? SAMPLE_DURATION);
   const [pos, setPos] = useState(0); // 재생 위치(초)
-  const [range, setRange] = useState([0, 30]); // 새로 추가할 구간(초)
+  const [range, setRange] = useState(() => [0, Math.min(30, duration)]); // 새로 추가할 구간(초)
   const [dragId, setDragId] = useState(null);
   const [selId, setSelId] = useState(null); // 타임라인에서 고른 구간 (고른 구간에만 조정 손잡이가 보인다)
   const [editId, setEditId] = useState(null); // 이름을 고치는 중인 구간
@@ -675,7 +708,7 @@ export function HighlightPage() {
 
   return (
     <Screen>
-      <RHeader title="구간 수정" left="close" right="초기화" onRight={() => { setList(onlyFirst(HIGHLIGHTS)); setRange([0, Math.min(30, duration)]); }} />
+      <RHeader title="구간 수정" left="close" right="초기화" onRight={() => { setList(defaultsFor(videoId)); setRange([0, Math.min(30, duration)]); }} />
       <Body>
         {sources.length > 1 && (
           <div>
@@ -923,7 +956,7 @@ function PreviewPlayer({ list, video, vref, onPos, onDuration }) {
         src={video.url}
         playsInline
         preload="metadata"
-        onLoadedMetadata={(e) => onDuration(Math.floor(e.currentTarget.duration) || SAMPLE_DURATION)}
+        onLoadedMetadata={(e) => onDuration(Math.round(e.currentTarget.duration) || SAMPLE_DURATION)}
         onTimeUpdate={onTime}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
@@ -1312,11 +1345,54 @@ export function VoiceClipPage() {
 
 /* ---------- R-15 ---------- */
 // 분류(국·찌개, 밥·반찬 …)별로 레시피를 모아 두고, 그중 책에 넣을 레시피를 골라 책을 만든다. (몇 개를 모아야 한다는 기준은 없다)
+const bookDraftDate = new Intl.DateTimeFormat('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+function SavedBooks({ books, onResume, onDelete }) {
+  const recipeNameOf = useRecipeName();
+  const coverLibrary = useBookData()().photoLibrary;
+  return (
+    <section className="r-card r-recipe-drafts">
+      <h3 className="r-h3">만들던 책 <span className="r-small">{books.length}권</span></h3>
+      <ul className="r-list">
+        {books.map((draft) => {
+          const { book, bookPick } = draft;
+          const keys = book.spreads?.length ? [...new Set(book.spreads.map((spread) => spread.recipe).filter(Boolean))] : bookPick;
+          const first = keys[0] ? recipeNameOf(keys[0]) : '';
+          const contents = keys.length > 1 ? `${first} 외 ${keys.length - 1}개` : first;
+          const stage = book.spreads?.length ? `${book.size} · ${book.spreads.length * 2}쪽` : '책 사양 선택 중';
+          return (
+            <li key={draft.id} style={{ display: 'grid', gap: 4 }}>
+              <button type="button" className="r-recipe-drafts__book" onClick={() => onResume(draft)}>
+                <span className="r-recipe-cover-tile" aria-hidden="true"><RecipeBookCover book={book} library={coverLibrary} compact /></span>
+                <span className="r-recipe-drafts__summary">
+                  <b>{book.title.trim() || RECIPE_BOOK_TITLE}</b>
+                  <span className="r-small">{[contents, stage].filter(Boolean).join(' · ')}</span>
+                  {draft.updatedAt > 0 && <time className="r-small" dateTime={new Date(draft.updatedAt).toISOString()}>{bookDraftDate.format(draft.updatedAt)} 편집</time>}
+                </span>
+                <span className="r-small r-recipe-drafts__resume">이어서 보기 <Icon name="chevron" size={16} /></span>
+              </button>
+              <button type="button" className="r-link" style={{ fontSize: 12, color: 'var(--r-mute)', fontWeight: 400, justifySelf: 'end', width: 'auto', textAlign: 'right', paddingBlock: 6 }}
+                onClick={() => { if (window.confirm(`'${book.title.trim() || RECIPE_BOOK_TITLE}' 책을 삭제할까요?\n레시피와 영상은 그대로 남고, 이 책의 구성과 편집 내용만 지워져요.`)) onDelete(draft.id); }}>
+                이 책 삭제
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 export function RecipeListPage() {
   const navigate = useNavigate();
-  const { bookPick, setBookPick } = useRecipe();
-  const groups = useRegisteredRecipes();
-  // 작성 중·대기 상태인 레시피는 아직 책에 넣을 수 없다
+  const [params] = useSearchParams();
+  const choosing = params.get('pick') === '1';
+  const { bookPick, setBookPick, savedBooks, makeNewBook, resumeBook, deleteBook } = useRecipe();
+  const registered = useRegisteredRecipes();
+  const mine = registered.flatMap((group) => group.items.filter((recipe) => recipe.cur));
+  // 예시 레시피도 구분 없이 전부 내가 작성한 레시피로 보여 주고, 밥·국 같은 분류는 그대로 나눈다
+  const groups = registered;
+  // 작성 중인 내 레시피는 아직 책에 넣을 수 없다
   const selectable = (r) => r.st === 'done' || r.st === 'check';
   const all = groups.flatMap((g) => g.items);
   const picked = bookPick.filter((k) => all.some((r) => r.key === k && selectable(r)));
@@ -1326,20 +1402,39 @@ export function RecipeListPage() {
     const allOn = keys.every((k) => picked.includes(k));
     setBookPick((l) => (allOn ? l.filter((k) => !keys.includes(k)) : [...new Set([...l, ...keys])]));
   };
-  const open = (r) => navigate(r.cur ? (r.st === 'check' ? '/recipe/result' : '/recipe/done') : '/recipe/done');
+  const open = (r) => navigate(r.cur && r.st === 'writing' ? '/recipe/new' : `/recipe/list/${r.key}`, { state: { choosing } });
+  const openBook = (draft) => {
+    resumeBook(draft.id);
+    navigate(draft.book.spreads?.length ? '/recipe/book/preview' : '/recipe/book/spec');
+  };
 
   return (
     <Screen>
-      <RHeader title="내 레시피" left="close" onLeft={() => navigate('/')} />
+      <RHeader title={choosing ? '책에 넣을 레시피 선택' : '내 레시피'} onLeft={() => navigate(choosing ? '/recipe/list' : '/product/recipe-book', { replace: true })} />
       <Body>
         <div>
-          <h2 className="r-h1" style={{ marginBottom: 6 }}>{'레시피를 모아 두고\n책에 넣을 것을 골라요'}</h2>
-          <p className="r-lead">분류별로 레시피를 등록해 두면, 그중 원하는 것만 골라서 한 권으로 만들 수 있어요</p>
+          <h2 className="r-h1" style={{ marginBottom: 6 }}>{choosing ? '어떤 레시피를 책에 담을까요?' : '우리 집 레시피 모음'}</h2>
+          <p className="r-lead">{choosing ? '한 권에 담을 레시피를 하나 이상 골라 주세요.' : '모아 둔 레시피를 살펴보고, 원할 때 책으로 만들 수 있어요.'}</p>
         </div>
-        <div className="r-row r-row--between">
+        {!choosing && mine.length > 0 && <section className="r-card r-recipe-drafts">
+          <button type="button" className="r-recipe-drafts__book" onClick={() => navigate(mine[0].st === 'writing' ? '/recipe/new' : '/recipe/result')}>
+            <span className="r-recipe-drafts__summary">
+              <span className="r-h3">임시저장된 레시피 {mine.length}개</span>
+              <span className="r-small">작성 내용은 이 브라우저에 자동 저장돼요.</span>
+            </span>
+            <span className="r-small r-recipe-drafts__resume">이어서 하기 <Icon name="chevron" size={16} /></span>
+          </button>
+        </section>}
+        {!choosing && savedBooks.length > 0 && <SavedBooks books={savedBooks} onResume={openBook} onDelete={deleteBook} />}
+        {!choosing && !groups.length && <div className="r-card">
+          <h3 className="r-h3">내가 작성한 레시피</h3>
+          <p className="r-small">아직 작성한 레시피가 없어요.</p>
+        </div>}
+        {choosing && <div className="r-row r-row--between">
           <span className="r-small">전체 {all.length}개 · 책에 넣을 것 <b>{picked.length}개</b></span>
           <button type="button" className="r-link" onClick={() => setBookPick(picked.length ? [] : all.filter(selectable).map((r) => r.key))}>{picked.length ? '모두 해제' : '모두 선택'}</button>
-        </div>
+        </div>}
+        {groups.length > 0 && <h2 className="r-h2">내가 작성한 레시피</h2>}
         {groups.map((g) => {
           const keys = g.items.filter(selectable).map((r) => r.key);
           const allOn = keys.length > 0 && keys.every((k) => picked.includes(k));
@@ -1347,7 +1442,7 @@ export function RecipeListPage() {
             <section key={g.name}>
               <div className="r-row r-row--between" style={{ marginBottom: 8 }}>
                 <h3 className="r-h3">{g.name} <span className="r-small">{g.items.length}</span></h3>
-                {keys.length > 0 && <button type="button" className="r-link" style={{ fontSize: 12 }} onClick={() => toggleGroup(g)}>{allOn ? '이 분류 해제' : '이 분류 모두 선택'}</button>}
+                {choosing && keys.length > 0 && <button type="button" className="r-link" style={{ fontSize: 12 }} onClick={() => toggleGroup(g)}>{allOn ? '이 분류 해제' : '이 분류 모두 선택'}</button>}
               </div>
               {g.items.map((r) => {
                 const [label, tone] = STATUS[r.st];
@@ -1355,7 +1450,7 @@ export function RecipeListPage() {
                 const on = picked.includes(r.key);
                 return (
                   <div key={r.key} className="r-recipe">
-                    <button
+                    {choosing && <button
                       type="button"
                       role="checkbox"
                       aria-checked={on}
@@ -1363,11 +1458,11 @@ export function RecipeListPage() {
                       disabled={!can}
                       onClick={() => toggle(r.key)}
                       style={{ flex: 'none', width: 24, height: 24, borderRadius: 7, border: `2px solid ${can ? 'var(--r-dark)' : 'var(--r-line)'}`, background: on ? 'var(--r-dark)' : 'transparent', color: '#fff', display: 'grid', placeItems: 'center', opacity: can ? 1 : 0.5 }}
-                    >{on && <Icon name="check" size={14} />}</button>
+                    >{on && <Icon name="check" size={14} />}</button>}
                     <button type="button" className="r-row r-grow" style={{ gap: 12, textAlign: 'left', minWidth: 0 }} onClick={() => open(r)}>
                       <span className="r-thumb" style={{ width: 44, height: 44, background: 'var(--r-cream)', color: 'var(--r-mute)', flex: 'none' }}><Icon name="image" /></span>
-                      <span className="r-grow" style={{ minWidth: 0 }}><b>{r.name}</b><br /><span className="r-small">{r.cur ? `나 · ${r.how}` : `${r.by} · ${r.how}`}</span>{!can && <><br /><span className="r-small">작성을 마치면 책에 넣을 수 있어요</span></>}</span>
-                      <Badge tone={tone === 'dark' ? undefined : tone}>{label}</Badge>
+                      <span className="r-grow" style={{ minWidth: 0 }}><b>{r.name}</b><br /><span className="r-small">{`나 · ${r.how}`}</span>{choosing && !can && <><br /><span className="r-small">작성을 마치면 책에 넣을 수 있어요</span></>}</span>
+                      <Badge tone={tone}>{label}</Badge>
                     </button>
                   </div>
                 );
@@ -1377,12 +1472,59 @@ export function RecipeListPage() {
         })}
         {groups.length === 0 && <p className="r-lead">아직 등록한 레시피가 없어요. 아래에서 레시피를 추가해 보세요.</p>}
       </Body>
-      <Foot note={picked.length ? undefined : '책에 넣을 레시피를 하나 이상 골라 주세요'}>
+      <Foot>
         <div className="r-foot__row">
-          <Btn kind="ghost" onClick={() => navigate('/recipe/new')}>레시피 추가</Btn>
-          <Btn disabled={!picked.length} onClick={() => { setBookPick(picked); navigate('/recipe/book/spec'); }}>{picked.length ? `${picked.length}개로 책 만들기` : '책 만들기'}</Btn>
+          {choosing ? <>
+            <Btn kind="ghost" onClick={() => navigate('/recipe/list', { replace: true })}>목록 보기</Btn>
+            <Btn disabled={!picked.length} onClick={() => { setBookPick(picked); navigate('/recipe/book/spec'); }}>선택한 {picked.length}개로 계속</Btn>
+          </> : <>
+            <Btn kind="ghost" onClick={() => navigate('/recipe/new')}>레시피 추가</Btn>
+            <Btn disabled={!all.some(selectable)} onClick={() => { makeNewBook(); navigate('/recipe/list?pick=1'); }}>{savedBooks.length ? '새 책 만들기' : '책 만들기'}</Btn>
+          </>}
         </div>
       </Foot>
+    </Screen>
+  );
+}
+
+export function RecipeReadPage() {
+  const navigate = useNavigate();
+  const { recipeKey } = useParams();
+  const { state } = useLocation();
+  const recipe = useRegisteredRecipes().flatMap((group) => group.items).find((item) => item.key === recipeKey);
+  const dataOf = useBookData();
+  const { deleteRecipe } = useRecipe();
+  const back = () => navigate(state?.choosing ? '/recipe/list?pick=1' : '/recipe/list', { replace: true });
+  const data = recipe && dataOf(recipe.key);
+
+  return (
+    <Screen>
+      <RHeader title="레시피 보기" onLeft={back} />
+      <Body>
+        {data ? <>
+          <div><h2 className="r-h1">{data.title}</h2><p className="r-small">{data.meta}</p></div>
+          <section className="r-card">
+            <h3 className="r-h3">재료</h3>
+            <ul className="r-list">{data.ingredients.map((item, index) => <li key={index}><span>{item.name}</span><b>{item.amount}</b></li>)}</ul>
+            {!data.ingredients.length && <p className="r-small">등록된 재료가 없어요.</p>}
+          </section>
+          <section>
+            <h3 className="r-h3">조리 순서</h3>
+            <ol className="r-order">{data.steps.map((step, index) => <li key={index}><span className="r-num">{index + 1}</span><span>{step}</span></li>)}</ol>
+            {!data.steps.length && <p className="r-small">등록된 조리 순서가 없어요.</p>}
+          </section>
+        </> : <p className="r-lead">레시피를 찾을 수 없어요.</p>}
+      </Body>
+      {recipe && (
+        <Foot>
+          <Btn onClick={() => navigate(recipe.cur ? '/recipe/result' : `/recipe/list/${recipe.key}/edit`)}>레시피 수정</Btn>
+          <Btn kind="line" onClick={() => {
+            if (!window.confirm(`'${data?.title ?? recipe.name}' 레시피를 삭제할까요?\n${recipe.cur ? '올린 영상·메모·녹음과 정리한 내용이 모두 지워져요. ' : ''}이 레시피가 들어간 책에서도 빠져요.`)) return;
+            deleteRecipe(recipe.key);
+            if (!recipe.cur) back();
+          }}>레시피 삭제</Btn>
+        </Foot>
+      )}
     </Screen>
   );
 }

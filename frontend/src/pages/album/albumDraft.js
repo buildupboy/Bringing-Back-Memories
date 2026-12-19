@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from 'react';
-import { ALBUM_PAPERS, changePageLayout, changeSlotCrop, createAlbumPages, getAlbumCoverage, getMinimumAlbumPages, matchesAlbumLayoutSpec, moveAlbumPhoto, removeAlbumPhoto, replaceAlbumPhoto } from './albumLayout.js';
+import { ALBUM_PAPERS, changePageLayout, changePageTexts, changeSlotBox, changeSlotCrop, createAlbumPages, resetPageBoxes, getAlbumCoverage, getMinimumAlbumPages, matchesAlbumLayoutSpec, moveAlbumPhoto, removeAlbumPhoto, replaceAlbumPhoto } from './albumLayout.js';
 import { emptyAlbumApplication, validateAlbumApplication } from './albumApplication.js';
 import { clearSavedDraft, loadSavedDraft, saveDraft } from './albumStorage.js';
 import { supabase } from '../../lib/supabase.js';
-import { defaultCoverCrop, sanitizeCoverField, withCoverDefaults } from './albumCover.js';
+import { COVER_FONTS, defaultCoverCrop, sanitizeCoverField, withCoverDefaults } from './albumCover.js';
 import { computeSimilarHash } from './albumSimilarity.js';
 
 const year = new Date().getFullYear();
@@ -11,11 +11,15 @@ const HISTORY_LIMIT = 30;
 function emptyHistory() { return { past: [], future: [] }; }
 
 // 페이지 구성을 바꿀 때마다 이전 구성을 기록한다. (되돌리기/다시 실행용)
-function applyPages(current, pages) {
+// mergeKey 가 바로 앞 편집과 같으면(같은 글상자에 이어서 입력, 같은 슬라이더를 계속 움직임) 기록을 하나로 묶는다.
+let lastMergeKey = null;
+function applyPages(current, pages, mergeKey = null) {
+  const merge = mergeKey && mergeKey === lastMergeKey && current.pageHistory.past.length;
+  lastMergeKey = mergeKey;
   return {
     ...current,
     albumDesign: { ...current.albumDesign, pages, confirmed: false, coverComplete: false },
-    pageHistory: { past: [...current.pageHistory.past, current.albumDesign.pages].slice(-HISTORY_LIMIT), future: [] },
+    pageHistory: merge ? { ...current.pageHistory, future: [] } : { past: [...current.pageHistory.past, current.albumDesign.pages].slice(-HISTORY_LIMIT), future: [] },
   };
 }
 
@@ -536,7 +540,24 @@ export const albumDraft = {
     if (result.pages) change((current) => applyPages(current, result.pages));
     return result;
   },
+  // 칸 위치·크기. box 가 null 이면 기본 격자 자리로 되돌린다.
+  setAlbumSlotBox(pageIndex, slotIndex, box, { mergeKey = null } = {}) {
+    const result = changeSlotBox(state.albumDesign.pages, pageIndex, slotIndex, box);
+    if (result.pages) change((current) => applyPages(current, result.pages, mergeKey));
+    return result;
+  },
+  resetAlbumPageBoxes(pageIndex) {
+    const result = resetPageBoxes(state.albumDesign.pages, pageIndex);
+    if (result.pages) change((current) => applyPages(current, result.pages));
+    return result;
+  },
+  setAlbumPageTexts(pageIndex, texts, { mergeKey = null } = {}) {
+    const result = changePageTexts(state.albumDesign.pages, pageIndex, texts, COVER_FONTS.map((font) => font.id));
+    if (result.pages) change((current) => applyPages(current, result.pages, mergeKey));
+    return result;
+  },
   undoAlbumEdit() {
+    lastMergeKey = null;
     const { past, future } = state.pageHistory;
     if (!past.length) return { error: '되돌릴 편집이 없어요.' };
     const previous = past[past.length - 1];
@@ -549,6 +570,7 @@ export const albumDraft = {
     return { ok: true };
   },
   redoAlbumEdit() {
+    lastMergeKey = null;
     const { past, future } = state.pageHistory;
     if (!future.length) return { error: '다시 실행할 편집이 없어요.' };
     const next = future[0];
