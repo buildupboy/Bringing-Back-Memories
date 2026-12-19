@@ -21,10 +21,11 @@ export function PageEditorNavigator({ label, onPrevious, onNext, hasPrevious, ha
   );
 }
 
-export function PageCropStage({ children, crop, aspect, onChange, onCommit }) {
+// height: 조정 영역의 최대 높이. 칸 비율(aspect)에 맞춰 폭이 정해진다.
+export function PageCropStage({ children, crop, aspect, onChange, onCommit, height = '52vh' }) {
   const { ref, handlers } = useCropGestures({ crop, onChange, onCommit });
   return (
-    <div className="album-editor__crop-stage" style={{ aspectRatio: aspect, width: `min(100%, calc(52vh * ${aspect}))` }}
+    <div className="album-editor__crop-stage" style={{ aspectRatio: aspect, width: `min(100%, calc(${height} * ${aspect}))` }}
       ref={ref} {...handlers} role="img" aria-label="사진이 칸에 보이는 모습. 끌어서 위치를 바꿀 수 있어요.">
       <div className="album-editor__slot-frame"><div className="album-editor__slot-image" style={cropStyle(crop)}>{children}</div></div>
     </div>

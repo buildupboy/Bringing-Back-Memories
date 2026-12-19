@@ -16,10 +16,13 @@ const SLOT_FRACTION = {
 export const DPI_GOOD = 200;
 export const DPI_LOW = 150;
 
-export function getSlotDpi(photo, { layout, size, crop }) {
+// box 를 넘기면(칸 위치·크기를 조정한 경우) 사진 영역 전체(1장 레이아웃 칸) 대비 칸 크기로 계산한다.
+export function getSlotDpi(photo, { layout, size, crop, box }) {
   if (!photo?.width || !photo?.height) return null;
   const [pageW, pageH] = PAGE_INCHES[size] || PAGE_INCHES.square;
-  const [fractionW, fractionH] = SLOT_FRACTION[layout] || SLOT_FRACTION.four;
+  const [fractionW, fractionH] = box
+    ? [SLOT_FRACTION.one[0] * (box.w / 100), SLOT_FRACTION.one[1] * (box.h / 100)]
+    : SLOT_FRACTION[layout] || SLOT_FRACTION.four;
   const slotW = pageW * fractionW;
   const slotH = pageH * fractionH;
   // 꽉 채우기는 칸을 덮도록 크게, 전체 보이기는 칸 안에 들어가도록 작게 인쇄된다.
@@ -47,10 +50,10 @@ export function describeQuality({ level, dpi }) {
 // 앨범 전체에서 해상도가 낮은 칸을 센다.
 export function countLowResolution(pages, photos, size) {
   let count = 0;
-  pages.forEach((page) => page.slots.forEach((slot) => {
+  pages.forEach((page) => page.slots.forEach((slot, index) => {
     if (!slot.photoId) return;
     const photo = photos.find((item) => item.id === slot.photoId);
-    if (getSlotQuality(photo, { layout: page.layout, size, crop: slot.crop }).level === 'low') count += 1;
+    if (getSlotQuality(photo, { layout: page.layout, size, crop: slot.crop, box: page.boxes?.[index] || null }).level === 'low') count += 1;
   }));
   return count;
 }
