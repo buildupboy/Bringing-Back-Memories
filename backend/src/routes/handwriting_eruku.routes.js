@@ -33,6 +33,15 @@ async function kaggleCredentials() {
     return { username: process.env.KAGGLE_USERNAME, environment: { KAGGLE_USERNAME: process.env.KAGGLE_USERNAME, KAGGLE_KEY: process.env.KAGGLE_KEY } };
   }
   const directory = path.join(process.env.USERPROFILE || os.homedir(), '.kaggle');
+  // New Kaggle API tokens (Settings → API → Create New Token) are a single string the CLI
+  // reads from KAGGLE_API_TOKEN or ~/.kaggle/access_token. The token does not carry the
+  // username, so the configured account is used; Kaggle rejects pushes to another owner.
+  if (process.env.KAGGLE_API_TOKEN) return { username: process.env.ERUKU_KAGGLE_USERNAME, environment: {} };
+  for (const name of ['access_token', 'access_token.txt']) {
+    try {
+      if ((await readFile(path.join(directory, name), 'utf8')).trim().length > 10) return { username: process.env.ERUKU_KAGGLE_USERNAME, environment: {} };
+    } catch { /* Try the next supported local Kaggle credential file. */ }
+  }
   for (const name of ['kaggle.json', 'credentials.json']) {
     try {
       const parsed = JSON.parse(await readFile(path.join(directory, name), 'utf8'));
