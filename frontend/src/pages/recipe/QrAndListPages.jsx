@@ -1361,7 +1361,7 @@ function SavedBooks({ books, onResume, onDelete }) {
           const contents = keys.length > 1 ? `${first} 외 ${keys.length - 1}개` : first;
           const stage = book.spreads?.length ? `${book.size} · ${book.spreads.length * 2}쪽` : '책 사양 선택 중';
           return (
-            <li key={draft.id}>
+            <li key={draft.id} style={{ display: 'grid', gap: 4 }}>
               <button type="button" className="r-recipe-drafts__book" onClick={() => onResume(draft)}>
                 <span className="r-recipe-cover-tile" aria-hidden="true"><RecipeBookCover book={book} library={coverLibrary} compact /></span>
                 <span className="r-recipe-drafts__summary">
@@ -1371,7 +1371,7 @@ function SavedBooks({ books, onResume, onDelete }) {
                 </span>
                 <span className="r-small r-recipe-drafts__resume">이어서 보기 <Icon name="chevron" size={16} /></span>
               </button>
-              <button type="button" className="r-link" style={{ fontSize: 12, color: 'var(--r-mute)', fontWeight: 400, padding: '4px 0 0' }}
+              <button type="button" className="r-link" style={{ fontSize: 12, color: 'var(--r-mute)', fontWeight: 400, justifySelf: 'end', width: 'auto', textAlign: 'right', paddingBlock: 6 }}
                 onClick={() => { if (window.confirm(`'${book.title.trim() || RECIPE_BOOK_TITLE}' 책을 삭제할까요?\n레시피와 영상은 그대로 남고, 이 책의 구성과 편집 내용만 지워져요.`)) onDelete(draft.id); }}>
                 이 책 삭제
               </button>
