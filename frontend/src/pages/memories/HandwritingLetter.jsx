@@ -10,7 +10,6 @@ const initial = { text: '', style: '', reference: null, lines: [], fontHeight: 6
 export default function HandwritingLetter({ draft, initialText = '', initialReference = null, referenceOptions = [], onChange, onApply }) {
   const [state, setState] = useState(() => ({ ...initial, text: initialText, reference: initialReference, ...draft, ...(draft && !draft.lines?.length && initialText ? { text: initialText } : {}), lines: (draft?.lines || []).map(line => line.status === '생성 중' ? { ...line, status: line.image ? '완료' : '대기' } : line) }));
   const [cap, setCap] = useState(null), [capError, setCapError] = useState(null), [busy, setBusy] = useState(false);
-  const [kaggleConsent, setKaggleConsent] = useState(false);
   const [error, setError] = useState(''), [notice, setNotice] = useState(''), [preview, setPreview] = useState(null);
   const [crop, setCrop] = useState(false);
   const [cropPaper, setCropPaper] = useState(false);
@@ -18,7 +17,7 @@ export default function HandwritingLetter({ draft, initialText = '', initialRefe
   const ocrAttemptedFor = useRef(null);
   useEffect(() => { let active = true; getHandwritingCapabilities().then(value => { if (active) setCap(value); }).catch(e => { if (active) setCapError(e.status === 401 || e.status === 403 ? '로그인 또는 사용 권한을 확인해 주세요.' : '서비스 설정을 확인하지 못했어요. 연결을 확인하고 다시 열어 주세요.'); }); return () => { active = false; }; }, []);
   const save = value => { setState(value); onChange(value); };
-  const invalidate = patch => { if (state.lines.some(x => x.image) && !window.confirm('변경하면 생성한 줄이 지워집니다. 계속할까요?')) return false; save({ ...state, ...patch, lines: [], kaggleRequestId: undefined }); setPreview(null); setKaggleConsent(false); return true; };
+  const invalidate = patch => { if (state.lines.some(x => x.image) && !window.confirm('변경하면 생성한 줄이 지워집니다. 계속할까요?')) return false; save({ ...state, ...patch, lines: [], kaggleRequestId: undefined }); setPreview(null); return true; };
   const plan = splitHandwritingLetter(state.text);
   const count = plan.filter(x => !x.blank).length;
   const recognizeReference = async () => {
@@ -39,29 +38,10 @@ export default function HandwritingLetter({ draft, initialText = '', initialRefe
     ocrAttemptedFor.current = referenceData;
     void recognizeReference();
   }, [cap?.ocrEnabled, state.reference?.data, state.style]);
-  const exportKaggleRequest = async () => {
-    if (busy) return;
-    const targets = plan.filter(line => !line.blank).map(line => line.text.trim());
-    if (!state.reference || !targets.length || targets.length > LETTER_MAX_LINES || !state.style.trim()) return setError(`참고 사진과 문장을 확인해 주세요. Kaggle T4는 최대 ${LETTER_MAX_LINES}줄을 한 번에 생성해요.`);
-    if (!kaggleConsent) return setError('사진과 문장을 비공개 Kaggle 데이터셋으로 가져가 처리하는 데 동의해 주세요.');
-    if (state.lines.some(line => line.pendingText != null && line.pendingText !== line.text)) return setError('수정 중인 줄을 먼저 편지 내용에 반영한 뒤 요청 ZIP을 만들어 주세요.');
-    setBusy(true); setError('');
-    try {
-      const requestId = crypto.randomUUID();
-      const { bytes } = await makeKaggleRequest(state.reference, state.style, targets, requestId);
-      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/zip' }));
-      const link = document.createElement('a'); link.href = url; link.download = 're-eruku-request.zip'; link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      save({ ...state, kaggleRequestId: requestId });
-      setNotice('요청 ZIP을 받았어요. 안내에 따라 Kaggle T4에서 실행한 뒤 결과 ZIP을 가져와 주세요.');
-    } catch (e) { setError(e.message || '요청 ZIP을 만들지 못했어요.'); }
-    finally { setBusy(false); }
-  };
   const runKaggleAutomatically = async () => {
     if (busy) return;
     const targets = plan.filter(line => !line.blank).map(line => line.text.trim());
     if (!state.reference || !targets.length || targets.length > LETTER_MAX_LINES || !state.style.trim()) return setError(`참고 사진과 문장을 확인해 주세요. 최대 ${LETTER_MAX_LINES}줄을 한 번에 생성해요.`);
-    if (!kaggleConsent) return setError('사진과 문장을 비공개 Kaggle 데이터셋에서 처리하는 데 동의해 주세요.');
     if (state.lines.some(line => line.pendingText != null && line.pendingText !== line.text)) return setError('수정 중인 줄을 먼저 반영한 뒤 다시 요청해 주세요.');
     setBusy(true); setError(''); setNotice('요청을 Kaggle T4에 보내고 있어요.');
     try {
@@ -136,10 +116,18 @@ export default function HandwritingLetter({ draft, initialText = '', initialRefe
     setCropPaper(false);
   };
   const completed = state.lines.filter(x => x.image).length;
+  const generationBlockedReasons = [
+    !state.reference && '참고할 손글씨 사진을 선택해 주세요.',
+    !state.style.trim() && '참고 사진에서 읽은 글을 확인하거나 직접 입력해 주세요.',
+    !count && '편지 내용을 입력해 주세요.',
+    count > LETTER_MAX_LINES && `현재 ${count}줄이에요. 한 번에 최대 ${LETTER_MAX_LINES}줄까지 만들 수 있어요.`,
+    !cap && !capError && 'Kaggle T4 서버 연결을 확인하고 있어요.',
+    cap && !cap.kaggleDevEnabled && 'Kaggle T4 실행이 서버에서 꺼져 있어요.',
+  ].filter(Boolean);
   return <section className="memory__card"><h3>손글씨로 편지 만들기</h3>
     <details open><summary>사진·편지 내용 설정</summary>
     {capError && <p role="alert">{capError}</p>}
-    <p>참고 사진과 편지 문장은 동의 후 비공개 Kaggle 데이터셋을 통해 T4에서 처리됩니다.</p>
+    <p>참고 사진과 편지 문장은 비공개 Kaggle 데이터셋을 통해 T4에서 처리됩니다.</p>
     {referenceOptions.length > 0 && <label className="memory__field">모아 둔 사진에서 참고할 손글씨 선택<select disabled={busy} defaultValue="" onChange={e=>{const selected=referenceOptions.find(option=>option.id===e.target.value);if(selected && invalidate({reference:selected.file,style:''}))e.target.value='';}}><option value="">사진 선택하기</option>{referenceOptions.map(option=><option key={option.id} value={option.id}>{option.label}</option>)}</select></label>}
     <label className="memory__field">참고할 사진 직접 선택<input type="file" accept="image/png,image/jpeg" disabled={busy} onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; if (!['image/png', 'image/jpeg'].includes(f.type) || f.size > 10485760) return setError('10MB 이하 PNG 또는 JPG를 선택해 주세요.'); const reference = await readFile(f); if (invalidate({ reference, style: '' })) {} }} /></label>
     {state.reference && <><img className="memory__image" src={state.reference.data} alt="손글씨 참조" /><details><summary>참고 사진 영역 조절</summary><button type="button" disabled={busy} onClick={() => setCrop(true)}>사진에서 한 줄 선택</button>{crop && <ImageCrop file={state.reference} requireSelection onCancel={() => setCrop(false)} onApply={reference => { if (invalidate({ reference, style: '' })) setCrop(false); }} />}</details></>}
@@ -148,10 +136,8 @@ export default function HandwritingLetter({ draft, initialText = '', initialRefe
     <details><summary>생성 전 세부 정보</summary><p>{Array.from(state.text).length}자 · 생성 {count}줄 · Kaggle T4 배치당 최대 {LETTER_MAX_LINES}줄</p><ol>{plan.map((line, i) => <li key={i}>{line.blank ? '(빈 줄)' : line.text}{line.forcedSplit && <small> · 긴 단어를 나누었어요. 줄을 확인해 주세요.</small>}</li>)}</ol></details>
     {state.reference && <details open={!state.style.trim() || !cap?.ocrEnabled}><summary>참고 사진의 글 확인</summary><p>사진을 선택하면 글자를 자동으로 읽어요. 읽은 문장을 확인하고 필요하면 고쳐 주세요.</p><label className="memory__field">참조 사진에 적힌 문장 (자동 인식 또는 직접 입력)<input disabled={busy} maxLength={100} value={state.style} onChange={e => invalidate({ style: e.target.value })} /></label>
     {cap?.ocrEnabled && <><button type="button" className="memory__primary memory__ocr-read" disabled={busy || !state.reference} onClick={recognizeReference}>{busy ? '사진 속 글자를 읽고 있어요…' : '사진 속 글자 읽어오기'}</button><p>읽은 문장을 확인하고 필요하면 수정한 뒤 손글씨로 만들어 주세요.</p></>}</details>}
-    <label><input type="checkbox" disabled={busy} checked={kaggleConsent} onChange={e => setKaggleConsent(e.target.checked)} /> 참고 사진과 편지 내용을 비공개 Kaggle 계정에서 손글씨 생성에 사용하는 데 동의합니다.</label>
-    <button type="button" className="memory__primary" disabled={busy || !state.reference || !state.style.trim() || !count || count > LETTER_MAX_LINES || !kaggleConsent || !cap?.kaggleDevEnabled} onClick={runKaggleAutomatically}>{busy ? 'Kaggle T4 실행 중…' : completed ? 'Kaggle T4에서 다시 만들기' : 'Kaggle T4로 손글씨 만들기'}</button>
-    {!cap && !capError && <p role="status">Kaggle T4 서버 연결을 확인하고 있어요…</p>}
-    {cap && !cap.kaggleDevEnabled && <p role="status">Kaggle T4가 이 개발 서버에서 꺼져 있어요. <button type="button" disabled={busy} onClick={async () => { try { setCap(await getHandwritingCapabilities()); setCapError(null); } catch (e) { setCapError(e.message || '서버에 연결하지 못했어요.'); } }}>서버 다시 확인</button></p>}
+    <button type="button" className="memory__primary memory__generate-letter" disabled={busy || generationBlockedReasons.length > 0} onClick={runKaggleAutomatically}>{busy ? '손글씨 편지 생성 중…' : '손글씨 편지 생성하기'}</button>
+    {generationBlockedReasons.length > 0 && <div role="status" className="memory__muted memory__generation-status"><p>{generationBlockedReasons.join(' ')}</p>{cap && !cap.kaggleDevEnabled && <button type="button" disabled={busy} onClick={async () => { try { setCap(await getHandwritingCapabilities()); setCapError(null); } catch (e) { setCapError(e.message || '서버에 연결하지 못했어요.'); } }}>서버 다시 확인</button>}</div>}
     {!cap?.kaggleDevEnabled && state.kaggleRequestId && <label className="memory__field">Kaggle 결과 ZIP 가져오기<input type="file" accept=".zip,application/zip" disabled={busy} onChange={importKaggleResult} /></label>}
     </details>
     {state.lines.length > 0 && <details><summary>생성한 줄 확인·수정</summary><ul>{state.lines.map((line, i) => <li key={i}>{line.blank ? '빈 줄' : <><label className="memory__field">{i + 1}번째 줄 · {line.status}<input disabled={busy} maxLength={30} value={line.pendingText ?? line.text} onChange={e => { save({ ...state, lines: state.lines.map((x, n) => n === i ? { ...x, pendingText: e.target.value, candidateImage: undefined, candidateText: undefined } : x) }); setPreview(null); }} /></label>{line.pendingText != null && line.pendingText !== line.text && <p>수정된 문장과 기존 이미지가 다릅니다. 편지 내용을 위 입력란에서 수정해 주세요.</p>}{line.image && <><label className="memory__field">이 줄 글씨 크기<input disabled={busy} type="range" min="70" max="130" value={Math.round((line.lineScale || 1) * 100)} onChange={e=>{save({...state,lines:state.lines.map((x,n)=>n===i?{...x,lineScale:Number(e.target.value)/100}:x)});setPreview(null);}} /></label><label className="memory__field">이 줄 오른쪽 이동<input disabled={busy} type="range" min="0" max="200" value={line.offsetX || 0} onChange={e=>{save({...state,lines:state.lines.map((x,n)=>n===i?{...x,offsetX:Number(e.target.value)}:x)});setPreview(null);}} /></label><label className="memory__field">이 줄 앞 간격<input disabled={busy} type="range" min="0" max="100" value={line.gapBefore || 0} onChange={e=>{save({...state,lines:state.lines.map((x,n)=>n===i?{...x,gapBefore:Number(e.target.value)}:x)});setPreview(null);}} /></label></>}</>}{line.image && <><p>현재 이미지</p><img className="memory__image" src={line.image} alt={`${i + 1}번째 생성 줄`} /></>}{line.candidateImage && <><p>새로 생성한 이미지 · {line.candidateText}</p><img className="memory__image" src={line.candidateImage} alt={`${i + 1}번째 새 생성 결과`} /><button type="button" disabled={busy} onClick={()=>{save({...state,lines:state.lines.map((x,n)=>n===i?acceptLineCandidate(x):x)});setPreview(null);}}>새 이미지 적용</button><button type="button" disabled={busy} onClick={()=>{save({...state,lines:state.lines.map((x,n)=>n===i?discardLineCandidate(x):x)});setPreview(null);}}>기존 이미지 유지</button></>}</li>)}</ul></details>}

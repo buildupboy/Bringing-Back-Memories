@@ -17,7 +17,7 @@ export function LetterCoverEditor({ book, setBook, onError }) {
   const input = useRef(null);
   const photo = photoOf(book);
   const change = (field, value) => {
-    if (field === 'title') return setBook(current => ({ ...current, title: String(value).slice(0, 60), coverLayout: current.coverLayout || {} }));
+    if (field === 'title') return setBook(current => ({ ...current, title: String(value).slice(0, 40), coverLayout: current.coverLayout || {} }));
     if (field === 'photoId') return;
     const next = sanitizeCoverField(field, value);
     if (next == null) return;

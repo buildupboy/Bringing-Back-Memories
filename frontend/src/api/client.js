@@ -38,7 +38,20 @@ client.interceptors.response.use(
   (response) => response.config.responseType === 'arraybuffer' || response.headers['content-type']?.includes('application/zip')
     ? response.data
     : response.data?.data,
-  (error) => {
+  async (error) => {
+    const request = error.config;
+    if (error.response?.status === 401 && supabase && request && !request._authRetried) {
+      request._authRetried = true;
+      try {
+        const { data } = await supabase.auth.refreshSession();
+        const refreshedToken = data.session?.access_token;
+        if (refreshedToken) {
+          request.headers = request.headers || {};
+          request.headers.Authorization = `Bearer ${refreshedToken}`;
+          return client.request(request);
+        }
+      } catch { /* Keep the original 401 if the session cannot be refreshed. */ }
+    }
     const body = error.response?.data;
     if (body?.success === false && body.error) {
       return Promise.reject(new ApiError(body.error.code, body.error.message, error.response.status));

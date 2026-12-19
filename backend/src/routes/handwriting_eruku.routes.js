@@ -94,7 +94,7 @@ router.get('/capabilities', requireAuth, (req, res) => {
   } catch { /* Missing or invalid configuration is unavailable. */ }
   res.json(ok({ publicTest, configured, authorized: !publicTest || isErukuDeveloper(req.user), ocrEnabled: process.env.ERUKU_OCR_ENABLED === 'true', kaggleDevEnabled: kaggleDevEnabled(req.user) }));
 });
-router.post('/kaggle-jobs', requireAuth, rateLimit({ max: 2, windowMs: 3600000, name: 'Kaggle T4 개발 실행' }), async (req, res) => {
+router.post('/kaggle-jobs', requireAuth, async (req, res) => {
   if (!kaggleDevEnabled(req.user)) throw new AppError(403, 'ERUKU_KAGGLE_DEV_DISABLED', 'Kaggle T4 자동 실행은 활성화된 개발 환경에서만 사용할 수 있어요.');
   if (req.body?.consent !== true) throw new AppError(400, 'ERUKU_KAGGLE_CONSENT', '비공개 Kaggle 데이터셋 처리에 동의해 주세요.');
   const encoded = req.body?.requestZip;
@@ -102,7 +102,6 @@ router.post('/kaggle-jobs', requireAuth, rateLimit({ max: 2, windowMs: 3600000, 
   const zipBytes = Buffer.from(encoded, 'base64');
   if (!zipBytes.length || zipBytes.length > 12 * 1024 * 1024 || zipBytes.toString('base64') !== encoded) throw new AppError(400, 'ERUKU_INVALID_REQUEST', '요청 ZIP 형식 또는 크기를 확인해 주세요.');
   const userId = req.user.id;
-  if ([...kaggleJobs.values()].some(job => job.userId === userId && ['queued', 'running'].includes(job.status))) throw new AppError(429, 'ERUKU_BUSY', 'Kaggle 생성이 이미 진행 중이에요. 완료 후 다시 시도해 주세요.');
   const job = { id: randomUUID(), userId, status: 'queued', createdAt: Date.now() };
   kaggleJobs.set(job.id, job);
   for (const [id, old] of kaggleJobs) if (Date.now() - old.createdAt > 30 * 60 * 1000) kaggleJobs.delete(id);

@@ -98,6 +98,9 @@
 .memory__disabled-option { display:flex; align-items:center; gap:8px; margin-top:var(--space-2); color:var(--sub); font-size:var(--text-sm); }
 .memory__ocr .memory__secondary { width:100%; margin-top:var(--space-3); }
 .memory__ocr-read { width:100%; min-height:52px; margin:10px 0 4px; border:0; font-size:1rem; font-weight:700; }
+.memory__generate-letter { display:flex; width:fit-content; min-width:220px; margin:10px auto 0; }
+.memory__generation-status { text-align:center; }
+.memory__generation-status button { margin-inline:auto; }
 .memory__paper-chooser { display:grid; gap:12px; margin:16px 0; padding:14px; border:1px solid var(--border); border-radius:var(--radius-md); background:var(--surface); }
 .memory__paper-chooser-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 .memory__paper-chooser-heading > strong { font-size:1rem; }

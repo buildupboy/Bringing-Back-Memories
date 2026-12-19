@@ -1,4 +1,5 @@
-export const LETTER_MAX_LINES = 5;
+// Kaggle inference runner accepts up to 20 lines per model load.
+export const LETTER_MAX_LINES = 20;
 export const LETTER_RECOMMENDED_WIDTH = 24;
 
 export function lineCandidate(line, image, text) {
