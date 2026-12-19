@@ -182,7 +182,12 @@ export default function RecipeGatherPage({ status = false }) {
     return (
       <AlbumFlowFrame {...frame} title="자료 수집 현황" intro="함께 모은 자료를 확인하고 레시피에 담아 보세요."
         footer={chosen.length || !addedCount
-          ? <AlbumButton disabled={!chosen.length || busy || !named} onClick={importChosen}>{busy ? '담는 중…' : !named ? '레시피 이름을 먼저 적어 주세요' : chosen.length ? `${chosen.length}개 레시피에 담기` : '담을 자료를 골라 주세요'}</AlbumButton>
+          ? (
+            <>
+              <AlbumButton disabled={!chosen.length || busy || !named} onClick={importChosen}>{busy ? '담는 중…' : !named ? '레시피 이름을 먼저 적어 주세요' : chosen.length ? `${chosen.length}개 레시피에 담기` : '담을 자료를 골라 주세요'}</AlbumButton>
+              <button type="button" className="album-stage__subtle-button" style={{ width: '100%', marginTop: 8 }} onClick={() => navigate('/recipe/collect')}>레시피로 돌아가기</button>
+            </>
+          )
           : <AlbumButton onClick={() => navigate('/recipe/collect')}>레시피로 돌아가기 ({addedCount}개 담음)</AlbumButton>}>
         {nameCard}
         <section className="card card--dark gather-hero">
