@@ -535,6 +535,17 @@ export function BookEditPage() {
     delete next[id];
     update({ boxFrames: next });
   };
+  // 이 쪽에서 옮기고 키운 상자를 모두 처음 자리·크기로 (추가한 글상자는 처음 놓이던 자리로)
+  const resetAllFrames = () => {
+    if (!window.confirm('이 쪽에서 옮기거나 크기를 바꾼 상자를 모두 처음 상태로 되돌릴까요?')) return;
+    const seen = {};
+    const frames = {};
+    textBoxes.forEach((box) => {
+      const offset = (seen[box.side] = (seen[box.side] ?? -1) + 1) % 5;
+      frames[box.id] = { x: 18 + offset * 2, y: 68 - offset * 5 };
+    });
+    update({ boxFrames: frames });
+  };
   const addText = (side, text = '') => {
     const id = newId('text-');
     const offset = textBoxes.filter((box) => box.side === side).length % 5;
@@ -612,6 +623,7 @@ export function BookEditPage() {
             : isCont ? '글상자를 옮기려면 자유 배치를 선택해 주세요.' : '사진을 끌어서 다른 칸이나 빈 칸으로 옮길 수 있어요. 터치에서는 사진을 길게 누른 뒤 끌어 주세요.'}</p>
           <div className="album-stage__actions">
             <SubtleButton aria-pressed={freePlacement} onClick={() => setFreePlacement(!freePlacement)}>자유 배치</SubtleButton>
+            <SubtleButton disabled={!Object.keys(cur.boxFrames ?? {}).length} onClick={resetAllFrames}>자유 배치 되돌리기</SubtleButton>
           </div>
         </div>
         <BookPageNavigator reading={editReading} total={spreads.length * 2} edit />
