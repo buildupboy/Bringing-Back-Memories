@@ -1798,3 +1798,7 @@
   color: #cfc3b6;
   opacity: 1;
 }
+
+/* 사진 트레이: 책에 쓴 사진에는 체크 표시 */
+.r-tray-thumb { position: relative; }
+.r-tray-check { position: absolute; right: 3px; bottom: 3px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--r-dark); color: #fff; font-style: normal; font-size: 12px; font-weight: 800; box-shadow: 0 0 0 2px #fff; }

@@ -107,17 +107,17 @@ export default function BookPhotoEditor({ spread, data, dataOf, book, spreads, p
         </div>
       </section>
       <section className="album-stage__section album-editor__tray">
-        <div className="album-editor__tray-head"><h2>사진 트레이</h2><button type="button" className={unusedOnly ? 'is-selected' : ''} aria-pressed={unusedOnly} onClick={() => setUnusedOnly(!unusedOnly)}>미사용 {unusedCount}장만</button></div>
+        <div className="album-editor__tray-head"><h2>사진 트레이</h2><button type="button" className={unusedOnly ? 'is-selected' : ''} aria-pressed={unusedOnly} onClick={() => setUnusedOnly(!unusedOnly)}>안 쓴 사진 {unusedCount}장만</button></div>
         {tray.length > 0 && <p className="album-stage__muted">{canDrop ? '사진을 누르거나 끌어 원하는 칸에 놓을 수 있어요.' : '사진을 누르면 선택한 칸에 들어가요.'}</p>}
         <div className="album-editor__tray-strip">
           {visibleTray.length ? visibleTray.map((item) => {
             const location = locations.get(item.id);
-            const label = location ? pageLabel(spreads, location.index) : '미사용';
+            const label = location ? `${pageLabel(spreads, location.index)}에 사용` : '아직 안 씀';
             return <button key={item.id} type="button" className={`album-editor__tray-item${location ? '' : ' is-unused'}`}
               onClick={() => place(item.id)} aria-label={`${item.label}, ${label}`} {...(canDrop ? bind(item.id) : {})}>
-              <span className="album-editor__tray-thumb"><img src={item.src} alt="" draggable={false} /></span><small>{label}</small>
+              <span className="album-editor__tray-thumb r-tray-thumb"><img src={item.src} alt="" draggable={false} />{location && <i className="r-tray-check" aria-hidden="true">✓</i>}</span>
             </button>;
-          }) : <p className="album-stage__muted">{unusedOnly ? '미사용 사진이 없어요.' : '등록한 사진이 없어요.'}</p>}
+          }) : <p className="album-stage__muted">{unusedOnly ? '안 쓴 사진이 없어요.' : '등록한 사진이 없어요.'}</p>}
         </div>
         <input ref={inputRef} type="file" accept="image/*" hidden onChange={upload} />
         <div className="album-stage__actions"><SubtleButton onClick={() => inputRef.current?.click()}>＋ 기기에서 사진 추가</SubtleButton></div>
@@ -130,7 +130,7 @@ export default function BookPhotoEditor({ spread, data, dataOf, book, spreads, p
           <div className="album-editor__photo-list">
             {tray.map((item) => <button key={item.id} type="button" className={replacement === item.id ? 'is-selected' : ''} disabled={selected?.id === item.id} onClick={() => setReplacement(item.id)}>
               <span className="album-editor__photo-thumb"><img src={item.src} alt="" /></span>
-              <span><strong>{item.label}</strong><small>{locations.has(item.id) ? pageLabel(spreads, locations.get(item.id).index) : '미사용'}</small></span>
+              <span><strong>{item.label}</strong><small>{locations.has(item.id) ? `✓ ${pageLabel(spreads, locations.get(item.id).index)}` : ''}</small></span>
             </button>)}
           </div>
           <AlbumButton disabled={!replacement} onClick={() => { place(replacement); close(); }}>이 사진 놓기</AlbumButton>
