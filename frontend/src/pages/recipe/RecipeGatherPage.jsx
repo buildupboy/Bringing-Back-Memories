@@ -31,6 +31,29 @@ async function copyText(value) {
   if (!copied) throw new Error('복사할 수 없어요.');
 }
 
+// 올라온 자료의 작은 그림: 메모 사진은 사진, 영상은 첫 장면, 녹음은 소리 아이콘
+function ItemThumb({ item }) {
+  if (item.kind === 'memo') return <img className="album-stage__image" src={item.url} alt={item.fileName || '메모 사진'} />;
+  if (item.kind === 'video') return <video className="album-stage__image" src={`${item.url}#t=0.1`} preload="metadata" muted playsInline />;
+  return <span className="album-stage__image-fallback" aria-hidden="true">🎙 녹음{item.duration ? ` ${Math.round(item.duration)}초` : ''}</span>;
+}
+
+// 크게 보기 — 사진첩의 사진 미리보기와 같은 창
+function ItemViewer({ item, onClose }) {
+  if (!item) return null;
+  return (
+    <div className="album-stage__viewer" role="dialog" aria-modal="true" aria-label="자료 미리보기" onClick={onClose}>
+      <div className="album-stage__viewer-panel" onClick={(event) => event.stopPropagation()}>
+        <button type="button" className="album-stage__viewer-close" onClick={onClose}>닫기</button>
+        {item.kind === 'memo' && <img className="album-stage__image" src={item.url} alt={item.fileName || '메모 사진'} />}
+        {item.kind === 'video' && <video className="album-stage__image" src={item.url} controls autoPlay playsInline />}
+        {item.kind === 'voice' && <audio src={item.url} controls autoPlay style={{ width: '100%' }} />}
+        <p>{item.contributorName}님 · {KIND_LABEL[item.kind]}</p>
+      </div>
+    </div>
+  );
+}
+
 export default function RecipeGatherPage({ status = false }) {
   const navigate = useNavigate();
   const { addMemoPhoto, addPickedVideos, setVoiceRecording, markSource, voice } = useRecipe();
@@ -39,6 +62,7 @@ export default function RecipeGatherPage({ status = false }) {
   const [busy, setBusy] = useState(false);
   const [picked, setPicked] = useState({}); // { [itemId]: true } 레시피에 담을 자료
   const [saved, setSaved] = useState(readSaved);
+  const [preview, setPreview] = useState(null); // 크게 보는 자료
 
   const load = useCallback(() => fetchCollection()
     .then((result) => setData(result))
@@ -170,27 +194,32 @@ export default function RecipeGatherPage({ status = false }) {
         <section className="album-stage__section">
           <h2>올라온 자료{importedCount > 0 ? ` · 레시피에 담은 ${importedCount}개` : ''}</h2>
           {items.length ? (
-            <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 12 }}>
-              {items.map((item) => (
-                <li key={item.id} className="card" style={{ padding: 12 }}>
-                  <div style={{ display: 'flex', gap: 10, alignItems: 'center', justifyContent: 'space-between' }}>
-                    <label style={{ display: 'flex', gap: 10, alignItems: 'center', flex: 1 }}>
-                      <input type="checkbox" checked={Boolean(picked[item.id])} onChange={() => setPicked((p) => ({ ...p, [item.id]: !p[item.id] }))} aria-label={`${item.contributorName}님이 올린 ${KIND_LABEL[item.kind]}`} />
-                      <span><b>{item.contributorName}님 · {KIND_LABEL[item.kind]}</b>{item.imported && ' · 담음'}<br /><small>{item.fileName}</small></span>
-                    </label>
-                    <button type="button" className="album-stage__subtle-button" onClick={() => remove(item)}>지우기</button>
+            <div className="album-stage__grid">
+              {items.map((item) => {
+                const selected = Boolean(picked[item.id]);
+                const label = `${item.contributorName}님 ${KIND_LABEL[item.kind]}`;
+                return (
+                  <div key={item.id} className={`album-stage__tile${selected ? ' is-selected' : ''}`}>
+                    <button type="button" className="album-stage__tile-main" onClick={() => setPicked((p) => ({ ...p, [item.id]: !p[item.id] }))} aria-pressed={selected} aria-label={`${label}${selected ? ', 선택됨' : ''}`}>
+                      <ItemThumb item={item} />
+                      <span className="album-stage__tile-check" aria-hidden="true">{selected ? '✓' : ''}</span>
+                      {item.imported && <span className="album-stage__tile-label">담음</span>}
+                    </button>
+                    <div className="album-stage__tile-info">
+                      <span title={label}>{label}</span>
+                      <button type="button" onClick={() => setPreview(item)} aria-label={`${label} 크게 보기`}>보기</button>
+                      <button type="button" onClick={() => remove(item)} aria-label={`${label} 지우기`}>지우기</button>
+                    </div>
                   </div>
-                  {item.kind === 'memo' && item.url && <img src={item.url} alt="" style={{ maxWidth: 120, maxHeight: 120, marginTop: 8, borderRadius: 8 }} />}
-                  {item.kind === 'voice' && item.url && <audio src={item.url} controls style={{ width: '100%', marginTop: 8 }} />}
-                  {item.kind === 'video' && item.url && <video src={item.url} controls style={{ width: '100%', maxHeight: 200, marginTop: 8 }} />}
-                </li>
-              ))}
-            </ul>
+                );
+              })}
+            </div>
           ) : (
             <p className="album-stage__muted">{data ? '아직 올라온 자료가 없어요. 링크를 가족에게 보내 보세요.' : '불러오는 중이에요…'}</p>
           )}
           {notice && <p className="album-flow__notice" role="status">{notice}</p>}
         </section>
+        <ItemViewer item={preview} onClose={() => setPreview(null)} />
       </AlbumFlowFrame>
     );
   }
