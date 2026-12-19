@@ -1383,8 +1383,7 @@ export function RecipeListPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const choosing = params.get('pick') === '1';
-  const { bookPick, setBookPick, savedBooks, makeNewBook, resumeBook, recipeName, setRecipeName, setPickedVideos, markSource } = useRecipe();
-  const [seeding, setSeeding] = useState(false);
+  const { bookPick, setBookPick, savedBooks, makeNewBook, resumeBook } = useRecipe();
   const registered = useRegisteredRecipes();
   const mine = registered.flatMap((group) => group.items.filter((recipe) => recipe.cur));
   // 예시 레시피도 구분 없이 전부 내가 작성한 레시피로 보여 주고, 밥·국 같은 분류는 그대로 나눈다
@@ -1400,18 +1399,6 @@ export function RecipeListPage() {
     setBookPick((l) => (allOn ? l.filter((k) => !keys.includes(k)) : [...new Set([...l, ...keys])]));
   };
   const open = (r) => navigate(r.cur && r.st === 'writing' ? '/recipe/new' : `/recipe/list/${r.key}`, { state: { choosing } });
-  // 개발용: 테스트하려고 지워진 책을 다시 만든다. 샘플 영상이 담긴 내 레시피 + 예시 레시피 전부를 골라 책 만들기로 보낸다.
-  async function seedTestBook() {
-    setSeeding(true);
-    try {
-      if (!recipeName.trim()) setRecipeName('할머니 김치찌개');
-      const response = await fetch(`${import.meta.env.BASE_URL}media/recipe-demo.mp4`);
-      if (response.ok) { setPickedVideos([new File([await response.blob()], '인삼 닭고기 마라볶음.mp4', { type: 'video/mp4' })]); markSource('video'); }
-      const keys = ['cur', ...all.filter((r) => !r.cur).map((r) => r.key)];
-      setBookPick(keys);
-      navigate('/recipe/book/spec');
-    } finally { setSeeding(false); }
-  }
   const openBook = (draft) => {
     resumeBook(draft.id);
     navigate(draft.book.spreads?.length ? '/recipe/book/preview' : '/recipe/book/spec');
@@ -1421,9 +1408,6 @@ export function RecipeListPage() {
     <Screen>
       <RHeader title={choosing ? '책에 넣을 레시피 선택' : '내 레시피'} onLeft={() => navigate(choosing ? '/recipe/list' : '/product/recipe-book', { replace: true })} />
       <Body>
-        {import.meta.env.DEV && !choosing && (
-          <Btn kind="line" small disabled={seeding} onClick={seedTestBook}>{seeding ? '만드는 중…' : '[개발용] 테스트 책 다시 만들기'}</Btn>
-        )}
         <div>
           <h2 className="r-h1" style={{ marginBottom: 6 }}>{choosing ? '어떤 레시피를 책에 담을까요?' : '우리 집 레시피 모음'}</h2>
           <p className="r-lead">{choosing ? '한 권에 담을 레시피를 하나 이상 골라 주세요.' : '모아 둔 레시피를 살펴보고, 원할 때 책으로 만들 수 있어요.'}</p>
