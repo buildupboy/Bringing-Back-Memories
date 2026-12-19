@@ -1347,7 +1347,7 @@ export function VoiceClipPage() {
 // 분류(국·찌개, 밥·반찬 …)별로 레시피를 모아 두고, 그중 책에 넣을 레시피를 골라 책을 만든다. (몇 개를 모아야 한다는 기준은 없다)
 const bookDraftDate = new Intl.DateTimeFormat('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
-function SavedBooks({ books, onResume }) {
+function SavedBooks({ books, onResume, onDelete }) {
   const recipeNameOf = useRecipeName();
   const coverLibrary = useBookData()().photoLibrary;
   return (
@@ -1371,6 +1371,10 @@ function SavedBooks({ books, onResume }) {
                 </span>
                 <span className="r-small r-recipe-drafts__resume">이어서 보기 <Icon name="chevron" size={16} /></span>
               </button>
+              <button type="button" className="r-link" style={{ fontSize: 12, color: 'var(--r-mute)', fontWeight: 400, padding: '4px 0 0' }}
+                onClick={() => { if (window.confirm(`'${book.title.trim() || RECIPE_BOOK_TITLE}' 책을 삭제할까요?\n레시피와 영상은 그대로 남고, 이 책의 구성과 편집 내용만 지워져요.`)) onDelete(draft.id); }}>
+                이 책 삭제
+              </button>
             </li>
           );
         })}
@@ -1383,7 +1387,7 @@ export function RecipeListPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const choosing = params.get('pick') === '1';
-  const { bookPick, setBookPick, savedBooks, makeNewBook, resumeBook } = useRecipe();
+  const { bookPick, setBookPick, savedBooks, makeNewBook, resumeBook, deleteBook } = useRecipe();
   const registered = useRegisteredRecipes();
   const mine = registered.flatMap((group) => group.items.filter((recipe) => recipe.cur));
   // 예시 레시피도 구분 없이 전부 내가 작성한 레시피로 보여 주고, 밥·국 같은 분류는 그대로 나눈다
@@ -1421,7 +1425,7 @@ export function RecipeListPage() {
             <span className="r-small r-recipe-drafts__resume">이어서 하기 <Icon name="chevron" size={16} /></span>
           </button>
         </section>}
-        {!choosing && savedBooks.length > 0 && <SavedBooks books={savedBooks} onResume={openBook} />}
+        {!choosing && savedBooks.length > 0 && <SavedBooks books={savedBooks} onResume={openBook} onDelete={deleteBook} />}
         {!choosing && !groups.length && <div className="r-card">
           <h3 className="r-h3">내가 작성한 레시피</h3>
           <p className="r-small">아직 작성한 레시피가 없어요.</p>

@@ -5,7 +5,7 @@ import { DEFAULT_FIX } from './memoFix.js';
 import { GAP, INGREDIENTS, QRS, MEASURES, SOURCES, STEPS } from './mock.js';
 import { mmss } from './videoRead.js';
 import { allBlobIds, collectBlobIds, deleteBlobs, getBlob, loadDraft, newId, putBlob, saveDraft } from './persist.js';
-import { listBookDrafts, openBookDraft, restoreBookDrafts, startBookDraft, updateBookDraft } from './recipeBookDrafts.js';
+import { deleteBookDraft, listBookDrafts, openBookDraft, restoreBookDrafts, startBookDraft, updateBookDraft } from './recipeBookDrafts.js';
 
 const RecipeContext = createContext(null);
 const EMPTY_BOOK_HISTORY = { past: [], future: [] };
@@ -117,6 +117,11 @@ export function RecipeProvider({ children }) {
   const makeNewBook = () => {
     const id = newId('book-');
     setBookDrafts((state) => startBookDraft(state, id));
+    setBookReturn(null);
+  };
+  const deleteBook = (id) => {
+    setBookDrafts((state) => deleteBookDraft(state, id, newId('book-')));
+    setBookHistories(({ [id]: _removed, ...rest }) => rest);
     setBookReturn(null);
   };
   const resumeBook = (id) => {
@@ -498,6 +503,7 @@ export function RecipeProvider({ children }) {
       setBookPick,
       savedBooks: listBookDrafts(bookDrafts),
       makeNewBook,
+      deleteBook,
       resumeBook,
       bookViewMode,
       setBookViewMode,

@@ -44,6 +44,12 @@ export function openBookDraft(state, id) {
   return { active, saved: keepActive(state).filter((draft) => draft.id !== id) };
 }
 
+// 만들던 책 하나를 지운다. 지금 편집 중인 책이면 빈 책으로 바꾸고, 저장해 둔 책이면 목록에서만 뺀다. 레시피·영상은 건드리지 않는다.
+export function deleteBookDraft(state, id, freshId) {
+  if (state.active.id === id) return { active: makeDraft({ id: freshId }), saved: state.saved };
+  return { ...state, saved: state.saved.filter((draft) => draft.id !== id) };
+}
+
 export function listBookDrafts(state) {
   return keepActive(state).slice().sort((a, b) => b.updatedAt - a.updatedAt);
 }
