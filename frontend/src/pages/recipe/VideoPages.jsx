@@ -30,34 +30,11 @@ function VideoSourceButtons({ onRecord, onPick }) {
 export function VideoGuidePage() {
   const navigate = useNavigate();
   const { setPickedVideos } = useRecipe();
-  const [loadingDemo, setLoadingDemo] = useState(false);
-  const [demoError, setDemoError] = useState(false);
-  const demoRequest = useRef(null);
-
-  useEffect(() => () => demoRequest.current?.abort(), []);
 
   const onPick = (files) => {
-    demoRequest.current?.abort();
     setPickedVideos(files);
     navigate('/recipe/video/organize');
   };
-
-  async function loadDemo() {
-    const request = new AbortController();
-    demoRequest.current = request;
-    setLoadingDemo(true);
-    setDemoError(false);
-    try {
-      const response = await fetch(`${import.meta.env.BASE_URL}media/recipe-demo.mp4`, { signal: request.signal });
-      if (!response.ok || !response.headers.get('content-type')?.startsWith('video/')) throw new Error('Unavailable demo');
-      const blob = await response.blob();
-      if (!request.signal.aborted) onPick([new File([blob], '인삼 닭고기 마라볶음.mp4', { type: 'video/mp4' })]);
-    } catch {
-      if (!request.signal.aborted) setDemoError(true);
-    } finally {
-      if (!request.signal.aborted) setLoadingDemo(false);
-    }
-  }
 
   return (
     <Screen>
@@ -83,14 +60,6 @@ export function VideoGuidePage() {
           {['가로로 세워두기', '조용한 곳에서', '밝은 장소'].map((t) => (
             <span key={t} className="r-chip">{t}</span>
           ))}
-        </div>
-        <div className="r-card">
-          <Btn kind="line" disabled={loadingDemo} onClick={loadDemo}>{loadingDemo ? '예시 영상 불러오는 중…' : '한국어 예시 영상으로 시작하기'}</Btn>
-          <p className="r-small" style={{ marginTop: 8 }}>인삼 닭고기 마라볶음 · 1분 10초</p>
-          {demoError && <p role="alert" className="r-small">예시 영상을 불러오지 못했어요. 다시 눌러주세요.</p>}
-          <p className="r-small" style={{ marginTop: 8 }}>
-            충청남도 금산군 · <a href="https://www.kogl.or.kr/recommend/recommendDivView.do?division=video&oc=&recommendIdx=54800" target="_blank" rel="noreferrer">삼계요리 레시피(오세득셰프)</a> (2021) · <a href="https://www.kogl.or.kr/info/licenseType1.do" target="_blank" rel="noreferrer">공공누리 제1유형</a> · 영상 일부 편집
-          </p>
         </div>
       </Body>
       <Foot note="이미 찍어둔 영상도 괜찮아요 · 여러 개 선택 가능">
