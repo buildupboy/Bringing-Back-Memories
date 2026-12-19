@@ -28,6 +28,7 @@ import CartPage from './pages/cart/CartPage.jsx';
 import GatherPage from './pages/gather/GatherPage.jsx';
 import InvitePage from './pages/gather/InvitePage.jsx';
 import JoinUploadPage from './pages/gather/JoinUploadPage.jsx';
+import RecipeJoinPage from './pages/recipe/RecipeJoinPage.jsx';
 import HomePage from './pages/home/HomePage.jsx';
 import AddressesPage from './pages/my/AddressesPage.jsx';
 import AnniversariesPage from './pages/my/AnniversariesPage.jsx';
@@ -95,6 +96,8 @@ export const router = createBrowserRouter([
   { path: '/memory/:token', element: <MemoryPlayback /> },
   // 가족 업로드(G-03) — 앱 설치 · 로그인 없이 쓰는 모바일 웹. 하단 탭 없이 단독 화면.
   { path: '/gather/join/:token', element: <JoinUploadPage /> },
+  // 레시피 함께 모으기 초대 주소 — 로그인 없이 영상 · 녹음 · 메모 사진 올리기
+  { path: '/recipe-join/:token', element: <RecipeJoinPage /> },
   // 결제(굿즈픽 C-01 · C-05) — 하단 탭 없이 결제 버튼만. 주문서는 각 화면(예: N-09 다시 만들기)이 만든다.
   {
     element: <CheckoutLayout />,
