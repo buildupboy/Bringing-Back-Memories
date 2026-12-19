@@ -51,8 +51,10 @@ export function getBookFrames(spread, pageH, hasQr = false) {
   }
   const count = getBookPhotoCapacity(spread);
   const [x, y, w, h] = photo;
-  const columns = count > 1 ? 2 : 1;
-  const rows = count > 2 ? 2 : 1;
+  // 레시피와 사진을 한 쪽에 같이 넣는 배치: 사진은 글 아래 한 줄로 나란히
+  const strip = spread.template === 'steps';
+  const columns = strip ? count : count > 1 ? 2 : 1;
+  const rows = !strip && count > 2 ? 2 : 1;
   const gap = 8;
   const width = (w - gap * (columns - 1)) / columns;
   const height = (h - gap * (rows - 1)) / rows;

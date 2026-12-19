@@ -643,7 +643,7 @@ export function BookEditPage() {
             {ALBUM_LAYOUTS.map(({ id, capacity, label: name }) => {
               const selected = capacity === getBookPhotoCapacity(cur);
               return <button key={id} type="button" className={selected ? 'is-selected' : ''} aria-pressed={selected}
-                onClick={() => { if (!selected) changeLayout(['photo', 'grid'].includes(cur.template) ? cur.template : 'photo', capacity); }}>
+                onClick={() => { if (!selected) changeLayout(['photo', 'grid', 'steps'].includes(cur.template) ? cur.template : 'photo', capacity); }}>
                 <span className={`album-editor__layout-icon is-${id}`} aria-hidden="true">{Array.from({ length: capacity }, (_, i) => <i key={i} />)}</span>
                 <strong>{name}</strong>
               </button>;
