@@ -45,7 +45,7 @@ export async function getStatus(user) {
   return {
     title: collection.title,
     invite: invite ? { expiresAt: invite.expires_at, maxPerPerson: invite.max_per_person ?? MAX_PER_PERSON } : null,
-    contributors: [...byGuest.values()],
+    contributors: [...byGuest.entries()].map(([id, person]) => ({ id, ...person })),
     items: await Promise.all(items.map(toDto)),
   };
 }

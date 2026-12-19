@@ -126,7 +126,7 @@ export default function RecipeGatherPage({ status = false }) {
     } finally { setBusy(false); }
   }
 
-  const frame = { brand: 'RE · 레시피북', onBack: () => (status ? navigate('/recipe/gather') : navigate(-1)) };
+  const frame = { brand: 'RE · 레시피북', className: 'r-book-album', onBack: () => (status ? navigate('/recipe/gather') : navigate(-1)) };
 
   if (status) {
     return (
@@ -157,7 +157,7 @@ export default function RecipeGatherPage({ status = false }) {
             <h2 className="section-title">누가 올렸나</h2>
             <div className="card gather-bars">
               {people.map((person) => (
-                <div key={person.name} className="gather-bar">
+                <div key={person.id} className="gather-bar">
                   <span className="gather-bar__name">{person.name}</span>
                   <span className="gather-bar__track"><span className="gather-bar__fill" style={{ width: `${(person.count / barMax) * 100}%` }} /></span>
                   <span className="gather-bar__count">{person.count}개</span>
