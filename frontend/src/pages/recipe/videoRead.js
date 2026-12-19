@@ -185,3 +185,16 @@ const lenText = (sec) => (sec >= 60 ? `${Math.floor(sec / 60)}분 ${sec % 60}초
 export function toEditableSegs(list = []) {
   return list.map((s, i) => ({ id: i + 1, scene: s.scene, from: mmss(s.fromSec), to: mmss(s.toSec), len: lenText(s.toSec - s.fromSec), note: s.note ?? '' }));
 }
+
+// QR 편집기가 영상에서 추천된 요리 구간을 선택할 때 쓰는 옵션으로 변환한다.
+export function videoHighlightOptions(reading) {
+  const highlights = reading?.highlights?.length
+    ? reading.highlights
+    : reading?.segments?.filter(({ scene }) => scene === 'cook' || scene === 'done').slice(0, 3) ?? [];
+  return highlights
+    .filter(({ fromSec, toSec }) => Number.isFinite(fromSec) && Number.isFinite(toSec) && toSec > fromSec)
+    .map(({ title, note, fromSec, toSec }, i) => {
+      const end = Math.min(toSec, fromSec + 60);
+      return { id: i + 1, t: title || note || `추천 장면 ${i + 1}`, from: mmss(fromSec), to: mmss(end), sec: end - fromSec, rec: true, on: i === 0 };
+    });
+}
