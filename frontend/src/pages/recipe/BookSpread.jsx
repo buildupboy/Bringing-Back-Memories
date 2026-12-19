@@ -89,6 +89,7 @@ export function useBookData() {
         quote: videoReadingValid && videoReading.tip ? videoReading.tip : '',
         photos: photoLibrary,
         photoLibrary,
+        trayLibrary: photoLibrary, // 사진 고르는 목록: 내가 올린 사진(함께 모은 사진 포함)은 내 레시피에만 보인다
         memo: memoPhotos[0]?.url ?? '',
       };
     }
@@ -104,7 +105,8 @@ export function useBookData() {
       stories: [],
       quote: '',
       photos: [],
-      photoLibrary,
+      photoLibrary, // 이미 칸에 넣은 사진을 찾을 때 쓴다
+      trayLibrary: sampleFrames, // 다른 레시피에는 내가 올린 사진을 보여 주지 않는다
       memo: '',
     };
   };
