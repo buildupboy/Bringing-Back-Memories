@@ -1,12 +1,11 @@
 // 스튜디오 촬영 예약: 안내 → 날짜·시간 → 촬영 내용·예약자 → 예약금 결제 → 예약 완료
 // 가격·예약 가능 여부는 서버 연결 전 샘플이다. (결제도 실제 PG 연결 전의 화면 흐름만 있다)
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useRecipe } from './RecipeContext.jsx';
 import BottomSheet from '../../components/common/BottomSheet.jsx';
-import StudioBookShipping, { getStudioBookShipping, hasBookShipping } from './StudioBookShipping.jsx';
-import { CHAPTERS, STUDIO } from './mock.js';
-import { RECIPE_EXAMPLES } from './recipeExamples.js';
+import StudioPostcodeSheet from './StudioPostcodeSheet.jsx';
+import { CHAPTERS, RECIPE_INGREDIENTS, STUDIO } from './mock.js';
 import { Badge, Body, Btn, Foot, Icon, RHeader, Screen } from './ui.jsx';
 
 const DOW = ['일', '월', '화', '수', '목', '금', '토'];
@@ -36,15 +35,16 @@ export function studioPrice(recipes, copies = 0) {
   return { count: n, extra, studioFee, book, total, deposit, balance: total - deposit };
 }
 
+function hasBookShipping(studio) {
+  return /^\d{5}$/.test(studio.bookPostcode) && Boolean(studio.bookAddress.trim());
+}
+
 function BookShippingSummary({ studio }) {
   if (!(studio.bookCopies > 0) || !hasBookShipping(studio)) return null;
-  const shipping = getStudioBookShipping(studio);
   return (
     <div className="r-studio-shipping-summary">
       <b>실물 레시피북 배송지</b>
-      <span>{shipping.name} · {shipping.phone}</span>
-      <span>({studio.bookPostcode}) {shipping.address} {shipping.addressDetail}</span>
-      {shipping.memo && <span className="r-small">배송 메모 · {shipping.memo}</span>}
+      <span>({studio.bookPostcode}) {studio.bookAddress.trim()} {studio.bookAddressDetail.trim()}</span>
     </div>
   );
 }
@@ -235,6 +235,17 @@ const endTime = (s) => {
 export function StudioDetailsPage() {
   const navigate = useNavigate();
   const { studio, updateStudio, recipeName } = useRecipe();
+  const [postcodeOpen, setPostcodeOpen] = useState(false);
+  const bookAddressDetailRef = useRef(null);
+  const selectBookAddress = useCallback(({ postcode, address }) => {
+    updateStudio({
+      bookPostcode: postcode,
+      bookAddress: address,
+      ...(studio.bookPostcode !== postcode || studio.bookAddress !== address ? { bookAddressDetail: '' } : {}),
+    });
+    setPostcodeOpen(false);
+    bookAddressDetailRef.current?.focus();
+  }, [studio.bookAddress, studio.bookPostcode, updateStudio]);
   // 처음 들어오면 지금 만들던 레시피 이름을 첫 촬영 레시피로 넣어 둔다
   useEffect(() => {
     if (!studio.recipes.length) updateStudio({ recipes: [recipeName.trim()] });
@@ -251,7 +262,7 @@ export function StudioDetailsPage() {
     sub: `${c.name} · ${r.by}`,
     ingredients: r.id === 1 && ingredients?.length
       ? ingredients.filter((x) => x.name).map((x) => ({ name: x.name, amount: x.amount ?? '' }))
-      : (RECIPE_EXAMPLES[r.id]?.ingredients ?? []).map(([name, amount]) => ({ name, amount })),
+      : (RECIPE_INGREDIENTS[r.id] ?? []).map(([name, amount]) => ({ name, amount })),
   })));
   const [pickOpen, setPickOpen] = useState(false); // 등록된 레시피 고르는 시트
   const [itemsOpen, setItemsOpen] = useState(true); // 적은 재료 목록 펼침 (많아지면 접어 둘 수 있다)
@@ -342,7 +353,25 @@ export function StudioDetailsPage() {
             onPlus={() => updateStudio({ bookCopies: Math.min(STUDIO.maxBooks, (studio.bookCopies ?? 0) + 1) })}
           />
           <p className="r-small">디지털 레시피북은 촬영비에 포함돼요</p>
-          {needsShipping && <StudioBookShipping studio={studio} updateStudio={updateStudio} />}
+          {needsShipping && (
+            <div className="r-studio-shipping">
+              <h3 className="r-h3">실물 레시피북 배송지</h3>
+              <div className="r-studio-shipping__postcode">
+                <label className="r-small" htmlFor="studio-book-postcode">우편번호</label>
+                <input id="studio-book-postcode" className="r-field" autoComplete="shipping postal-code" inputMode="numeric" maxLength={5} placeholder="우편번호 5자리" required value={studio.bookPostcode} onChange={(e) => updateStudio({ bookPostcode: e.target.value.replace(/\D/g, '') })} />
+                <Btn kind="line" onClick={() => setPostcodeOpen(true)}>우편번호 검색</Btn>
+              </div>
+              <label className="r-small">
+                배송 주소
+                <input className="r-field" autoComplete="shipping address-line1" maxLength={150} placeholder="도로명 주소" required value={studio.bookAddress} onChange={(e) => updateStudio({ bookAddress: e.target.value })} />
+              </label>
+              <label className="r-small">
+                상세 주소 (선택)
+                <input ref={bookAddressDetailRef} className="r-field" autoComplete="shipping address-line2" maxLength={100} placeholder="동·호수 등" value={studio.bookAddressDetail} onChange={(e) => updateStudio({ bookAddressDetail: e.target.value })} />
+              </label>
+              <p className="r-small">나중에 마이의 기본 배송지와 연결 · 배송 메모 추가</p>
+            </div>
+          )}
         </section>
 
         <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -482,6 +511,7 @@ export function StudioDetailsPage() {
           </dl>
         </section>
       </Body>
+      {needsShipping && postcodeOpen && <StudioPostcodeSheet onClose={() => setPostcodeOpen(false)} onSelect={selectBookAddress} />}
       <BottomSheet open={pickOpen} onClose={() => setPickOpen(false)} title="등록된 레시피에서 고르기">
         <div className="r-sheet" style={{ maxHeight: '60vh', overflowY: 'auto' }}>
           <p className="r-small">촬영할 레시피를 골라 주세요 (최대 {STUDIO.maxRecipes - recipes.filter((x) => x.trim()).length}개 더)</p>

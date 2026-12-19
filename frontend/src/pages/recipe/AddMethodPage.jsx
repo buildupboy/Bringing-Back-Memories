@@ -1,7 +1,6 @@
 // R-01. 레시피 추가 방법 선택
 import { useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import FamilyRequestCard from './FamilyRequestCard.jsx';
 import { METHODS, RECIPE_CATEGORIES } from './mock.js';
 import { useRecipe } from './RecipeContext.jsx';
 import { SourcesSheet } from './ResultPages.jsx';
@@ -10,7 +9,7 @@ import { Badge, Body, Btn, Foot, Icon, RHeader, Screen } from './ui.jsx';
 export default function AddMethodPage() {
   const navigate = useNavigate();
   const { state } = useLocation();
-  const { recipeName, setRecipeName, recipeCategory, setRecipeCategory } = useRecipe();
+  const { resetDraft, recipeName, setRecipeName, recipeCategory, setRecipeCategory } = useRecipe();
   const nameRef = useRef(null);
   const [needName, setNeedName] = useState(false);
   // 방법을 고르기 전에 레시피 이름을 먼저 적게 한다
@@ -27,7 +26,7 @@ export default function AddMethodPage() {
 
   return (
     <Screen>
-      <RHeader title="레시피 추가" onLeft={() => navigate('/recipe/list')} />
+      <RHeader title="레시피 추가" left="close" onLeft={() => navigate('/')} right="3 / 20" />
       <Body>
         <div>
           <p className="r-eyebrow">새 레시피</p>
@@ -80,7 +79,23 @@ export default function AddMethodPage() {
           </button>
         ))}
 
-        <FamilyRequestCard />
+        {/* 아이콘과 글자 높이가 맞도록 한 줄을 가운데 정렬한 flex 로 둔다 */}
+        <p className="r-small" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, lineHeight: 1 }}>
+          <Icon name="info" size={14} />
+          <span>임시저장된 레시피 1개 ·</span>
+          <button type="button" className="r-link" style={{ lineHeight: 1 }} onClick={() => go('/recipe/result')}>이어서 하기</button>
+        </p>
+        <p className="r-small" style={{ textAlign: 'center' }}>
+          작성 내용은 이 브라우저에 자동 저장돼요 ·{' '}
+          <button
+            type="button"
+            className="r-link"
+            style={{ fontSize: 12, fontWeight: 400, color: 'var(--r-mute)' }}
+            onClick={() => window.confirm('저장된 작성 내용(영상·녹음·사진 포함)을 모두 지우고 처음부터 다시 시작할까요?') && resetDraft()}
+          >
+            처음부터 다시 시작
+          </button>
+        </p>
       </Body>
     </Screen>
   );
@@ -148,7 +163,6 @@ export function CollectPage() {
             );
           })}
         </section>
-        <FamilyRequestCard />
       </Body>
       <SourcesSheet open={Boolean(view)} onClose={() => setView(null)} pickedVideos={pickedVideos} focus={view ?? ''} sources={sources} voice={voice} />
       <Foot note="여러 방법을 섞어도 하나의 레시피로 합쳐져요">

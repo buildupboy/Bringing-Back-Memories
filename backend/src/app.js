@@ -14,7 +14,7 @@ app.use('/api/v1/handwriting-eruku', express.json({ limit: '14mb' }));
 app.use('/api/v1/labs/font', express.json({ limit: '14mb' }));
 app.use(express.json({ limit: '1mb' }));
 // Share tokens grant access, so do not write publication URLs to application logs.
-app.use(morgan('dev', { skip: req => req.originalUrl.startsWith('/api/v1/memory-publications/') }));
+app.use(morgan('dev', { skip: req => req.originalUrl.startsWith('/api/v1/memory-publications/') || req.originalUrl.startsWith('/api/v1/letter-invites/') || req.originalUrl.startsWith('/api/v1/letter-gather/') }));
 
 app.use('/api/v1', routes);
 

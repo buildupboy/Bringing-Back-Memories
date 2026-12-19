@@ -36,6 +36,18 @@ export async function listPublications(client = supabase) {
   }
 }
 
+export async function listLetterGatherReferences(client = supabase) {
+  const rows = [];
+  for (let start = 0;; start += PAGE_SIZE) {
+    const { data, error } = await client.from('re_letter_gather_submissions')
+      .select('image_ref,re_letter_gather_invites!inner(owner_id)').not('image_ref', 'is', null)
+      .order('id', { ascending: true }).range(start, start + PAGE_SIZE - 1);
+    if (error || !Array.isArray(data)) throw new Error('LETTER_GATHER_REFERENCE_LIST_FAILED');
+    rows.push(...data.map(row => ({ owner_id: row.re_letter_gather_invites?.owner_id, image_ref: row.image_ref })));
+    if (data.length < PAGE_SIZE) return rows;
+  }
+}
+
 export async function readManifest(path, client = supabase) {
   const { data, error } = await client.storage.from('re-memory-backups').download(path);
   if (error || !data || data.size > 50 * 1024 * 1024) throw new Error('MANIFEST_READ_FAILED');

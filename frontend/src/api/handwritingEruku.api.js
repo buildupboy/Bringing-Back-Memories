@@ -7,3 +7,15 @@ export function getHandwritingCapabilities() {
 export function generateHandwritingLine(payload) {
   return client.post('/handwriting-eruku/generate', payload, { timeout: 250000 });
 }
+
+export function createKaggleHandwritingJob(payload) {
+  return client.post('/handwriting-eruku/kaggle-jobs', payload, { timeout: 30000 });
+}
+
+export function getKaggleHandwritingJob(jobId) {
+  return client.get(`/handwriting-eruku/kaggle-jobs/${encodeURIComponent(jobId)}`);
+}
+
+export function downloadKaggleHandwritingResult(jobId) {
+  return client.get(`/handwriting-eruku/kaggle-jobs/${encodeURIComponent(jobId)}/result`, { responseType: 'arraybuffer', timeout: 60000 });
+}

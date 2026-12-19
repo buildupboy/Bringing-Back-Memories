@@ -1,19 +1,43 @@
 // QR 을 찍으면 열리는 화면(미리 써 보기)과 QR 그림. 결제 전에는 QR 이 작동하지 않는다: 그림은 흐리게 가려 두고, 주소로 들어와도 잠금 화면만 보인다.
+import { useEffect, useState } from 'react';
+import QRCode from 'qrcode';
 import { useNavigate, useParams } from 'react-router-dom';
-import { QR_CAPTIONS } from './mock.js';
+import { QRS, QR_CAPTIONS } from './mock.js';
 import { useRecipeName } from './BookSpread.jsx';
 import { useRecipe } from './RecipeContext.jsx';
-import { videoTimeSeconds } from './videoRead.js';
 import { Body, Btn, Foot, Icon, RHeader, Screen } from './ui.jsx';
+
+// 이 QR 을 찍으면 열릴 주소
+export const qrUrl = (id) => `${window.location.origin}/recipe/qr/play/${id}`;
+
+// 진짜 QR 코드 그림. locked 이면 흐리게 가리고 잠금 표시를 올려, 휴대폰으로 찍어도 읽히지 않는다.
+export function QrImage({ id, locked, size = 150 }) {
+  const [src, setSrc] = useState('');
+  useEffect(() => {
+    let alive = true;
+    QRCode.toDataURL(qrUrl(id), { margin: 1, width: size * 2, color: { dark: '#3b2f27', light: '#ffffff' } }).then((u) => alive && setSrc(u)).catch(() => {});
+    return () => { alive = false; };
+  }, [id, size]);
+  return (
+    <div style={{ position: 'relative', width: size, height: size, borderRadius: 10, overflow: 'hidden', background: '#fff', boxShadow: '0 0 0 1px var(--r-line)' }}>
+      {src && <img src={src} alt={locked ? '결제 전이라 잠긴 QR' : 'QR 코드'} style={{ width: '100%', height: '100%', display: 'block', filter: locked ? 'blur(7px) grayscale(1)' : undefined, opacity: locked ? 0.55 : 1 }} />}
+      {locked && (
+        <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', textAlign: 'center', padding: 8 }}>
+          <span style={{ background: 'rgb(59 47 39 / .88)', color: '#fff', borderRadius: 999, padding: '6px 12px', fontSize: 12, fontWeight: 800 }}>결제 후 열려요</span>
+        </div>
+      )}
+    </div>
+  );
+}
 
 // QR 을 찍었을 때 보이는 화면
 export function QrPlayPage() {
   const navigate = useNavigate();
   const { qrId } = useParams();
   const id = Number(qrId);
-  const { isQrUnlocked, registeredQrs, pickedVideos, qrVideos, qrVoices, qrHighlights, qrModes, qrTitleOf, qrCaptions } = useRecipe();
+  const { paid, extraQrs, qrVoices, qrHighlights, qrTitleOf, qrCaptions } = useRecipe();
   const recipeNameOf = useRecipeName();
-  const qr = registeredQrs.find((q) => q.id === id);
+  const qr = [...QRS, ...extraQrs].find((q) => q.id === id);
   const back = () => navigate('/recipe/qr', { state: { sel: id } });
 
   if (!qr) {
@@ -26,7 +50,7 @@ export function QrPlayPage() {
   }
 
   // 결제 전: 내용은 보여 주지 않는다
-  if (!isQrUnlocked(id)) {
+  if (!paid) {
     return (
       <Screen>
         <RHeader title="QR" left="close" onLeft={back} />
@@ -38,7 +62,7 @@ export function QrPlayPage() {
             <p className="r-small">‘{qrTitleOf(qr)}’ · {recipeNameOf(qr.recipe)} 레시피</p>
           </div>
         </Body>
-        <Foot><Btn onClick={() => navigate('/recipe/book/preview')}>레시피북 구성 보기</Btn></Foot>
+        <Foot><Btn onClick={() => navigate('/recipe/order/delivery')}>주문하러 가기</Btn></Foot>
       </Screen>
     );
   }
@@ -46,8 +70,6 @@ export function QrPlayPage() {
   const kind = qr.kind ?? 'video';
   const v = qrVoices[qr.id];
   const clip = (qrHighlights[qr.id] ?? []).find((h) => h.on);
-  const video = pickedVideos.find((file) => file.id === qrVideos[qr.id]);
-  const fullVideo = qrModes[qr.id] === '전체 영상';
   const caption = qrCaptions[qr.id]?.text ?? QR_CAPTIONS[0];
   return (
     <Screen>
@@ -56,8 +78,6 @@ export function QrPlayPage() {
         <p className="r-eyebrow">{recipeNameOf(qr.recipe)} 레시피</p>
         {kind === 'voice' && v ? (
           <audio src={`${v.url}#t=${v.mode === 'full' ? 0 : v.from},${v.mode === 'full' ? v.duration : v.to}`} controls style={{ width: '100%' }} />
-        ) : kind === 'video' && video && (fullVideo || clip) ? (
-          <video src={fullVideo ? video.url : `${video.url}#t=${videoTimeSeconds(clip.from)},${videoTimeSeconds(clip.to)}`} controls playsInline preload="metadata" aria-label={fullVideo ? video.name : clip.t} style={{ width: '100%', borderRadius: 12, background: '#000' }} />
         ) : (
           <div className="r-card r-card--cream"><p className="r-small">{kind === 'voice' ? '아직 올린 목소리가 없어요' : `영상 구간 · ${clip ? clip.t : '아직 고르지 않았어요'}`}</p></div>
         )}

@@ -65,9 +65,10 @@ export async function scanMemoryCleanup({ repository, projectUrl, state, now = D
   const scope = digest(projectUrl);
   const previous = state ?? { version: 1, scope, entries: {} };
   validateState(previous, scope, now);
-  const [manifests, media, publications, operations] = await Promise.all([
+  const listGatherReferences = repository.listLetterGatherReferences?.() ?? Promise.resolve([]);
+  const [manifests, media, publications, operations, letterGatherReferences] = await Promise.all([
     repository.listObjects('re-memory-backups'), repository.listObjects('re-memory-files'), repository.listPublications(),
-    repository.listOperations(),
+    repository.listOperations(), listGatherReferences,
   ]);
   const manifestMap = inventory(manifests);
   const mediaMap = inventory(media);
@@ -101,15 +102,21 @@ export async function scanMemoryCleanup({ repository, projectUrl, state, now = D
     collectReferences(value, owner, references);
     manifestDigests.set(item.path, digest(content));
   }
+  for (const row of letterGatherReferences) {
+    if (!UUID.test(row.owner_id || '')) throw new Error('LETTER_GATHER_REFERENCE_INVALID');
+    collectReferences(row.image_ref, row.owner_id, references);
+  }
   for (const path of references) if (!mediaMap.has(path)) throw new Error('REFERENCED_FILE_MISSING');
-  const [laterManifests, laterMedia, laterPublications, laterOperations] = await Promise.all([
+  const listLaterGatherReferences = repository.listLetterGatherReferences?.() ?? Promise.resolve([]);
+  const [laterManifests, laterMedia, laterPublications, laterOperations, laterLetterGatherReferences] = await Promise.all([
     repository.listObjects('re-memory-backups'), repository.listObjects('re-memory-files'), repository.listPublications(),
-    repository.listOperations(),
+    repository.listOperations(), listLaterGatherReferences,
   ]);
   const fileFields = ['path', 'id', 'createdAt', 'updatedAt', 'size'];
   if (signature(manifests, fileFields) !== signature(laterManifests, fileFields) || signature(media, fileFields) !== signature(laterMedia, fileFields) || signature(publications, ['id', 'owner_id', 'kind', 'token', 'active']) !== signature(laterPublications, ['id', 'owner_id', 'kind', 'token', 'active'])) throw new Error('INVENTORY_CHANGED');
   const operationFields = ['id', 'owner_id', 'kind', 'file_ids', 'status', 'started_at', 'finished_at'];
   if (signature(operations, operationFields) !== signature(laterOperations, operationFields)) throw new Error('OPERATIONS_CHANGED');
+  if (signature(letterGatherReferences, ['owner_id', 'image_ref']) !== signature(laterLetterGatherReferences, ['owner_id', 'image_ref'])) throw new Error('LETTER_GATHER_REFERENCES_CHANGED');
   for (const item of laterManifests) if (digest(await repository.readManifest(item.path)) !== manifestDigests.get(item.path)) throw new Error('MANIFEST_CHANGED');
 
   const entries = {};

@@ -1,5 +1,11 @@
 # RE 실험실: 개인 손글씨 글꼴
 
+## 대량 생성 초안 (개발자 개인 실험)
+
+`glyph_inventory.py`는 참조 이미지 SHA-256과 전사를 기준으로 `PENDING`, `GENERATED`, `APPROVED`, `NEEDS_REVIEW`, `NEEDS_REGENERATION`, `FAILED`를 관리한다. `plan`은 미완료·실패·재생성 대상만 고른다. `prepare_bulk_run.py`는 1~500개 음절을 개별 생성하는 비공개 Kaggle 작업을 로컬에 준비하며 업로드나 실행은 하지 않는다. `run_glyph_batch.py`는 모델을 한 번 로딩하고 글자별 PNG와 상태를 저장한다. Kaggle 작업이 중단됐을 때 부분 출력을 회수할 수 있는지는 별도로 확인해야 한다.
+
+`build_inventory_font.py --inventory <목록.json> --output <새_폴더> --mode draft`는 미검증 글리프를 포함하고, `--mode approved`는 승인된 글자만 포함한다. 기존 폴더를 덮어쓰지 않는다. 쉼표와 마침표는 AI 생성 손글씨가 아닌 일반 도형이다. WOFF2와 같은 폴더의 `font-metadata.json`은 개발자 전용 RE 실험실의 저장된 폰트 시험에서 불러올 수 있다. 두 파일이 같은 버전인지 사용자가 확인해야 한다. 정식 서비스의 50자 제한은 유지한다.
+
 개발자 계정으로 로그인하면 MY에서 실험실을 볼 수 있습니다. `ERUKU_DEVELOPER_USER_ID`와 일치하는 실제 인증된 사용자만 폰트 제작 API를 사용할 수 있습니다. 시연 계정은 허용하지 않습니다. 글자 이미지와 문자가 일치하는지는 자동으로 보장되지 않습니다. 반드시 직접 확인하세요.
 
 ## 현재 가능한 흐름

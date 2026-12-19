@@ -1,10 +1,8 @@
 // R-04 AI 정리 중 · R-05 AI 정리 결과 · R-17 담긴 자료 · R-06 계량 확인 시트 · R-19 자료 충돌 시트
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { mergeSources } from '../../api/recipe.api.js';
-import { useQueryClient } from '@tanstack/react-query';
-import { completeMeasureCheck, recordKeys } from '../../api/records.api.js'; // 내 기록 · My 파트: 계량 확인 끝 → 주문 추적
 import { readAllVideos } from './videoRead.js';
 import BottomSheet from '../../components/common/BottomSheet.jsx';
 import { useRecipe } from './RecipeContext.jsx';
@@ -138,32 +136,6 @@ export function ResultPage() {
   const navigate = useNavigate();
   const { measures, pending, ingredients, steps, pickedVideos, gapDone, recipeTitle, sources, aiBacked, mockBacked, realVideo, videoReading, videoReadingValid, servings, videoCount, voice, memoPhotos } = useRecipe();
   const [sheetAt, setSheetAt] = useState(null); // 열려 있는 계량 id
-  // 내 기록 「계량 확인」에서 들어오면(?measure=1) 확인할 계량 시트를 바로 연다 — 내 기록 · My 파트 연결
-  const [searchParams] = useSearchParams();
-  const openMeasure = searchParams.get('measure') === '1';
-  // 내 기록의 주문에서 왔으면(?projectId=) 다 승인한 뒤 책 만들기로 넘어가지 않고 그 주문 추적으로 돌아간다
-  const recordsProjectId = openMeasure ? searchParams.get('projectId') : null;
-  const [finishing, setFinishing] = useState(false);
-  const [finishError, setFinishError] = useState(null);
-  const queryClient = useQueryClient();
-  const finishMeasureCheck = async () => {
-    setFinishing(true);
-    setFinishError(null);
-    try {
-      const project = await completeMeasureCheck(recordsProjectId);
-      // 주문 추적 · 진행 중 목록이 예전(1분 캐시) 화면을 보여주지 않게 바로 바꾼다
-      queryClient.setQueryData(recordKeys.project(recordsProjectId), project);
-      queryClient.invalidateQueries({ queryKey: recordKeys.all });
-      navigate(`/records/${recordsProjectId}`, { replace: true });
-    } catch (e) {
-      setFinishError(e.message ?? '내 기록에 반영하지 못했어요. 잠시 뒤 다시 시도해 주세요.');
-      setFinishing(false);
-    }
-  };
-  const firstPendingId = pending[0]?.id ?? null;
-  useEffect(() => {
-    if (openMeasure && firstPendingId) setSheetAt((cur) => cur ?? firstPendingId);
-  }, [openMeasure, firstPendingId]);
   const [srcOpen, setSrcOpen] = useState(false); // 담긴 자료 시트
   const [srcFocus, setSrcFocus] = useState(''); // 태그에서 열었을 때 강조할 출처 ('영상' 등)
   const openSources = (focus = '') => { setSrcFocus(focus); setSrcOpen(true); };
@@ -176,7 +148,7 @@ export function ResultPage() {
 
   return (
     <Screen>
-      <RHeader title="AI 정리 결과" onLeft={recordsProjectId ? () => navigate(`/records/${recordsProjectId}`) : undefined} />
+      <RHeader title="AI 정리 결과" />
       <Body>
         <div>
           <h2 className="r-h1" style={{ margin: '6px 0' }}>{recipeTitle}</h2>
@@ -297,15 +269,12 @@ export function ResultPage() {
       </Body>
       <Foot>
         <div className="r-foot__row">
-          {allDone && recordsProjectId ? (
-            <Btn onClick={finishMeasureCheck} disabled={finishing}>{finishing ? '반영하는 중…' : '확인 끝 · 내 기록으로'}</Btn>
-          ) : allDone ? (
+          {allDone ? (
             <Btn onClick={() => navigate('/recipe/done')}>다음: 이야기·사진</Btn>
           ) : (
             <Btn onClick={() => setSheetAt(pending[0].id)}>확인 필요 {pending.length}개 보기</Btn>
           )}
         </div>
-        {finishError && <p className="r-small" role="alert">{finishError}</p>}
       </Foot>
 
       <MeasureSheet openId={sheetAt} onClose={() => setSheetAt(null)} onGo={setSheetAt} />

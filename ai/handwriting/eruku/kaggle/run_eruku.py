@@ -36,6 +36,10 @@ try:
         raise RuntimeError(f'비공개 입력 데이터셋을 하나만 연결해야 합니다. 발견된 입력: {len(candidates)}')
     input_dir = candidates[0]
     request = json.loads((input_dir / 'request.json').read_text(encoding='utf-8'))
+    request_id = request.get('requestId')
+    if not isinstance(request_id, str) or len(request_id) > 80:
+        raise ValueError('요청 ID가 올바르지 않습니다.')
+    report['requestId'] = request_id
     style = request.get('styleText', '').strip()
     lines = request.get('lines')
     if not style or len(style) > 100 or not isinstance(lines, list) or not 1 <= len(lines) <= 20 or any(not isinstance(x, str) or not x.strip() or len(x) > 30 or '\n' in x for x in lines):
@@ -74,7 +78,7 @@ try:
         generated.save(output, format='PNG')
         with Image.open(output) as check:
             check.verify()
-        report['lines'].append({'index': index, 'file': output.name, 'seconds': elapsed, 'width': generated.width, 'height': generated.height, 'peak_gpu_allocated_bytes': torch.cuda.max_memory_allocated(), 'peak_gpu_reserved_bytes': torch.cuda.max_memory_reserved()})
+        report['lines'].append({'index': index, 'text': text.strip(), 'file': output.name, 'seconds': elapsed, 'width': generated.width, 'height': generated.height, 'peak_gpu_allocated_bytes': torch.cuda.max_memory_allocated(), 'peak_gpu_reserved_bytes': torch.cuda.max_memory_reserved()})
         if index in (1, 3, 5, 20):
             report['stages_completed'].append(f'{index}_lines')
         save_report()

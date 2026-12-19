@@ -159,7 +159,7 @@ export async function fulfillProductOrder(userId, order) {
         intake_method: 'mobile',
         status: 'producing',
         order_no: order.order_no,
-        order_id: order.id,
+        // 주문 행은 프로젝트 생성 후 저장되므로 order_id는 그 다음 단계에서 연결한다.
         thumb_tone: 0,
         quantity,
         shipping: order.shipping,

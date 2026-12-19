@@ -1,6 +1,38 @@
 # RE Eruku Kaggle GPU 실험
 
-이 코드는 Kaggle의 무료 배치 Notebook으로 Eruku를 검증하는 개인 실험입니다. [Kaggle 이용약관](https://www.kaggle.com/terms)은 개인적·비상업적 사용을 요구하고 제3자를 위한 사용을 제한하므로 일반 사용자의 요청을 처리하는 서비스 백엔드로 사용하지 마세요. GPU 할당과 한도는 실제 계정에서 확인해야 합니다. 상시 API 서버가 아니며 RE의 한 줄 생성 및 5줄 제한을 바꾸지 않습니다. 실제 개인정보가 들어간 이미지나 문장은 업로드하지 마세요.
+이 코드는 Kaggle의 배치 Notebook을 이용해 Eruku를 개인적으로 실행하는 흐름입니다. [Kaggle 이용약관](https://www.kaggle.com/terms)은 개인적·비상업적 사용을 요구하고 제3자를 위한 사용을 제한합니다. Kaggle을 RE의 웹 서비스 백엔드나 상시 API 서버로 쓰지 마세요. GPU 할당과 한도는 계정에서 직접 확인해야 합니다. 업로드하는 사진과 문장에 대해 본인에게 권한이 있고 작성자 동의가 있는지 확인하고, 데이터셋과 Notebook을 반드시 비공개로 유지하세요.
+
+## RE 편지 화면에서 내려받은 요청 실행
+
+1. RE에서 **Kaggle T4 요청 ZIP 받기**를 선택합니다. ZIP에는 `request.json`과 `reference.png`가 들어 있습니다. 파일은 자동으로 Kaggle에 전송되지 않습니다.
+2. 로컬 프로젝트 폴더에서 아래 명령을 실행해 새 비공개 데이터셋 폴더와 T4 Notebook 폴더를 준비합니다. 각 요청마다 새 데이터셋 이름과 빈 출력 폴더를 사용합니다.
+
+   ```powershell
+   python ai/handwriting/personal_font/prepare_request.py re-eruku-request.zip --output ai/handwriting/work/re-letter-dataset --username YOUR_KAGGLE_USERNAME --dataset re-letter-unique-name --kernel-output ai/handwriting/work/re-letter-kernel
+   ```
+
+3. Kaggle CLI로 준비한 데이터셋을 비공개로 올립니다. 공개 옵션은 사용하지 마세요.
+
+   ```powershell
+   kaggle datasets create -p ai/handwriting/work/re-letter-dataset
+   kaggle datasets status YOUR_KAGGLE_USERNAME/re-letter-unique-name
+   ```
+
+4. 상태가 `ready`이면 노트북을 제출하고 실행이 끝날 때까지 기다립니다. 이 작업은 한 번의 모델 로드 후 최대 5줄을 생성합니다.
+
+   ```powershell
+   python ai/handwriting/eruku/kaggle/run_private.py --kernel-dir ai/handwriting/work/re-letter-kernel --output-dir ai/handwriting/work/re-letter-output
+   ```
+
+5. 완료 후 만들어진 `ai/handwriting/work/re-letter-output/re-eruku-result.zip`을 RE 편지 화면에서 가져옵니다. RE는 요청 ID와 각 줄 문장을 대조하고 PNG를 검사한 뒤 편지 초안에 넣습니다.
+
+위 Python 스크립트는 준비, 업로드, 실행, 결과 회수를 분리합니다. `run_private.py`는 Kaggle 계정 인증이 이미 된 개발 환경에서만 실행되며, Kaggle GPU 대기·할당·네트워크 상태를 보장하지 않습니다. 결과는 생성 성공만으로 문장 정확성이 보장되지 않으므로 서간집에 적용하기 전에 확인하세요.
+
+## 로컬 앱 자동 실행 (개발 전용)
+
+`backend/.env`에 `NODE_ENV=development`, `ERUKU_KAGGLE_DEV_ENABLED=true`, `ERUKU_KAGGLE_USERNAME=<본인 계정>`을 설정하고 `ERUKU_DEVELOPER_USER_ID`에 등록된 개발자 계정으로 로그인합니다. Kaggle CLI 인증 파일은 사용자 프로필의 `.kaggle/kaggle.json` 또는 `.kaggle/credentials.json`이어야 합니다. backend를 재시작하면 편지 화면에 **Kaggle T4에서 손글씨 만들기**가 표시됩니다. 사용자가 사진 전송에 동의한 경우에만 고유한 비공개 데이터셋을 만들고 T4 Notebook을 제출합니다.
+
+각 실행의 데이터셋은 Kaggle 계정에 비공개로 남습니다. 입력 사진과 문장을 보관할 필요가 없어지면 Kaggle에서 해당 데이터셋과 Notebook을 직접 삭제하세요. 이 기능은 `NODE_ENV=production`에서 비활성화되며, 배포 환경에 `ERUKU_KAGGLE_DEV_ENABLED`를 켜지 마세요. Kaggle의 개인·비상업적 사용 조건에 맞는 본인 실험에만 사용합니다.
 
 ## 입력과 실행
 
@@ -19,8 +51,8 @@
 
 ## 제한
 
-이 노트북은 기존 Colab에서 사용한 `HERIUN/eruku_korean`, `HERIUN/emuru_vae_korean`, `cfg_scale=1.5`와 `generate_handwriting`을 사용합니다. 원격 모델 Python 코드를 `trust_remote_code=True`로 실행하고 모델 다운로드에 인터넷이 필요합니다. 의존성 및 Kaggle 런타임 호환성은 실제 실행으로 검증해야 합니다. 무료 할당량을 우회하지 않으며, 장시간 요청을 받는 상시 서버·터널로 사용하지 않습니다. Kaggle 결과를 기존 RE로 자동 적용하는 기능은 구현되지 않았습니다.
+이 노트북은 기존 Colab에서 사용한 `HERIUN/eruku_korean`, `HERIUN/emuru_vae_korean`, `cfg_scale=1.5`와 `generate_handwriting`을 사용합니다. 원격 모델 Python 코드를 `trust_remote_code=True`로 실행하고 모델 다운로드에 인터넷이 필요합니다. 의존성 및 Kaggle 런타임 호환성은 실제 실행으로 검증해야 합니다. 무료 할당량을 우회하지 않으며, 장시간 요청을 받는 상시 서버·터널로 사용하지 않습니다. RE는 요청 ID와 문장, PNG 형식이 맞는 수동 결과 ZIP만 가져옵니다.
 
 ## 2026-12-10 개인 실험 결과
 
-Kaggle 기본 Python 3.13에서는 버전 확인으로 중단됐고, Python 3.12 별도 환경을 생성한 후 입력 경로 감지 수정까지 거쳐 실제 T4 GPU에서 성공했습니다. 세 줄·다섯 줄·20줄(동일한 다섯 문장 4회 반복)을 각각 한 번의 모델 로드로 실행하고 PNG를 회수했습니다. 20줄 실행은 모델 다운로드 24.10초, 로드 9.19초, 모델 스크립트 총 252.45초였으며 최대 GPU 예약 메모리는 약 3.17GB였습니다. Notebook 준비와 대기·결과 회수는 별도입니다. 실제 다른 사진이나 개인 손편지의 품질, RE 웹사이트의 자동 연동 및 서비스 운영은 검증하지 않았습니다. 보고서와 생성물은 Git에서 제외되는 `ai/handwriting/work/kaggle-eruku-test/` 아래에 있습니다.
+Kaggle 기본 Python 3.13에서는 버전 확인으로 중단됐고, Python 3.12 별도 환경을 생성한 후 입력 경로 감지 수정까지 거쳐 실제 T4 GPU에서 성공했습니다. 세 줄·다섯 줄·20줄(동일한 다섯 문장 4회 반복)을 각각 한 번의 모델 로드로 실행하고 PNG를 회수했습니다. 20줄 실행은 모델 다운로드 24.10초, 로드 9.19초, 모델 스크립트 총 252.45초였으며 최대 GPU 예약 메모리는 약 3.17GB였습니다. Notebook 준비와 대기·결과 회수는 별도입니다. 현재 RE 연동은 요청 ZIP과 결과 ZIP을 주고받도록 구현했지만, 새 편지 사진의 실제 품질 및 이 연동의 실 Kaggle 실행은 아직 확인하지 않았습니다. 보고서와 생성물은 Git에서 제외되는 `ai/handwriting/work/kaggle-eruku-test/` 아래에 있습니다.

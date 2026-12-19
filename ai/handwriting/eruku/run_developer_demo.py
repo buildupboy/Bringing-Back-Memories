@@ -10,6 +10,7 @@ from huggingface_hub import get_token
 parser = argparse.ArgumentParser()
 parser.add_argument('--backend-port', type=int, default=4000)
 parser.add_argument('--frontend-port', type=int, default=5173)
+parser.add_argument('--backend-only', action='store_true', help='Keep an existing frontend and only launch the API server.')
 args = parser.parse_args()
 if not (1 <= args.backend_port <= 65535 and 1 <= args.frontend_port <= 65535):
     raise SystemExit('포트 번호는 1~65535 범위여야 합니다.')
@@ -36,8 +37,9 @@ children = []
 print('RE 백엔드와 화면을 시작합니다. 종료하려면 Ctrl+C를 누르세요.', flush=True)
 try:
     children.append(subprocess.Popen([node, 'src/server.js'], cwd=root / 'backend', env=environment))
-    children.append(subprocess.Popen([node, str(vite), '--port', str(args.frontend_port), '--strictPort'], cwd=root / 'frontend', env=frontend_env))
-    print(f'브라우저에서 http://localhost:{args.frontend_port}/make/letter-book 을 열어 주세요.', flush=True)
+    if not args.backend_only:
+        children.append(subprocess.Popen([node, str(vite), '--port', str(args.frontend_port), '--strictPort'], cwd=root / 'frontend', env=frontend_env))
+        print(f'브라우저에서 http://localhost:{args.frontend_port}/make/letter-book 을 열어 주세요.', flush=True)
     while True:
         for child in children:
             code = child.poll()

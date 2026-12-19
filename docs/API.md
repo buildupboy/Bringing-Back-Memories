@@ -86,6 +86,18 @@
 
 `startPrice` 단위는 원(integer).
 
+### 서간집 가족 편지 모으기
+
+- `POST /letter-gather` 🔒 `{ bookTitle, bookId }` → 초대 링크 생성. 이전 링크는 같은 서간집 초안 범위에서 회수한다. 링크는 7일 유효, 최대 50통.
+- `GET /letter-gather/inbox?bookId=...` 🔒 → 해당 서간집의 가족 제출 편지 목록. 사진은 초안에 옮기기 전까지 받은 편지함에서 유지한다.
+- `DELETE /letter-gather/:token` 🔒 → 링크 회수. 이미 받은 편지는 유지한다.
+- `DELETE /letter-gather/inbox/:submissionId?bookId=...` 🔒 → 받은 편지 삭제.
+- `GET /letter-invites/:token` 비로그인 → 링크 유효성/서간집 제목 확인.
+- `POST /letter-invites/:token/submissions` 비로그인 `{ senderName, title, author?, date?, body }` → 텍스트 편지 제출.
+- `POST /letter-invites/:token/image` 비로그인 → raw 이미지 본문과 `X-Letter-Image-Type`, base64url JSON `X-Letter-Submission` 헤더로 편지 사진 제출. 이미지 최대 20MB.
+
+DB 표는 `backend/supabase/letter_gather.sql`을 적용해야 한다. 토큰 원문은 저장하지 않고 해시만 보관하며, 테이블은 RLS 활성화와 API 역할 접근 차단 후 서버 경로에서만 사용한다.
+
 ### 내 기록 · MY 파트 (노션 「기능 정리 › 4. 내 기록, My › 6. API 목록」) 🔒
 
 > **함께 모으기 통일 (2026-11-28)** — 실제 DB 프로젝트(사진첩)는 `/gather/*` 가 사진첩 파트 데이터(`photos` · `project_members` · `invite_links`, Storage `album-photos`)를 그대로 쓴다 (`services/gatherAlbum.service.js`). 초대 링크는 사진첩 서비스로 만들고 주소는 `/join/:token` (사진첩 업로드 화면), 규칙도 같다: 7일 · 한 사람 50장. 링크 원문은 서버에 해시만 남아 만든 기기만 안다 → 프론트가 사진첩 초안(albumDraft)과 함께 기억한다. 중복은 같은 파일(sha256) 기준이고 정리는 사진첩 「중복 사진 확인하기」에서 한다. 시연 데이터 프로젝트만 `/gather/join/:token` 을 쓴다.

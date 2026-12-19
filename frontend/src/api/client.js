@@ -35,7 +35,9 @@ export class ApiError extends Error {
 }
 
 client.interceptors.response.use(
-  (response) => response.data?.data,
+  (response) => response.config.responseType === 'arraybuffer' || response.headers['content-type']?.includes('application/zip')
+    ? response.data
+    : response.data?.data,
   (error) => {
     const body = error.response?.data;
     if (body?.success === false && body.error) {

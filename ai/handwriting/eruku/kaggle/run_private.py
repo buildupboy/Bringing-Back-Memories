@@ -3,6 +3,7 @@ import argparse
 import json
 import subprocess
 import time
+import zipfile
 from pathlib import Path
 
 parser = argparse.ArgumentParser()
@@ -43,6 +44,23 @@ for line in report.get('lines', []):
     file = report_path.parent / line['file']
     if not file.is_file() or file.read_bytes()[:8] != b'\x89PNG\r\n\x1a\n':
         raise SystemExit(f"Invalid or missing PNG: {line['file']}")
-print(f"Model success: {report.get('success')}; generated: {len(report.get('lines', []))}; elapsed: {time.monotonic() - started:.1f}s")
 if not report.get('success'):
     raise SystemExit('Model execution failed; inspect report.json and Kaggle logs.')
+if not report.get('requestId') or not report.get('lines') or any(not item.get('text') for item in report['lines']):
+    raise SystemExit('The report is missing request identity or generated lines.')
+result_path = args.output_dir / 're-eruku-result.zip'
+manifest = {
+    'version': 1,
+    'type': 're-eruku-batch-result',
+    'requestId': report['requestId'],
+    'lines': [
+        {'index': item['index'], 'text': item['text'], 'file': f"images/{item['file']}"}
+        for item in report['lines']
+    ],
+}
+with zipfile.ZipFile(result_path, 'w', compression=zipfile.ZIP_STORED) as archive:
+    archive.writestr('manifest.json', json.dumps(manifest, ensure_ascii=False))
+    for item in report['lines']:
+        archive.write(report_path.parent / item['file'], f"images/{item['file']}")
+print(f"Model success: {report.get('success')}; generated: {len(report.get('lines', []))}; elapsed: {time.monotonic() - started:.1f}s")
+print(f'Result ZIP: {result_path}')

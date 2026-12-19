@@ -59,6 +59,23 @@ export function paginateHandwriting(items, { width, height, marginX, marginY, fo
   return pages;
 }
 
+async function cropPaperImage(data, area, referenceHeight) {
+  const image = new Image(); image.src = data; await image.decode();
+  const left = Math.max(0, Math.min(99, Number(area.left) || 0));
+  const top = Math.max(0, Math.min(99, Number(area.top) || 0));
+  const right = Math.max(left + 1, Math.min(100, Number(area.right) || 100));
+  const bottom = Math.max(top + 1, Math.min(100, Number(area.bottom) || 100));
+  const x = Math.round(image.naturalWidth * left / 100), y = Math.round((referenceHeight || image.naturalHeight) * top / 100);
+  const width = Math.max(1, Math.round(image.naturalWidth * (right - left) / 100));
+  if (y >= image.naturalHeight) return data;
+  const height = Math.max(1, Math.min(image.naturalHeight, Math.round((referenceHeight || image.naturalHeight) * bottom / 100)) - y);
+  const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('편지지 자르기를 적용하지 못했어요.');
+  context.drawImage(image, x, y, Math.min(width, image.naturalWidth - x), Math.min(height, image.naturalHeight - y), 0, 0, width, height);
+  return canvas.toDataURL('image/png');
+}
+
 export async function composeHandwritingPages(lines, options = {}) {
   const { fontHeight = 68, lineGap = 36, margin = 100, marginX = margin, marginY = margin, paragraphGap = 40, paperSize = 'a5', paperDesign = 'white' } = options;
   const [mmWidth, mmHeight] = PAPER_SIZES[paperSize] || PAPER_SIZES.a5;
@@ -85,7 +102,7 @@ export async function composeHandwritingPages(lines, options = {}) {
   }
   const layouts = paginateHandwriting(items, { width, height, marginX, marginY, fontHeight, lineGap, paragraphGap });
   if (!layouts.length) throw new Error('생성된 글자가 없어요.');
-  return layouts.map((page, index) => {
+  return Promise.all(layouts.map(async (page, index) => {
     const usedHeight = Math.ceil(page.at(-1).y + page.at(-1).renderHeight + marginY);
     const pageHeight = paperSize === 'auto' ? Math.min(height, usedHeight) : height;
     const make = (transparent, compact = false) => {
@@ -99,8 +116,10 @@ export async function composeHandwritingPages(lines, options = {}) {
       return canvas.toDataURL('image/png');
     };
     const sourceDpis = page.map(p => effectiveSourceDpi(p, width, mmWidth)).filter(x => x != null);
-    return { name: `handwritten-letter-${index + 1}.png`, type: 'image/png', data: make(false), compact: make(false, true), transparent: make(true, true), transparentData: make(true), reduced: page.some(p => p.renderHeight < fontHeight * 0.7), minSourceDpi: sourceDpis.length ? Math.min(...sourceDpis) : null };
-  });
+    const result = { name: `handwritten-letter-${index + 1}.png`, type: 'image/png', data: make(false), compact: make(false, true), transparent: make(true, true), transparentData: make(true), reduced: page.some(p => p.renderHeight < fontHeight * 0.7), minSourceDpi: sourceDpis.length ? Math.min(...sourceDpis) : null };
+    if (options.paperCrop) for (const key of ['data', 'compact', 'transparent', 'transparentData']) result[key] = await cropPaperImage(result[key], options.paperCrop, pageHeight);
+    return result;
+  }));
 }
 
 export async function composeHandwritingPage(lines, options = {}) { return (await composeHandwritingPages(lines, options))[0]; }
