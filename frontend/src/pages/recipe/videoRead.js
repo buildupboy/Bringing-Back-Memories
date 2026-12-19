@@ -179,6 +179,7 @@ export const mmss = (sec) => {
   const t = Math.max(0, Math.round(Number(sec) || 0));
   return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
 };
+export const videoTimeSeconds = (time) => String(time ?? '').split(':').reduce((seconds, part) => seconds * 60 + Number(part), 0);
 const lenText = (sec) => (sec >= 60 ? `${Math.floor(sec / 60)}분 ${sec % 60}초` : `${sec}초`);
 
 // AI 가 나눈 장면 구간(초) → 구간 수정 화면이 쓰는 모양
