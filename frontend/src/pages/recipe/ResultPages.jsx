@@ -7,6 +7,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { completeMeasureCheck, recordKeys } from '../../api/records.api.js'; // 내 기록 · My 파트: 계량 확인 끝 → 주문 추적
 import { readAllVideos } from './videoRead.js';
 import BottomSheet from '../../components/common/BottomSheet.jsx';
+import { readMemoPhotos } from './memoRead.js';
 import { useRecipe } from './RecipeContext.jsx';
 import { INGREDIENTS, PROCESS_STEPS, SOURCES, STEPS, UNITS } from './mock.js';
 import { Badge, Body, Btn, Foot, Icon, RHeader, Screen } from './ui.jsx';
@@ -17,6 +18,7 @@ export function ProcessingPage() {
   const {
     recipeTitle, aiBacked, sources, writtenText, voice, applyMerged, memoReading, memoReadingValid,
     pickedVideos, realVideo, videoReading, videoReadingValid, setVideoReading,
+    memoPhotos, memoFix, memoSig, setMemoReading,
   } = useRecipe();
   const [step, setStep] = useState(0);
   const [progress, setProgress] = useState(''); // "영상 2/3 · 장면을 고르는 중" 같은 실제 진행 상황
@@ -28,10 +30,11 @@ export function ProcessingPage() {
   //   - 글만 쓴 경우는 쓰기를 끝낼 때 이미 정리해 두었으니 다시 부르지 않는다
   // 합치기가 실패하면 있던 결과를 그대로 보여준다.
   const hasMock = sources.video && !realVideo; // 샘플 영상일 때만 샘플 결과를 쓴다
+  const memoUnread = sources.memo && memoPhotos.length > 0 && !memoReadingValid; // 함께 모으기 등으로 담아 아직 읽지 않은 메모
   const memoRead = sources.memo && memoReadingValid ? memoReading : null;
   const spoken = sources.voice ? (voice?.transcript ?? '').trim() : '';
   const written = sources.write ? writtenText : null;
-  const needMerge = Boolean(spoken) || Boolean(memoRead) || realVideo || (hasMock && Boolean(written));
+  const needMerge = Boolean(spoken) || Boolean(memoRead) || memoUnread || realVideo || (hasMock && Boolean(written));
   const [merged, setMerged] = useState(!needMerge);
   const started = useRef(false);
 
@@ -48,6 +51,13 @@ export function ProcessingPage() {
       setVideoReading(agg);
       vr = agg;
     }
+    // 담기만 하고 비교 화면을 거치지 않은 메모는 여기서 읽는다
+    let mr = memoRead;
+    if (memoUnread) {
+      setProgress('손글씨 메모를 읽는 중');
+      const { agg, allFailed } = await readMemoPhotos(memoPhotos, memoFix, memoSig);
+      if (!allFailed) { setMemoReading(agg); mr = agg; }
+    }
     if (needMerge) {
       setProgress('읽은 내용을 하나로 합치는 중');
       // 합칠 때 영상에서 읽은 재료 중 "확인 필요"인 것은 id 를 달아 계량 확인 항목과 이어 준다
@@ -58,7 +68,7 @@ export function ProcessingPage() {
       try {
         const m = await mergeSources({
           extracted: fromVideo ?? (hasMock ? { ingredients: INGREDIENTS.filter((x) => String(x.src).includes('영상')), steps: STEPS } : { ingredients: [], steps: [] }),
-          memo: memoRead ? { servings: memoRead.servings, ingredients: memoRead.ingredients, steps: memoRead.steps, tip: memoRead.tip } : undefined,
+          memo: mr ? { servings: mr.servings, ingredients: mr.ingredients, steps: mr.steps, tip: mr.tip } : undefined,
           written: written ?? undefined,
           spoken: spoken || undefined,
         });

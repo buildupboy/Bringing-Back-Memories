@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useRecipe } from './RecipeContext.jsx';
 import { MEMO_LINES } from './mock.js';
-import { readMemo } from '../../api/recipe.api.js';
-import { fixPhoto, shrinkForAi, useFixedUrls } from './memoFix.js';
+import { useFixedUrls } from './memoFix.js';
+import { readMemoPhotos } from './memoRead.js';
 import { MeasureSheet } from './ResultPages.jsx';
 import { Badge, Body, Btn, Foot, Icon, RHeader, Screen } from './ui.jsx';
 
@@ -161,26 +161,8 @@ export function MemoComparePage() {
   const [errCode, setErrCode] = useState('');
   const run = async () => {
     setRs('loading');
-    const agg = { sig: memoSig, servings: '', ingredients: [], steps: [], tip: '', failed: 0 };
-    let lastErr = null;
-    for (const p of memoPhotos) {
-      try {
-        // 보정이 안 되는 사진(예: 아이폰 HEIC)은 원본 그대로, 줄이기가 안 되면 그대로 보낸다
-        let src;
-        try { src = await fixPhoto(p.id, p.url, memoFix); } catch { src = await (await fetch(p.url)).blob(); }
-        let blob;
-        try { blob = await shrinkForAi(src); } catch { blob = src; }
-        const r = await readMemo(blob);
-        agg.ingredients.push(...r.ingredients);
-        agg.steps.push(...r.steps);
-        agg.servings = agg.servings || r.servings;
-        agg.tip = agg.tip || r.tip;
-      } catch (e) {
-        agg.failed += 1;
-        lastErr = e;
-      }
-    }
-    if (agg.failed === memoPhotos.length) { setErrMsg(lastErr?.message || ''); setErrCode(lastErr?.code || ''); setRs('error'); return; }
+    const { agg, lastErr, allFailed } = await readMemoPhotos(memoPhotos, memoFix, memoSig);
+    if (allFailed) { setErrMsg(lastErr?.message || ''); setErrCode(lastErr?.code || ''); setRs('error'); return; }
     setMemoReading(agg);
     setRs('done');
   };
