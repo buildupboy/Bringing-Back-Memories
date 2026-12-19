@@ -37,6 +37,8 @@ export function ProcessingPage() {
   const needMerge = Boolean(spoken) || Boolean(memoRead) || memoUnread || realVideo || (hasMock && Boolean(written));
   const [merged, setMerged] = useState(!needMerge);
   const started = useRef(false);
+  const skipMemo = useRef(false); // 읽기에 실패했을 때 메모 없이 계속하기로 했는지
+  const [memoFailed, setMemoFailed] = useState(false);
 
   const run = async () => {
     setErr('');
@@ -53,10 +55,19 @@ export function ProcessingPage() {
     }
     // 담기만 하고 비교 화면을 거치지 않은 메모는 여기서 읽는다
     let mr = memoRead;
-    if (memoUnread) {
+    if (memoUnread && !skipMemo.current) {
       setProgress('손글씨 메모를 읽는 중');
-      const { agg, allFailed } = await readMemoPhotos(memoPhotos, memoFix, memoSig);
-      if (!allFailed) { setMemoReading(agg); mr = agg; }
+      const { agg, lastErr, allFailed } = await readMemoPhotos(memoPhotos, memoFix, memoSig);
+      if (allFailed) {
+        // 조용히 넘어가면 메모의 양이 빠진 채 정리돼서 이유를 알 수 없다. 이유를 보여 주고 다시 시도하거나 메모 없이 계속하게 한다.
+        setProgress('');
+        setErr(`손글씨 메모를 읽지 못했어요.${lastErr?.message ? ` (${lastErr.message})` : ''} 다시 시도하거나, 메모 없이 계속할 수 있어요.`);
+        setMemoFailed(true);
+        return;
+      }
+      setMemoFailed(false);
+      setMemoReading(agg);
+      mr = agg;
     }
     if (needMerge) {
       setProgress('읽은 내용을 하나로 합치는 중');
@@ -128,6 +139,7 @@ export function ProcessingPage() {
             <Icon name="warn" size={18} />
             <span className="r-grow">{err}</span>
             <Btn small kind="line" onClick={() => { started.current = true; run(); }}>다시 시도</Btn>
+            {memoFailed && <Btn small kind="ghost" onClick={() => { skipMemo.current = true; setMemoFailed(false); run(); }}>메모 없이 계속</Btn>}
           </div>
         )}
         <div className="r-card r-card--cream r-lead">
