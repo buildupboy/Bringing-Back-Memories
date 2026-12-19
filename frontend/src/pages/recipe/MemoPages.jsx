@@ -431,15 +431,23 @@ export function MemoLayoutPage() {
   ) : (
     <div style={{ width: '100%', height: '100%', background: '#f1e3c6', display: 'grid', placeItems: 'center', color: 'var(--r-mute)', fontSize: 12 }}>메모 사진</div>
   );
-  const Clean = (big) => (
-    <div style={{ padding: big ? 16 : 10, display: 'flex', flexDirection: 'column', gap: 4, fontSize: big ? 14 : 11, lineHeight: 1.45, overflow: 'hidden' }}>
-      <b style={{ fontFamily: 'var(--font-serif)', fontSize: big ? 18 : 14 }}>{recipeTitle}</b>
-      {lines.map((l, k) => (
-        <span key={k} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, borderBottom: '1px dotted var(--r-line)' }}><span>{l.n}</span><span style={{ color: 'var(--r-mute)' }}>{l.a}</span></span>
-      ))}
-      {stepList.map((t, k) => <span key={k}>{k + 1}. {t}</span>)}
-    </div>
-  );
+  // 함께 보기에서는 칸이 작아서 줄 수를 줄이고, 한 줄에 다 안 들어가는 글은 …로 줄인다 (잘려 보이지 않게)
+  const Clean = (big) => {
+    const rows = big ? lines : lines.slice(0, 3);
+    const stepsShown = big ? stepList : stepList.slice(0, 2);
+    const one = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 };
+    return (
+      <div style={{ flex: 1, minHeight: 0, padding: big ? 16 : '8px 10px', display: 'flex', flexDirection: 'column', gap: big ? 4 : 3, fontSize: big ? 14 : 10, lineHeight: 1.35, overflow: 'hidden' }}>
+        <b style={{ ...one, fontFamily: 'var(--font-serif)', fontSize: big ? 18 : 12 }}>{recipeTitle}</b>
+        {rows.map((l, k) => (
+          <span key={k} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, borderBottom: '1px dotted var(--r-line)' }}>
+            <span style={one}>{l.n}</span><span style={{ ...one, color: 'var(--r-mute)', flex: 'none', maxWidth: '45%' }}>{l.a}</span>
+          </span>
+        ))}
+        {stepsShown.map((t, k) => <span key={k} style={big ? undefined : one}>{k + 1}. {t}</span>)}
+      </div>
+    );
+  };
 
   return (
     <Screen>
@@ -451,12 +459,12 @@ export function MemoLayoutPage() {
         </div>
 
         {/* 책 한 쪽 미리보기 */}
-        <div aria-label="책 미리보기" style={{ alignSelf: 'center', width: '62%', aspectRatio: '3 / 4', background: '#fffdf8', borderRadius: 6, boxShadow: '0 6px 18px rgb(0 0 0 / .18), 0 0 0 1px var(--r-line)', display: 'flex', flexDirection: 'column', overflow: 'hidden', flex: 'none' }}>
+        <div aria-label="책 미리보기" style={{ alignSelf: 'center', width: '72%', aspectRatio: '3 / 4', background: '#fffdf8', borderRadius: 6, boxShadow: '0 6px 18px rgb(0 0 0 / .18), 0 0 0 1px var(--r-line)', display: 'flex', flexDirection: 'column', overflow: 'hidden', flex: 'none' }}>
           {mode === 'orig' && <div style={{ flex: 1, minHeight: 0 }}>{Photo}</div>}
           {mode === 'clean' && Clean(true)}
           {mode === 'both' && (
             <>
-              <div style={{ flex: '0 0 46%', minHeight: 0 }}>{Photo}</div>
+              <div style={{ flex: '0 0 42%', minHeight: 0 }}>{Photo}</div>
               {Clean(false)}
             </>
           )}
