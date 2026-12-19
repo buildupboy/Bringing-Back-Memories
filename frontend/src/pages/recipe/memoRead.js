@@ -3,6 +3,14 @@
 import { readMemo } from '../../api/recipe.api.js';
 import { fixPhoto, shrinkForAi } from './memoFix.js';
 
+// 메모에 "500g", "2큰술"처럼 숫자와 단위로 정확히 적혀 있으면 AI 가 추정할 것이 없다. AI 가 과하게 '확인 필요'로 표시해도 확인 항목으로 만들지 않는다.
+const VAGUE = /(한\s*바퀴|바퀴|조금|약간|적당|자작|듬뿍|살짝|넉넉|한\s*줌|두\s*줌|취향|알아서|눈대중|한\s*꼬집)/;
+const EXACT = /^\s*(?:반|[\d½¼¾⅓⅔][\d.,/½¼¾⅓⅔\s반]*)\s*(kg|g|mg|ml|mL|L|l|cc|큰술|작은술|숟가락|스푼|T|t|컵|개|쪽|대|뿌리|모|장|마리|봉지|알|캔|팩|줄기)/;
+export function isExactAmount(written) {
+  const w = String(written ?? '').trim();
+  return Boolean(w) && EXACT.test(w) && !VAGUE.test(w);
+}
+
 export async function readMemoPhotos(photos, fix, sig) {
   const agg = { sig, servings: '', ingredients: [], steps: [], tip: '', failed: 0 };
   let lastErr = null;
@@ -23,5 +31,6 @@ export async function readMemoPhotos(photos, fix, sig) {
       lastErr = e;
     }
   }
+  agg.ingredients = agg.ingredients.map((x) => (x.check && isExactAmount(x.written) ? { ...x, check: false } : x));
   return { agg, lastErr, allFailed: agg.failed === photos.length };
 }

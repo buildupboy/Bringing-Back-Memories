@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState } from 
 import { DEFAULT_FIX } from './memoFix.js';
 import { GAP, INGREDIENTS, QRS, MEASURES, SOURCES, STEPS } from './mock.js';
 import { mmss } from './videoRead.js';
+import { isExactAmount } from './memoRead.js';
 import { allBlobIds, collectBlobIds, deleteBlobs, freezeDraft, getBlob, loadDraft, newId, putBlob, saveDraft } from './persist.js';
 import { deleteBookDraft, listBookDrafts, openBookDraft, removeRecipeFromBooks, restoreBookDrafts, startBookDraft, updateBookDraft } from './recipeBookDrafts.js';
 
@@ -682,7 +683,7 @@ function parseEstimate(est) {
 function measuresOf(reading, kind) {
   return (reading?.ingredients ?? [])
     .map((x, i) => ({ x, i }))
-    .filter(({ x }) => x.check)
+    .filter(({ x }) => x.check && !(kind === 'memo' && isExactAmount(x.written)))
     .map(({ x, i }) => {
       const p = parseEstimate(x.estimate);
       return {
