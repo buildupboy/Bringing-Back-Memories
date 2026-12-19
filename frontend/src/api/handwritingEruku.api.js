@@ -11,6 +11,9 @@ export function generateHandwritingLine(payload) {
 export function createKaggleHandwritingJob(payload) {
   return client.post('/handwriting-eruku/kaggle-jobs', payload, { timeout: 30000 });
 }
+export function generateLocalCudaHandwriting(payload) {
+  return client.post('/handwriting-eruku/local-generate', payload, { timeout: 20 * 240_000 + 30_000 });
+}
 
 export function getKaggleHandwritingJob(jobId) {
   return client.get(`/handwriting-eruku/kaggle-jobs/${encodeURIComponent(jobId)}`);
