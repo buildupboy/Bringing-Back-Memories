@@ -435,9 +435,9 @@ export function MemoLayoutPage() {
   // 내용은 하나도 빼지 않는다. 칸에 다 안 들어가면 글자를 줄이고, 그래도 넘치면 이 칸 안에서 스크롤한다.
   const Clean = (big) => {
     const many = lines.length + stepList.length > 8;
-    const size = big ? (many ? 12 : 14) : (many ? 8.5 : 10);
+    const size = big ? (many ? 11 : 13) : (many ? 9 : 10.5);
     return (
-      <div style={{ flex: 1, minHeight: 0, padding: big ? 16 : '8px 10px', display: 'flex', flexDirection: 'column', gap: big ? 4 : 2, fontSize: size, lineHeight: 1.35, overflowY: 'auto' }}>
+      <div style={{ flex: 1, minHeight: 0, padding: big ? 14 : '10px 12px', display: 'flex', flexDirection: 'column', gap: big ? 4 : 2, fontSize: size, lineHeight: 1.35, overflowY: 'auto' }}>
         <b style={{ fontFamily: 'var(--font-serif)', fontSize: size + 4 }}>{recipeTitle}</b>
         {lines.map((l, k) => (
           <span key={k} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, borderBottom: '1px dotted var(--r-line)' }}>
@@ -459,12 +459,12 @@ export function MemoLayoutPage() {
         </div>
 
         {/* 책 한 쪽 미리보기 */}
-        <div aria-label="책 미리보기" style={{ alignSelf: 'center', width: '80%', aspectRatio: '3 / 4', background: '#fffdf8', borderRadius: 6, boxShadow: '0 6px 18px rgb(0 0 0 / .18), 0 0 0 1px var(--r-line)', display: 'flex', flexDirection: 'column', overflow: 'hidden', flex: 'none' }}>
-          {mode === 'orig' && <div style={{ flex: 1, minHeight: 0 }}>{Photo}</div>}
+        <div aria-label="책 미리보기" style={{ width: '100%', height: mode === 'clean' ? 'auto' : 250, minHeight: 250, background: '#fffdf8', borderRadius: 8, boxShadow: '0 4px 14px rgb(0 0 0 / .14), 0 0 0 1px var(--r-line)', display: 'flex', flexDirection: 'row', overflow: 'hidden', flex: 'none' }}>
+          {mode === 'orig' && <div style={{ flex: 1, minWidth: 0 }}>{Photo}</div>}
           {mode === 'clean' && Clean(true)}
           {mode === 'both' && (
             <>
-              <div style={{ flex: '0 0 34%', minHeight: 0 }}>{Photo}</div>
+              <div style={{ flex: '0 0 38%', minWidth: 0 }}>{Photo}</div>
               {Clean(false)}
             </>
           )}
