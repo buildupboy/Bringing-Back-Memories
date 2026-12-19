@@ -1802,3 +1802,6 @@
 /* 사진 트레이: 책에 쓴 사진에는 체크 표시 */
 .r-tray-thumb { position: relative; }
 .r-tray-check { position: absolute; right: 3px; bottom: 3px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--r-dark); color: #fff; font-style: normal; font-size: 12px; font-weight: 800; box-shadow: 0 0 0 2px #fff; }
+.r-tray-filter { display: inline-flex; gap: 4px; }
+.r-tray-filter button { min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--r-line); background: var(--surface); font-size: 13px; font-weight: 700; color: var(--r-dark); }
+.r-tray-filter button.is-selected { background: var(--r-dark); border-color: var(--r-dark); color: #fff; }

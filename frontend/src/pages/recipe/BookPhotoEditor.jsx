@@ -105,7 +105,10 @@ export default function BookPhotoEditor({ spread, data, dataOf, book, spreads, p
         </div>
       </section>
       <section className="album-stage__section album-editor__tray">
-        <div className="album-editor__tray-head"><h2>사진 트레이</h2><button type="button" className={unusedOnly ? 'is-selected' : ''} aria-pressed={unusedOnly} onClick={() => setUnusedOnly(!unusedOnly)}>{unusedOnly ? '전체 보기' : '안 쓴 사진만 보기'}</button></div>
+        <div className="album-editor__tray-head"><h2>사진 트레이</h2><span className="r-tray-filter" role="group" aria-label="사진 보기">
+          <button type="button" className={unusedOnly ? '' : 'is-selected'} aria-pressed={!unusedOnly} onClick={() => setUnusedOnly(false)}>전체</button>
+          <button type="button" className={unusedOnly ? 'is-selected' : ''} aria-pressed={unusedOnly} onClick={() => setUnusedOnly(true)}>남은 사진</button>
+        </span></div>
         {tray.length > 0 && <p className="album-stage__muted">{canDrop ? '사진을 누르거나 끌어 원하는 칸에 놓을 수 있어요.' : '사진을 누르면 선택한 칸에 들어가요.'}</p>}
         <div className="album-editor__tray-strip">
           {visibleTray.length ? visibleTray.map((item) => {
