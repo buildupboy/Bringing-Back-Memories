@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { readFile } from './draft.js';
-import { createKaggleHandwritingJob, downloadKaggleHandwritingResult, getHandwritingCapabilities, getKaggleHandwritingJob } from '../../api/handwritingEruku.api.js';
+import { createKaggleHandwritingJob, downloadKaggleHandwritingResult, generateLocalCudaHandwriting, getHandwritingCapabilities, getKaggleHandwritingJob } from '../../api/handwritingEruku.api.js';
 import { recognizeLetterImage } from '../../api/letterOcr.api.js';
 import { acceptLineCandidate, composeHandwritingPages, discardLineCandidate, LETTER_MAX_LINES, lineCandidate, splitHandwritingLetter } from './handwritingLetter.js';
 import { makeKaggleRequest, readKaggleResult } from './handwritingKaggleExchange.js';
@@ -43,8 +43,23 @@ export default function HandwritingLetter({ draft, initialText = '', initialRefe
     const targets = plan.filter(line => !line.blank).map(line => line.text.trim());
     if (!state.reference || !targets.length || targets.length > LETTER_MAX_LINES || !state.style.trim()) return setError(`참고 사진과 문장을 확인해 주세요. 최대 ${LETTER_MAX_LINES}줄을 한 번에 생성해요.`);
     if (state.lines.some(line => line.pendingText != null && line.pendingText !== line.text)) return setError('수정 중인 줄을 먼저 반영한 뒤 다시 요청해 주세요.');
-    setBusy(true); setError(''); setNotice('요청을 Kaggle T4에 보내고 있어요.');
+    setBusy(true); setError(''); setNotice(cap?.localCudaAvailable ? '이 노트북의 NVIDIA GPU에서 손글씨를 만들고 있어요.' : '요청을 Kaggle T4에 보내고 있어요.');
     try {
+      if (cap?.localCudaAvailable) {
+        const generated = await generateLocalCudaHandwriting({ image: state.reference.data, styleText: state.style, targets });
+        const imported = generated.results;
+        const lines = state.lines.length ? [...state.lines] : plan.map(line => ({ ...line, status: line.blank ? '빈 줄' : '대기' }));
+        let resultIndex = 0;
+        const next = lines.map(line => {
+          if (line.blank) return line;
+          const result = imported[resultIndex++];
+          return line.image ? lineCandidate(line, result.image, result.text) : { ...line, text: result.text, image: result.image, status: '완료' };
+        });
+        const updated = { ...state, lines: next, kaggleRequestId: undefined };
+        save(updated); setPreview(await composeHandwritingPages(next, updated)); setPageIndex(0);
+        setNotice(`${imported.length}줄을 이 노트북의 NVIDIA GPU로 생성했어요.`);
+        return;
+      }
       const requestId = crypto.randomUUID();
       const { bytes } = await makeKaggleRequest(state.reference, state.style, targets, requestId);
       let binary = '';
@@ -121,13 +136,13 @@ export default function HandwritingLetter({ draft, initialText = '', initialRefe
     !state.style.trim() && '참고 사진에서 읽은 글을 확인하거나 직접 입력해 주세요.',
     !count && '편지 내용을 입력해 주세요.',
     count > LETTER_MAX_LINES && `현재 ${count}줄이에요. 한 번에 최대 ${LETTER_MAX_LINES}줄까지 만들 수 있어요.`,
-    !cap && !capError && 'Kaggle T4 서버 연결을 확인하고 있어요.',
-    cap && !cap.kaggleDevEnabled && 'Kaggle T4 실행이 서버에서 꺼져 있어요.',
+    !cap && !capError && '손글씨 생성 서버 연결을 확인하고 있어요.',
+    cap && !cap.localCudaAvailable && !cap.kaggleDevEnabled && '사용 가능한 로컬 NVIDIA GPU 또는 Kaggle T4 실행이 없어요.',
   ].filter(Boolean);
   return <section className="memory__card"><h3>손글씨로 편지 만들기</h3>
     <details open><summary>사진·편지 내용 설정</summary>
     {capError && <p role="alert">{capError}</p>}
-    <p>참고 사진과 편지 문장은 비공개 Kaggle 데이터셋을 통해 T4에서 처리됩니다.</p>
+    <p>{cap?.localCudaAvailable ? '참고 사진과 편지 문장은 이 노트북의 NVIDIA GPU에서 처리됩니다.' : 'NVIDIA GPU가 연결되어 있으면 이 노트북에서 우선 생성하고, 사용할 수 없으면 설정된 Kaggle T4를 이용합니다.'}</p>
     {referenceOptions.length > 0 && <label className="memory__field">모아 둔 사진에서 참고할 손글씨 선택<select disabled={busy} defaultValue="" onChange={e=>{const selected=referenceOptions.find(option=>option.id===e.target.value);if(selected && invalidate({reference:selected.file,style:''}))e.target.value='';}}><option value="">사진 선택하기</option>{referenceOptions.map(option=><option key={option.id} value={option.id}>{option.label}</option>)}</select></label>}
     <label className="memory__field">참고할 사진 직접 선택<input type="file" accept="image/png,image/jpeg" disabled={busy} onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; if (!['image/png', 'image/jpeg'].includes(f.type) || f.size > 10485760) return setError('10MB 이하 PNG 또는 JPG를 선택해 주세요.'); const reference = await readFile(f); if (invalidate({ reference, style: '' })) {} }} /></label>
     {state.reference && <><img className="memory__image" src={state.reference.data} alt="손글씨 참조" /><details><summary>참고 사진 영역 조절</summary><button type="button" disabled={busy} onClick={() => setCrop(true)}>사진에서 한 줄 선택</button>{crop && <ImageCrop file={state.reference} requireSelection onCancel={() => setCrop(false)} onApply={reference => { if (invalidate({ reference, style: '' })) setCrop(false); }} />}</details></>}

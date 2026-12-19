@@ -93,7 +93,7 @@ function launchKaggleJob(job, zipBytes) {
     }
   })();
 }
-router.get('/capabilities', requireAuth, (req, res) => {
+router.get('/capabilities', requireAuth, async (req, res) => {
   const publicTest = process.env.ERUKU_SPACE_ADAPTER === 'public-test';
   let configured = false;
   try {
@@ -101,7 +101,40 @@ router.get('/capabilities', requireAuth, (req, res) => {
     const safe = url.protocol === 'https:' && url.hostname.endsWith('.hf.space') && !url.username && !url.password && !url.port && url.pathname === '/' && !url.search && !url.hash;
     configured = safe && (publicTest ? url.hostname === 'heriun-eruku-korean-demo.hf.space' : (process.env.ERUKU_SPACE_ADAPTER || 'private') === 'private' && url.hostname !== 'heriun-eruku-korean-demo.hf.space' && process.env.ERUKU_PRIVATE_SPACE_CONFIRMED === 'true' && !!process.env.HF_ERUKU_TOKEN && /^[a-zA-Z0-9][a-zA-Z0-9._-]*\/[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(process.env.ERUKU_SPACE_ID || ''));
   } catch { /* Missing or invalid configuration is unavailable. */ }
-  res.json(ok({ publicTest, configured, authorized: !publicTest || isErukuDeveloper(req.user), ocrEnabled: process.env.ERUKU_OCR_ENABLED === 'true', kaggleDevEnabled: kaggleDevEnabled(req.user) }));
+  let localCudaAvailable = false;
+  if (process.env.ERUKU_LOCAL_ENABLED === 'true') {
+    try {
+      const local = await fetch(`${(process.env.ERUKU_LOCAL_URL || 'http://127.0.0.1:8010').replace(/\/$/, '')}/health`, { signal: AbortSignal.timeout(1200) });
+      const status = local.ok ? await local.json() : null;
+      localCudaAvailable = status?.ready === true && status?.device === 'cuda';
+    } catch { /* Local CUDA is optional; Kaggle remains the fallback. */ }
+  }
+  res.json(ok({ publicTest, configured, authorized: !publicTest || isErukuDeveloper(req.user), ocrEnabled: process.env.ERUKU_OCR_ENABLED === 'true', kaggleDevEnabled: kaggleDevEnabled(req.user), localCudaAvailable }));
+});
+router.post('/local-generate', requireAuth, async (req, res) => {
+  if (process.env.ERUKU_LOCAL_ENABLED !== 'true') throw new AppError(503, 'ERUKU_LOCAL_DISABLED', '로컬 손글씨 생성이 서버에서 꺼져 있어요.');
+  const { image, styleText, targets } = req.body || {};
+  if (typeof image !== 'string' || !/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/.test(image) || image.length > 14 * 1024 * 1024 || typeof styleText !== 'string' || !styleText.trim() || styleText.length > 100 || !Array.isArray(targets) || targets.length < 1 || targets.length > 20 || targets.some(text => typeof text !== 'string' || !text.trim() || text.length > 30 || /[\r\n]/.test(text))) {
+    throw new AppError(400, 'ERUKU_INVALID_LOCAL_REQUEST', '사진, 참고 문장 또는 생성 문장을 확인해 주세요. 한 번에 최대 20줄까지 생성할 수 있어요.');
+  }
+  const base = (process.env.ERUKU_LOCAL_URL || 'http://127.0.0.1:8010').replace(/\/$/, '');
+  const results = [];
+  for (const target of targets) {
+    const form = new FormData();
+    const mime = image.startsWith('data:image/png;') ? 'image/png' : 'image/jpeg';
+    form.append('image', new Blob([Buffer.from(image.slice(image.indexOf(',') + 1), 'base64')], { type: mime }), mime === 'image/png' ? 'reference.png' : 'reference.jpg');
+    form.append('style_text', styleText.trim());
+    form.append('gen_text', target.trim());
+    let response;
+    try {
+      response = await fetch(`${base}/generate`, { method: 'POST', headers: process.env.ERUKU_LOCAL_API_TOKEN ? { Authorization: `Bearer ${process.env.ERUKU_LOCAL_API_TOKEN}` } : {}, body: form, signal: AbortSignal.timeout(240000) });
+    } catch { throw new AppError(503, 'ERUKU_LOCAL_UNAVAILABLE', '로컬 CUDA 손글씨 서버에 연결할 수 없어요. 서버가 실행 중인지 확인해 주세요.'); }
+    if (!response.ok) throw new AppError(response.status === 429 ? 429 : 502, 'ERUKU_LOCAL_GENERATION_FAILED', '로컬 손글씨 생성에 실패했어요. CUDA 서버 로그를 확인해 주세요.');
+    const bytes = Buffer.from(await response.arrayBuffer());
+    if (!bytes.length || bytes.length > 10 * 1024 * 1024 || response.headers.get('content-type') !== 'image/png') throw new AppError(502, 'ERUKU_LOCAL_INVALID_OUTPUT', '로컬 생성 서버가 올바른 PNG를 반환하지 않았어요.');
+    results.push({ text: target.trim(), image: `data:image/png;base64,${bytes.toString('base64')}` });
+  }
+  res.json(ok({ results }));
 });
 router.post('/kaggle-jobs', requireAuth, async (req, res) => {
   if (!kaggleDevEnabled(req.user)) throw new AppError(403, 'ERUKU_KAGGLE_DEV_DISABLED', 'Kaggle T4 자동 실행은 활성화된 개발 환경에서만 사용할 수 있어요.');
