@@ -3,7 +3,7 @@
 //   /recipe/gather/status  올라온 자료 현황 · 레시피에 담기
 // 링크를 받은 가족은 로그인 없이 영상 · 녹음 · 손글씨 메모 사진을 올린다. (가족용 화면: RecipeJoinPage)
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { createCollectInvite, fetchCollectBlob, fetchCollection, markCollectImported, removeCollectItem } from '../../api/recipeCollect.api.js';
 import AlbumFlowFrame, { AlbumButton } from '../album/AlbumFlowFrame.jsx';
 import { SubtleButton } from '../album/AlbumStage2UI.jsx';
@@ -56,7 +56,9 @@ function ItemViewer({ item, onClose }) {
 
 export default function RecipeGatherPage({ status = false }) {
   const navigate = useNavigate();
-  const { addMemoPhoto, addPickedVideos, setVoiceRecording, markSource, voice } = useRecipe();
+  const location = useLocation();
+  const { addMemoPhoto, addPickedVideos, setVoiceRecording, markSource, voice, recipeName, setRecipeName } = useRecipe();
+  const named = Boolean(recipeName.trim());
   const [data, setData] = useState(null);
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
@@ -150,12 +152,20 @@ export default function RecipeGatherPage({ status = false }) {
     } finally { setBusy(false); }
   }
 
-  const frame = { brand: 'RE · 레시피북', className: 'r-book-album', onBack: () => (status ? navigate('/recipe/gather') : navigate(-1)) };
+  const frame = { brand: 'RE · 레시피북', className: 'r-book-album', onBack: () => (status ? navigate('/recipe/gather', { replace: true, state: location.state }) : navigate(location.state?.from || '/recipe/new', { replace: true })) }; // 주소로 바로 들어와도 뒤로 갈 곳이 있도록 이동할 화면을 정해 둔다
 
   if (status) {
     return (
       <AlbumFlowFrame {...frame} title="자료 수집 현황" intro="함께 모은 자료를 확인하고 레시피에 담아 보세요."
-        footer={<AlbumButton disabled={!chosen.length || busy} onClick={importChosen}>{busy ? '담는 중…' : chosen.length ? `${chosen.length}개 레시피에 담기` : '담을 자료를 골라 주세요'}</AlbumButton>}>
+        footer={<AlbumButton disabled={!chosen.length || busy || !named} onClick={importChosen}>{busy ? '담는 중…' : !named ? '레시피 이름을 먼저 적어 주세요' : chosen.length ? `${chosen.length}개 레시피에 담기` : '담을 자료를 골라 주세요'}</AlbumButton>}>
+        <section className="album-stage__card">
+          <h2>{named ? `담을 레시피: ${recipeName.trim()}` : '담을 레시피'}</h2>
+          <p>{named ? '고른 자료는 지금 만들고 있는 이 레시피에 더해져요.' : '아직 레시피 이름이 없어요. 이름을 적으면 그 레시피에 자료를 담을 수 있어요.'}</p>
+          <label className="album-stage__field">레시피 이름
+            <input maxLength="30" value={recipeName} onChange={(event) => setRecipeName(event.target.value)} placeholder="예) 할머니 김치찌개" />
+          </label>
+        </section>
+
         <section className="card card--dark gather-hero">
           <p className="gather-hero__eyebrow on-dark-accent">{people.length}명이 함께 모았어요</p>
           <p className="gather-hero__total"><span className="gather-hero__num">{items.length}개</span><span className="on-dark-sub">올라왔어요</span></p>
@@ -226,7 +236,7 @@ export default function RecipeGatherPage({ status = false }) {
 
   return (
     <AlbumFlowFrame {...frame} title="함께 레시피 모으기" intro="가족에게 초대 주소를 보내면, 받은 사람이 로그인 없이 이름만 쓰고 요리 영상, 녹음, 손글씨 메모 사진을 올릴 수 있어요."
-      footer={<AlbumButton onClick={() => navigate('/recipe/gather/status')}>공동 수집 현황 보기</AlbumButton>}>
+      footer={<AlbumButton onClick={() => navigate('/recipe/gather/status', { state: location.state })}>공동 수집 현황 보기</AlbumButton>}>
       <div className="album-stage__card"><h2>참여자 초대</h2><p>초대받은 사람이 같은 레시피북에 자료를 보태는 방식이에요. 주소는 7일 동안 쓸 수 있고, 한 사람당 자료 {data?.invite?.maxPerPerson ?? 20}개까지 올릴 수 있어요.</p></div>
       <section className="album-stage__section">
         <h2>공유 정보</h2>
