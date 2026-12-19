@@ -11,6 +11,7 @@ import '../album/AlbumStage2.css';
 import '../../components/common/ui.css';
 import '../gather/GatherPage.css';
 import { inviteUrl } from '../gather/useGather.js';
+import { isTakenRecipeName, TAKEN_NAME_MESSAGE } from './mock.js';
 import { useRecipe } from './RecipeContext.jsx';
 
 const KIND_LABEL = { video: '영상', voice: '녹음', memo: '메모 사진' };
@@ -65,7 +66,8 @@ export default function RecipeGatherPage({ status = false }) {
   const location = useLocation();
   const { addMemoPhoto, addPickedVideos, setVoiceRecording, markSource, voice, recipeName, setRecipeName } = useRecipe();
   const name = recipeName.trim();
-  const named = Boolean(name);
+  const taken = isTakenRecipeName(name);
+  const named = Boolean(name) && !taken; // 이미 있는 레시피 이름은 쓸 수 없다
   const [data, setData] = useState(null);
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
@@ -74,9 +76,9 @@ export default function RecipeGatherPage({ status = false }) {
   const [preview, setPreview] = useState(null); // 크게 보는 자료
 
   // 레시피 이름이 바뀌면 그 레시피의 보관함(초대 주소 · 올라온 자료)으로 바뀐다.
-  const load = useCallback(() => (name
+  const load = useCallback(() => (named
     ? fetchCollection(name).then((result) => setData(result)).catch((reason) => setNotice(reason.message || '불러오지 못했어요.'))
-    : Promise.resolve(setData(null))), [name]);
+    : Promise.resolve(setData(null))), [name, named]);
   useEffect(() => {
     setData(null); setPicked({}); setNotice('');
     const timer = setTimeout(load, 300); // 이름을 적는 동안에는 잠깐 기다렸다가 불러온다
@@ -169,6 +171,7 @@ export default function RecipeGatherPage({ status = false }) {
         <label className="album-stage__field">레시피 이름
           <input maxLength="30" value={recipeName} onChange={(event) => setRecipeName(event.target.value)} placeholder="예) 할머니 김치찌개" />
         </label>
+        {taken && <p className="album-stage__error" role="alert">{TAKEN_NAME_MESSAGE}</p>}
       </section>
   );
 

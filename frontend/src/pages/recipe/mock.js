@@ -294,6 +294,14 @@ export const CHAPTERS = [
     { id: 6, name: '갈비찜', by: '할머니' },
   ] },
 ];
+// 이미 있는 레시피 이름인지. 내가 만드는 레시피(1번 자리)는 빼고, 목록에 이미 있는 다른 레시피와 같은 이름은 못 쓴다. (띄어쓰기는 무시)
+const nameKey = (name) => String(name ?? '').replace(/\s+/g, '');
+export const isTakenRecipeName = (name) => {
+  const key = nameKey(name);
+  return Boolean(key) && CHAPTERS.some((c) => c.items.some((r) => r.id !== 1 && nameKey(r.name) === key));
+};
+export const TAKEN_NAME_MESSAGE = '이미 있는 레시피 이름이에요. 다른 이름을 적어 주세요.';
+
 export const STATUS = {
   done: ['완료', 'ok'],
   check: ['확인 필요', 'warn'],
