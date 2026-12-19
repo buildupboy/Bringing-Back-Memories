@@ -297,10 +297,18 @@ export function RecipeProvider({ children }) {
       const k = free.findIndex((f) => name && (f.name === name || f.name.includes(name) || name.includes(f.name)));
       return k >= 0 ? free.splice(k, 1)[0].id : '';
     };
+    // 메모에 숫자·단위로 정확히 적힌 양이 있으면 영상에서 짐작해 둔 '확인 필요' 계량 대신 메모의 양을 쓴다 (그 계량은 승인 처리)
+    const settled = [];
     setIngredients(m.ingredients.map((x) => {
-      const id = x.id || (x.from.includes('메모') ? take(x.name) : '');
+      const fromMemo = x.from.includes('메모');
+      if (fromMemo && isExactAmount(x.amount)) {
+        if (x.id) settled.push(x.id);
+        return { name: x.name, amount: x.amount, src: x.from.join('·') || '메모' };
+      }
+      const id = x.id || (fromMemo ? take(x.name) : '');
       return { ...(id ? { id } : {}), name: x.name, amount: x.amount || undefined, src: x.from.join('·') || '영상' };
     }));
+    if (settled.length) setMeasures((list) => list.map((ms) => (settled.includes(ms.id) ? { ...ms, status: 'approved' } : ms)));
     setSteps(m.steps.map((x) => ({ t: x.t, at: x.at, em: false })));
     if (m.servings) setServings(m.servings);
     setListsFrom('merged');
