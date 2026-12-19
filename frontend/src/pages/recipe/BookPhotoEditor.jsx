@@ -66,7 +66,6 @@ export default function BookPhotoEditor({ spread, data, dataOf, book, spreads, p
   // 사진 고르는 목록: 이 레시피의 사진 + 이미 이 쪽에 넣은 사진. (다른 레시피에 올린 사진은 이 레시피에 보이지 않는다)
   const mine = new Set(slots.filter(Boolean).map((slot) => slot.id));
   const tray = (data.trayLibrary ?? library).concat(library.filter((item) => mine.has(item.id) && !(data.trayLibrary ?? library).some((x) => x.id === item.id)));
-  const unusedCount = tray.filter((item) => !locations.has(item.id)).length;
   const visibleTray = unusedOnly ? tray.filter((item) => !locations.has(item.id)) : tray;
 
   const assign = (slot, index = photoIndex) => {
@@ -99,7 +98,6 @@ export default function BookPhotoEditor({ spread, data, dataOf, book, spreads, p
         <h2>선택한 칸 · {photoIndex + 1}번</h2>
         <div className="album-stage__summary album-editor__selection-summary"><span>{photo?.label ?? '빈 공간'}</span><strong>{photo ? '사진 배치됨' : '사진 없음'}</strong></div>
         <div className="album-stage__actions">
-          <SubtleButton onClick={() => inputRef.current?.click()}>＋ 사진 추가하기</SubtleButton>
           <SubtleButton disabled={!tray.some((item) => item.id !== selected?.id)} onClick={() => { setReplacement(''); setSheet('replace'); }}>사진 교체</SubtleButton>
           <SubtleButton disabled={!selected} onClick={() => assign(null)}>칸에서 빼기</SubtleButton>
           <SubtleButton disabled={!selected || !targets.length} onClick={openMove}>페이지 이동</SubtleButton>
@@ -107,7 +105,7 @@ export default function BookPhotoEditor({ spread, data, dataOf, book, spreads, p
         </div>
       </section>
       <section className="album-stage__section album-editor__tray">
-        <div className="album-editor__tray-head"><h2>사진 트레이</h2><button type="button" className={unusedOnly ? 'is-selected' : ''} aria-pressed={unusedOnly} onClick={() => setUnusedOnly(!unusedOnly)}>안 쓴 사진 {unusedCount}장만</button></div>
+        <div className="album-editor__tray-head"><h2>사진 트레이</h2><button type="button" className={unusedOnly ? 'is-selected' : ''} aria-pressed={unusedOnly} onClick={() => setUnusedOnly(!unusedOnly)}>{unusedOnly ? '전체 보기' : '안 쓴 사진만 보기'}</button></div>
         {tray.length > 0 && <p className="album-stage__muted">{canDrop ? '사진을 누르거나 끌어 원하는 칸에 놓을 수 있어요.' : '사진을 누르면 선택한 칸에 들어가요.'}</p>}
         <div className="album-editor__tray-strip">
           {visibleTray.length ? visibleTray.map((item) => {
