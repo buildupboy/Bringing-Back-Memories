@@ -85,6 +85,7 @@ export default function BookCanvasBox({ id, frame, edit, selected, label, onSele
       <div ref={contentRef} className="r-book-box__content">
         {photo ? children : <div ref={innerRef} style={{ zoom: frame.fontScale ?? 1, textAlign: frame.align }}>{children}</div>}
       </div>
+      {edit && selected && canMove && !slotDrag && <span aria-hidden="true" className="r-book-box__move" />}
       {edit && selected && canMove && !slotDrag && <span aria-hidden="true" data-book-resize className="r-book-box__resize" />}
       {edit && selected && !photo && overflow && <span className="r-book-box__warning" role="status">글이 일부 잘려요</span>}
     </div>

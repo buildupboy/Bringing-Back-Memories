@@ -297,9 +297,10 @@ function Photo({ src, label, contain, crop }) {
 }
 
 // 나눈 글 한 조각을 그린다
-function PartView({ part, d, big }) {
+function PartView({ part, d, big, section = 'all' }) {
   if (!part) return null;
   if (part.prose !== undefined) {
+    if (section === 'steps') return null;
     return (
       <>
         {part.title && <div style={{ fontFamily: SERIF, fontWeight: 700, fontSize: 20, color: C.dark, marginBottom: 10 }}>{d.title}</div>}
@@ -311,14 +312,14 @@ function PartView({ part, d, big }) {
   }
   return (
     <>
-      {part.title && (
+      {section !== 'steps' && part.title && (
         <>
           <div style={{ fontFamily: SERIF, fontWeight: 700, fontSize: big ? 22 : 22, lineHeight: '28px', color: C.dark }}>{d.title}</div>
           {d.meta && <div style={{ fontSize: 12, color: C.mute, lineHeight: '18px' }}>{d.meta}</div>}
           <div style={{ height: 1, background: C.line, margin: '10px 0 11px' }} />
         </>
       )}
-      {part.ing.length > 0 && (
+      {section !== 'steps' && part.ing.length > 0 && (
         <>
           <div style={{ fontSize: 11, fontWeight: 800, color: C.terra, height: H.ingHdr, lineHeight: '16px' }}>{part.title || part.ingHdr ? '재료' : ''}</div>
           {part.ing.map((x, i) => (
@@ -328,9 +329,9 @@ function PartView({ part, d, big }) {
           ))}
         </>
       )}
-      {part.steps.length > 0 && (
+      {section !== 'head' && part.steps.length > 0 && (
         <>
-          <div style={{ fontSize: 11, fontWeight: 800, color: C.terra, height: H.stepHdr, lineHeight: `${H.stepHdr + 10}px` }}>만드는 법</div>
+          <div style={{ fontSize: 11, fontWeight: 800, color: C.terra, height: section === 'steps' ? 22 : H.stepHdr, lineHeight: section === 'steps' ? '16px' : `${H.stepHdr + 10}px` }}>만드는 법</div>
           {part.steps.map((s) => (
             <div key={s.n} style={{ fontSize: 12, lineHeight: '19px', color: C.dark, display: 'flex', gap: 6, marginBottom: 4 }}><b style={{ color: C.terra, flex: 'none', width: 12 }}>{s.n}</b><span>{s.t}</span></div>
           ))}
@@ -378,6 +379,15 @@ function Pages({ spread, d, edit, sel, onSlot, onBoxChange, onPhotoSwap, photoPi
     );
     return <PartView part={side === 'left' ? flow.L : flow.R} d={d} />;
   };
+  const partOf = (side) => (side === 'left' ? flow.L : flow.R);
+  // 재료와 만드는 법을 따로 옮길 수 있게 두 상자로 나눈다 (표지·한마디·이어지는 쪽 같은 글은 그대로)
+  const splitOf = (side) => {
+    const part = partOf(side);
+    if ((quote) || (spread.template === 'story' && side === 'left') || !part || part.prose !== undefined) return null;
+    if (!part.ing.length || !part.steps.length) return null;
+    const headPx = (part.title ? titleH(d) : 0) + H.ingHdr + part.ing.length * H.ingRow + 8;
+    return { part, headPct: Math.min(headPx / pageH * 100, text[side].h - 12) };
+  };
   const renderText = (id, frame, label, content, side) => (
     <BookCanvasBox key={id} id={id} frame={{ ...frame, ...spread.boxFrames?.[id] }} edit={edit} selected={sel === id} canMove={Boolean(onBoxChange)}
       label={label} onSelect={() => onSlot?.('text', id, side)} onChange={onBoxChange}>
@@ -408,8 +418,17 @@ function Pages({ spread, d, edit, sel, onSlot, onBoxChange, onPhotoSwap, photoPi
         );
       })}
       {continuation && <div style={{ position: 'absolute', left: PAD, top: PAD, fontSize: 10.5, color: C.mute }}>{d?.title} · 이어서</div>}
-      {text[side] && renderText(`text:${side}`, text[side], side === 'left' ? '왼쪽 레시피 글상자' : '오른쪽 레시피 글상자', textOfSide(side), side)}
-      {(spread.textBoxes ?? []).filter((item) => item.side === side).map((item) => renderText(
+      {text[side] && (() => {
+        const sp = splitOf(side);
+        const hide = spread.hiddenText ?? {};
+        if (!sp) return !hide[`text:${side}`] && renderText(`text:${side}`, text[side], side === 'left' ? '왼쪽 레시피 글상자' : '오른쪽 레시피 글상자', textOfSide(side), side);
+        const f = text[side];
+        return <>
+          {!hide[`text:${side}`] && renderText(`text:${side}`, { ...f, h: sp.headPct }, '재료 글상자', <PartView part={sp.part} d={d} section="head" />, side)}
+          {!hide[`text:${side}:steps`] && renderText(`text:${side}:steps`, { ...f, y: f.y + sp.headPct, h: f.h - sp.headPct }, '만드는 법 글상자', <PartView part={sp.part} d={d} section="steps" />, side)}
+        </>;
+      })()}
+      {(spread.textBoxes ?? []).filter((item) => item.side === side && !(spread.hiddenText ?? {})[item.id]).map((item) => renderText(
         item.id, NEW_TEXT_FRAME, '추가 글상자',
         <div className="r-book-box__text" style={{ fontFamily: SERIF, color: C.dark }}>{item.text || (edit ? '추가 글' : '')}</div>, side,
       ))}

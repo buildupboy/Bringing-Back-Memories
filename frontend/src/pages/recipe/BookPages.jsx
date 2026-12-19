@@ -315,6 +315,7 @@ export function BookPreviewPage() {
             {slots.some(Boolean) ? slots.map((slot, i) => slot && (
               <article key={i}><strong>{data.photoLibrary.find((photo) => photo.id === slot.id)?.label ?? '사진'}</strong><small>{i + 1}번 칸</small></article>
             )) : <p className="album-stage__muted">이 페이지에 배치한 사진이 없어요.</p>}
+            <SubtleButton onClick={() => navigate('/recipe/book/edit', { state: { ...pageState, addPhoto: true } })}>＋ 사진 추가하기</SubtleButton>
           </div>
         </details>
       </>}
@@ -365,6 +366,7 @@ export function BookEditPage() {
   const [tab, setTab] = useState(state?.tab ?? '사진');
   const [leaveAsk, setLeaveAsk] = useState(false);
   const [moved, setMoved] = useState(''); // 방금 한 작업 결과 ("계란말이를 4–5쪽으로 옮겼어요", "QR을 만들어 이 쪽에 넣었어요")
+  const [clip, setClip] = useState(null); // 복사·잘라낸 글
   const [freePlacement, setFreePlacement] = useState(false);
   const [trayDropTarget, setTrayDropTarget] = useState(null);
   const [photoIndex, setPhotoIndex] = useState(0);
@@ -380,6 +382,13 @@ export function BookEditPage() {
       const nextIndex = next.findIndex((spread) => spread.id === raw[at]?.id);
       if (nextIndex >= 0) selectPage(nextIndex, reading.side);
     }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!state?.addPhoto) return undefined;
+    // '사진 추가하기'로 들어오면 사진 트레이로 바로 내려 준다
+    const t = setTimeout(() => document.querySelector('.album-editor__tray')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 250);
+    setMoved('아래 ‘＋ 기기에서 사진 추가’를 눌러 사진을 넣어 주세요');
+    return () => clearTimeout(t);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!state?.placed) return;
@@ -510,9 +519,10 @@ export function BookEditPage() {
   const photoFrame = { ...photos[selectedPhoto]?.frame, ...cur.boxFrames?.[`photo:${selectedPhoto}`] };
   const primaryTextSide = reading.side ?? (cur.template === 'quote' ? 'left' : 'right');
   const storedText = textSelection?.spreadId === cur.id && (!reading.side || textSelection.side === reading.side) ? textSelection : null;
-  const selectedText = storedText && (textBoxes.some((box) => box.id === storedText.id) || (storedText.id === `text:${storedText.side}` && builtInText[storedText.side]))
+  const hiddenText = cur.hiddenText ?? {};
+  const selectedText = storedText && !hiddenText[storedText.id] && (textBoxes.some((box) => box.id === storedText.id) || ((storedText.id === `text:${storedText.side}` || storedText.id === `text:${storedText.side}:steps`) && builtInText[storedText.side]))
     ? storedText.id
-    : builtInText[primaryTextSide] ? `text:${primaryTextSide}` : textBoxes.find((box) => box.side === primaryTextSide)?.id;
+    : builtInText[primaryTextSide] && !hiddenText[`text:${primaryTextSide}`] ? `text:${primaryTextSide}` : textBoxes.find((box) => box.side === primaryTextSide && !hiddenText[box.id])?.id;
   const selectedExtra = textBoxes.find((box) => box.id === selectedText);
   const onSlot = (slot, id, side) => {
     setTab(SLOT_TAB[slot]);
@@ -525,11 +535,11 @@ export function BookEditPage() {
     delete next[id];
     update({ boxFrames: next });
   };
-  const addText = (side) => {
+  const addText = (side, text = '') => {
     const id = newId('text-');
     const offset = textBoxes.filter((box) => box.side === side).length % 5;
     update({
-      textBoxes: [...textBoxes, { id, side, text: '' }],
+      textBoxes: [...textBoxes, { id, side, text }],
       boxFrames: { ...cur.boxFrames, [id]: { x: 18 + offset * 2, y: 68 - offset * 5 } },
     });
     onSlot('text', id, side);
@@ -540,6 +550,28 @@ export function BookEditPage() {
     update({ textBoxes: textBoxes.filter((box) => box.id !== id), boxFrames: next });
     setTextSelection(null);
   };
+  // 글상자의 글을 그대로 글자로 뽑는다 (복사·잘라내기용)
+  const plainOf = (id) => {
+    const extra = textBoxes.find((box) => box.id === id);
+    if (extra) return extra.text;
+    const m = String(id).match(/^text:(left|right)(:steps)?$/);
+    const part = m && (m[1] === 'left' ? cur.flow?.L : cur.flow?.R);
+    if (!part) return '';
+    if (part.prose !== undefined) return part.prose;
+    const ing = part.ing.map((x) => `${x.name} ${x.amount ?? ''}`.trim()).join('\n');
+    const steps = part.steps.map((x) => `${x.n}. ${x.t}`).join('\n');
+    const split = part.ing.length > 0 && part.steps.length > 0 && cur.template !== 'quote';
+    if (m[2]) return steps;
+    return [part.title ? d?.title : '', split ? ing : [ing, steps].filter(Boolean).join('\n')].filter(Boolean).join('\n');
+  };
+  const selSide = selectedExtra?.side ?? (String(selectedText ?? '').match(/^text:(left|right)/)?.[1]) ?? reading.side ?? 'right';
+  const copySel = () => { setClip(plainOf(selectedText)); setMoved('글을 복사했어요. 붙여넣기를 누르면 새 글상자로 들어가요'); };
+  const eraseSel = () => {
+    if (selectedExtra) removeText(selectedText);
+    else update({ hiddenText: { ...hiddenText, [selectedText]: true } });
+    setTextSelection(null);
+  };
+  const cutSel = () => { setClip(plainOf(selectedText)); eraseSel(); setMoved('글을 잘라냈어요. 붙여넣기를 누르면 다시 넣을 수 있어요'); };
   const chooseTab = (next) => {
     setTab(next);
     if (reading.mode !== 'single' || isCont) return;
@@ -657,7 +689,17 @@ export function BookEditPage() {
                 {reading.side ? '＋ 글상자 추가' : side === 'left' ? '＋ 왼쪽 글상자' : '＋ 오른쪽 글상자'}
               </Btn>)}
             </div>
+            {(clip !== null || Object.keys(hiddenText).length > 0) && <div className="r-chips">
+              {clip !== null && <Btn kind="line" small onClick={() => addText(selSide, clip)}>붙여넣기</Btn>}
+              {Object.keys(hiddenText).length > 0 && <Btn kind="ghost" small onClick={() => update({ hiddenText: {} })}>지운 글상자 되돌리기</Btn>}
+            </div>}
             {selectedText && <div className="r-card r-book-edit-panel">
+              <div className="r-chips" role="group" aria-label="글상자 편집">
+                <Btn kind="line" small onClick={cutSel}>잘라내기</Btn>
+                <Btn kind="line" small onClick={copySel}>복사</Btn>
+                <Btn kind="line" small disabled={clip === null} onClick={() => addText(selSide, clip)}>붙여넣기</Btn>
+                <Btn kind="ghost" small onClick={eraseSel}>지우기</Btn>
+              </div>
               {selectedExtra && <label className="r-book-field">글상자 내용
                 <textarea className="r-field" rows={3} maxLength={200} value={selectedExtra.text} onChange={(event) => update({
                   textBoxes: textBoxes.map((box) => box.id === selectedText ? { ...box, text: event.target.value } : box),
@@ -678,17 +720,11 @@ export function BookEditPage() {
             {!isCont && !selectedExtra && (cur.template === 'steps' ? (
               <p className="r-small">이 배치는 재료와 만드는 법을 그대로 보여줘요. 다른 글을 넣으려면 레이아웃을 바꿔 주세요.</p>
             ) : (
-              [
-                ['recipe', '재료와 만드는 법', '레시피를 정리한 내용', cur.template !== 'quote' && cur.template !== 'story'],
-                ['story', '가족 이야기', d?.stories.length ? `${d.stories.length}개 중 골라요` : '이 레시피에 쓴 이야기가 없어요', cur.template !== 'quote' && Boolean(d?.stories.length)],
-                ['quote', '가족이 한 말', d?.quote ? `“${d.quote.slice(0, 22)}…”` : '영상·녹음에서 찾은 말이 없어요', Boolean(d?.quote)],
-                ['custom', '직접 쓰기', '원하는 글을 써 넣어요', true],
-              ].map(([m, name, sub, ok]) => (
-                <button key={m} type="button" disabled={!ok} className={`r-opt ${cur.text.mode === m ? 'is-on' : ''}`} onClick={() => update({ text: { ...cur.text, mode: m } })}>
-                  <span className="r-grow"><span className="r-opt__t">{name}</span><span className="r-small">{sub}</span></span>
-                  {cur.text.mode === m && <Icon name="check" />}
-                </button>
-              ))
+              <button type="button" className={`r-opt ${cur.text.mode === 'custom' ? 'is-on' : ''}`}
+                onClick={() => update({ text: { ...cur.text, mode: cur.text.mode === 'custom' ? 'recipe' : 'custom' } })}>
+                <span className="r-grow"><span className="r-opt__t">직접 쓰기</span><span className="r-small">{cur.text.mode === 'custom' ? '다시 누르면 레시피 내용으로 돌아가요' : '원하는 글을 써 넣어요'}</span></span>
+                {cur.text.mode === 'custom' && <Icon name="check" />}
+              </button>
             ))}
             {!isCont && !selectedExtra && cur.template !== 'steps' && cur.text.mode === 'story' && d?.stories.length > 1 && (
               <div className="r-chips">

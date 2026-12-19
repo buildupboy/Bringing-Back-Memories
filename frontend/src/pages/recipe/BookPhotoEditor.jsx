@@ -99,6 +99,7 @@ export default function BookPhotoEditor({ spread, data, dataOf, book, spreads, p
         <h2>선택한 칸 · {photoIndex + 1}번</h2>
         <div className="album-stage__summary album-editor__selection-summary"><span>{photo?.label ?? '빈 공간'}</span><strong>{photo ? '사진 배치됨' : '사진 없음'}</strong></div>
         <div className="album-stage__actions">
+          <SubtleButton onClick={() => inputRef.current?.click()}>＋ 사진 추가하기</SubtleButton>
           <SubtleButton disabled={!tray.some((item) => item.id !== selected?.id)} onClick={() => { setReplacement(''); setSheet('replace'); }}>사진 교체</SubtleButton>
           <SubtleButton disabled={!selected} onClick={() => assign(null)}>칸에서 빼기</SubtleButton>
           <SubtleButton disabled={!selected || !targets.length} onClick={openMove}>페이지 이동</SubtleButton>
