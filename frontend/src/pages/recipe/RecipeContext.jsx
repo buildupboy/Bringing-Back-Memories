@@ -51,6 +51,24 @@ export function RecipeProvider({ children }) {
     });
   };
 
+  // 영상 한 개 · 메모 사진 한 장만 뺀다. 마지막 하나였으면 그 자료 종류도 '담음'에서 뺀다.
+  const removePickedVideo = (id) => {
+    setGapDone(false);
+    setPickedVideosState((prev) => {
+      prev.filter((v) => v.id === id).forEach((v) => URL.revokeObjectURL(v.url));
+      const next = prev.filter((v) => v.id !== id);
+      if (!next.length) setSources((s) => ({ ...s, video: false }));
+      return next;
+    });
+  };
+  const removeOneMemoPhoto = (id) => {
+    setMemoPhotos((list) => {
+      list.filter((p) => p.id === id).forEach((p) => URL.revokeObjectURL(p.url));
+      const next = list.filter((p) => p.id !== id);
+      if (!next.length) setSources((s) => ({ ...s, memo: false }));
+      return next;
+    });
+  };
   // '지금까지 담은 자료'에서 한 가지를 통째로 뺀다: 영상 · 메모 · 글 · 녹음
   const removeSource = (k) => {
     if (k === 'video') { setGapDone(false); setPickedVideosState((prev) => { prev.forEach((v) => URL.revokeObjectURL(v.url)); return []; }); }
@@ -596,6 +614,8 @@ export function RecipeProvider({ children }) {
       writtenText,
       setWrittenText,
       removeSource,
+      removePickedVideo,
+      removeOneMemoPhoto,
       servings,
       sourceLabel,
       videoCount,

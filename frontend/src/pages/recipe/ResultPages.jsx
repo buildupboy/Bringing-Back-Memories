@@ -351,12 +351,14 @@ function Lightbox({ item, onClose }) {
 
 // 담긴 자료 시트: 영상·메모 사진은 작은 썸네일로 보이고, 누르면 크게(라이트박스) 열린다.
 export function SourcesSheet({ open, onClose, pickedVideos, focus, sources, voice }) {
-  const { writtenText, memoPhotos, memoReading } = useRecipe();
+  const { writtenText, memoPhotos, memoReading, removeSource, removePickedVideo, removeOneMemoPhoto } = useRecipe();
+  const ask = (what, fn) => { if (window.confirm(`${what}을(를) 이 레시피에서 뺄까요?`)) fn(); };
+  const delStyle = { color: 'var(--danger)', fontSize: 13, padding: '6px 4px', flex: 'none' };
   const hl = (on) => (on ? { boxShadow: 'inset 0 0 0 2px var(--r-dark)' } : undefined); // 태그에서 열면 해당 자료를 강조 (안쪽 테두리라 스크롤 영역에 잘리지 않는다)
   const [big, setBig] = useState(null); // 크게 보는 사진·영상
   // 앨범에서 고른 영상이 있으면 그 영상들을, 없으면 샘플 영상 이름을 보여준다(재생은 고른 영상만 가능)
   const videos = pickedVideos.length
-    ? pickedVideos.map((v) => ({ name: v.name, sub: `${(v.size / 1024 / 1024).toFixed(1)}MB`, url: v.url }))
+    ? pickedVideos.map((v) => ({ id: v.id, name: v.name, sub: `${(v.size / 1024 / 1024).toFixed(1)}MB`, url: v.url }))
     : SOURCES.videos.map((v) => ({ name: v.name, sub: `${v.len} · ${v.note}`, url: null }));
   const none = !sources.video && !sources.memo && !sources.voice && !sources.write;
   const thumb = { width: 56, height: 56, borderRadius: 10, objectFit: 'cover', background: '#000', display: 'block', flex: 'none' };
@@ -369,8 +371,8 @@ export function SourcesSheet({ open, onClose, pickedVideos, focus, sources, voic
             <>
               <h3 className="r-h3">영상 {videos.length}개</h3>
               {videos.map((v, i) => (
+                <div key={v.name + i} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <button
-                  key={v.name + i}
                   type="button"
                   className="r-card r-row"
                   style={{ textAlign: 'left', gap: 12, ...hl(focus.includes('영상')) }}
@@ -384,6 +386,8 @@ export function SourcesSheet({ open, onClose, pickedVideos, focus, sources, voic
                     <span className="r-small">{v.url ? `${v.sub} · 눌러서 크게 보기` : `${v.sub} · 샘플 자료라 재생할 영상이 없어요`}</span>
                   </span>
                 </button>
+                {v.id && <button type="button" aria-label={`${v.name} 삭제`} style={delStyle} onClick={() => ask(`영상 '${v.name}'`, () => removePickedVideo(v.id))}>삭제</button>}
+                </div>
               ))}
             </>
           )}
@@ -394,12 +398,15 @@ export function SourcesSheet({ open, onClose, pickedVideos, focus, sources, voic
                 <div className="r-card" style={{ display: 'flex', flexDirection: 'column', gap: 10, ...hl(focus.includes('메모')) }}>
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                     {memoPhotos.map((m, i) => (
-                      <button key={m.id} type="button" aria-label={`메모 사진 ${i + 1} 크게 보기`} onClick={() => setBig({ kind: 'photo', url: m.url, title: `손글씨 메모 ${i + 1}` })} style={{ padding: 0 }}>
-                        <img src={m.url} alt={`메모 사진 ${i + 1}`} style={{ width: 64, height: 84, objectFit: 'cover', borderRadius: 8, display: 'block' }} />
-                      </button>
+                      <div key={m.id} style={{ display: 'grid', gap: 2, justifyItems: 'center' }}>
+                        <button type="button" aria-label={`메모 사진 ${i + 1} 크게 보기`} onClick={() => setBig({ kind: 'photo', url: m.url, title: `손글씨 메모 ${i + 1}` })} style={{ padding: 0 }}>
+                          <img src={m.url} alt={`메모 사진 ${i + 1}`} style={{ width: 64, height: 84, objectFit: 'cover', borderRadius: 8, display: 'block' }} />
+                        </button>
+                        <button type="button" aria-label={`메모 사진 ${i + 1} 삭제`} style={delStyle} onClick={() => ask(`메모 사진 ${i + 1}`, () => removeOneMemoPhoto(m.id))}>삭제</button>
+                      </div>
                     ))}
                   </div>
-                  <p className="r-small">사진을 누르면 크게 볼 수 있어요</p>
+                  <p className="r-small">사진을 누르면 크게 보고, 아래 삭제로 한 장씩 뺄 수 있어요</p>
                   {memoReading?.ingredients?.length > 0 && (
                     <p className="r-small">읽은 재료 · {memoReading.ingredients.map((x) => x.name || x.raw).join(', ')}</p>
                   )}
@@ -419,7 +426,7 @@ export function SourcesSheet({ open, onClose, pickedVideos, focus, sources, voic
           )}
           {sources.voice && (
             <>
-              <h3 className="r-h3">녹음 1개</h3>
+              <h3 className="r-h3" style={{ display: 'flex', justifyContent: 'space-between' }}>녹음 1개 <button type="button" style={delStyle} onClick={() => ask('녹음', () => removeSource('voice'))}>삭제</button></h3>
               <div className="r-card" style={{ display: 'flex', flexDirection: 'column', gap: 8, ...hl(focus.includes('녹음')) }}>
                 <span className="r-row"><span className="r-thumb"><Icon name="mic" /></span><b>말로 설명한 녹음</b></span>
                 {voice ? <audio src={voice.url} controls style={{ width: '100%' }} /> : <p className="r-small">녹음 파일을 불러올 수 없어요.</p>}
@@ -429,7 +436,7 @@ export function SourcesSheet({ open, onClose, pickedVideos, focus, sources, voic
           )}
           {sources.write && (
             <>
-              <h3 className="r-h3">직접 쓴 글</h3>
+              <h3 className="r-h3" style={{ display: 'flex', justifyContent: 'space-between' }}>직접 쓴 글 <button type="button" style={delStyle} onClick={() => ask('직접 쓴 글', () => removeSource('write'))}>삭제</button></h3>
               <div className="r-card" style={{ display: 'flex', flexDirection: 'column', gap: 6, ...hl(focus.includes('글')) }}>
                 <span className="r-row">
                   <span className="r-thumb"><Icon name="lines" /></span>
