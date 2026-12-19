@@ -13,6 +13,28 @@ import { INGREDIENTS, PROCESS_STEPS, SOURCES, STEPS, UNITS } from './mock.js';
 import { Badge, Body, Btn, Foot, Icon, RHeader, Screen } from './ui.jsx';
 
 /* ---------- R-04 ---------- */
+// AI 가 합친 결과에 손글씨 메모의 재료·양이 빠지거나 영상의 추정 양에 밀렸으면 메모 내용으로 바로잡는다.
+// 메모에 적힌 양은 가족이 직접 쓴 기록이라 영상에서 짐작한 양보다 우선한다. 합친 결과에 없는 메모 재료는 덧붙인다.
+const sameName = (a, b) => Boolean(a && b) && (a === b || a.includes(b) || b.includes(a));
+export function withMemo(merged, memo) {
+  const list = merged.ingredients.map((x) => ({ ...x, from: [...(x.from ?? [])] }));
+  for (const mi of memo.ingredients ?? []) {
+    const name = String(mi.name || mi.raw || '').trim();
+    const amount = String(mi.written || mi.estimate || '').trim();
+    if (!name) continue;
+    const hit = list.find((x) => sameName(x.name, name));
+    if (hit) {
+      if (amount) hit.amount = amount;
+      if (!hit.from.includes('메모')) hit.from.push('메모');
+    } else {
+      list.push({ id: '', name, amount, from: ['메모'] });
+    }
+  }
+  // 조리 순서는 AI 가 문장을 다듬어 합치므로 덧붙이면 겹친다. 합친 결과에 순서가 하나도 없을 때만 메모 순서를 쓴다.
+  const steps = merged.steps.length ? merged.steps : (memo.steps ?? []).filter(Boolean).map((t) => ({ t, at: '', from: ['메모'] }));
+  return { ...merged, servings: merged.servings || memo.servings || '', ingredients: list, steps };
+}
+
 export function ProcessingPage() {
   const navigate = useNavigate();
   const {
@@ -83,15 +105,18 @@ export function ProcessingPage() {
           written: written ?? undefined,
           spoken: spoken || undefined,
         });
-        applyMerged(m);
+        applyMerged(mr ? withMemo(m, mr) : m);
       } catch {
         if (fromVideo) {
           // 합치기만 실패했으면 영상에서 읽은 그대로 보여준다
-          applyMerged({
+          const base = {
             servings: vr.servings,
             ingredients: fromVideo.ingredients.map((x) => ({ ...x, from: ['영상'] })),
             steps: fromVideo.steps.map((x) => ({ ...x, from: ['영상'] })),
-          });
+          };
+          applyMerged(mr ? withMemo(base, mr) : base);
+        } else if (mr) {
+          applyMerged(withMemo({ servings: '', ingredients: [], steps: [] }, mr)); // 합치기가 실패해도 메모에서 읽은 내용은 넣는다
         } else if (!hasMock && !written) {
           applyMerged({ servings: '', ingredients: [], steps: [] }); // 샘플 재료가 남지 않게 비운다
         }
