@@ -74,6 +74,7 @@ export default function RecipeGatherPage({ status = false }) {
   const [picked, setPicked] = useState({}); // { [itemId]: true } 레시피에 담을 자료
   const [saved, setSaved] = useState(readSaved); // { [레시피 이름]: 초대 토큰 }
   const [preview, setPreview] = useState(null); // 크게 보는 자료
+  const [addedCount, setAddedCount] = useState(0); // 이 화면에서 레시피에 담은 자료 수
 
   // 레시피 이름이 바뀌면 그 레시피의 보관함(초대 주소 · 올라온 자료)으로 바뀐다.
   const load = useCallback(() => (named
@@ -155,7 +156,7 @@ export default function RecipeGatherPage({ status = false }) {
         done.push(first.item.id);
       }
       skippedVoice = voices.length > 0 && (Boolean(voice) || voices.length > 1);
-      if (done.length) await markCollectImported(done);
+      if (done.length) { await markCollectImported(done); setAddedCount((n) => n + done.length); }
       setPicked({});
       await load();
       setNotice(`${done.length ? `${done.length}개를 레시피에 담았어요.` : ''}${skippedVoice ? ' 녹음은 레시피 하나에 1개만 담을 수 있어요.' : ''}`.trim());
@@ -180,7 +181,9 @@ export default function RecipeGatherPage({ status = false }) {
   if (status) {
     return (
       <AlbumFlowFrame {...frame} title="자료 수집 현황" intro="함께 모은 자료를 확인하고 레시피에 담아 보세요."
-        footer={<AlbumButton disabled={!chosen.length || busy || !named} onClick={importChosen}>{busy ? '담는 중…' : !named ? '레시피 이름을 먼저 적어 주세요' : chosen.length ? `${chosen.length}개 레시피에 담기` : '담을 자료를 골라 주세요'}</AlbumButton>}>
+        footer={chosen.length || !addedCount
+          ? <AlbumButton disabled={!chosen.length || busy || !named} onClick={importChosen}>{busy ? '담는 중…' : !named ? '레시피 이름을 먼저 적어 주세요' : chosen.length ? `${chosen.length}개 레시피에 담기` : '담을 자료를 골라 주세요'}</AlbumButton>
+          : <AlbumButton onClick={() => navigate('/recipe/collect')}>레시피로 돌아가기 ({addedCount}개 담음)</AlbumButton>}>
         {nameCard}
         <section className="card card--dark gather-hero">
           <p className="gather-hero__eyebrow on-dark-accent">{people.length}명이 함께 모았어요</p>
