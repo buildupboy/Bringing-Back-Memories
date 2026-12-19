@@ -51,6 +51,15 @@ export function RecipeProvider({ children }) {
     });
   };
 
+  // '지금까지 담은 자료'에서 한 가지를 통째로 뺀다: 영상 · 메모 · 글 · 녹음
+  const removeSource = (k) => {
+    if (k === 'video') { setGapDone(false); setPickedVideosState((prev) => { prev.forEach((v) => URL.revokeObjectURL(v.url)); return []; }); }
+    if (k === 'memo') setMemoPhotos((list) => { list.forEach((p) => URL.revokeObjectURL(p.url)); return []; });
+    if (k === 'voice') setVoiceState((prev) => { if (prev?.url) URL.revokeObjectURL(prev.url); return null; });
+    if (k === 'write') setWrittenText(null);
+    setSources((s) => ({ ...s, [k]: false }));
+  };
+
   // 앱에서 찍은 영상을 기존 영상 뒤에 덧붙인다 (앨범에서 고를 때의 setPickedVideos 는 통째로 바꾼다)
   const addPickedVideos = (files) => {
     setGapDone(false);
@@ -586,6 +595,7 @@ export function RecipeProvider({ children }) {
       applyMerged,
       writtenText,
       setWrittenText,
+      removeSource,
       servings,
       sourceLabel,
       videoCount,

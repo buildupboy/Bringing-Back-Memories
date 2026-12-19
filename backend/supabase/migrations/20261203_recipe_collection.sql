@@ -29,7 +29,7 @@ create table if not exists public.recipe_contributions (
   invite_id uuid references public.recipe_collect_invites(id) on delete set null,
   guest_id uuid not null,                          -- 올린 사람 한 명을 구분하는 값 (기기에 저장)
   contributor_name text not null,
-  kind text not null check (kind in ('video', 'voice', 'memo')),
+  kind text not null check (kind in ('video', 'voice', 'memo', 'photo')), -- photo: 책에 넣을 사진
   bucket text not null,
   path text not null,
   file_name text,
@@ -39,6 +39,9 @@ create table if not exists public.recipe_contributions (
   imported_at timestamptz,                         -- 소유자가 레시피로 가져간 시각
   created_at timestamptz not null default now()
 );
+-- 예전에 (video, voice, memo)만 허용하던 표에도 photo 를 허용한다. 이미 만든 표라면 이 줄이 제약을 바꿔 준다.
+alter table public.recipe_contributions drop constraint if exists recipe_contributions_kind_check;
+alter table public.recipe_contributions add constraint recipe_contributions_kind_check check (kind in ('video', 'voice', 'memo', 'photo'));
 create index if not exists recipe_contributions_collection_idx on public.recipe_contributions(collection_id, created_at);
 create index if not exists recipe_contributions_guest_idx on public.recipe_contributions(guest_id);
 

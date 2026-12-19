@@ -8,6 +8,7 @@ const KINDS = {
   video: { label: '영상', ext: { 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/ogg': 'ogv', 'video/quicktime': 'mov' } },
   voice: { label: '녹음', ext: { 'audio/webm': 'webm', 'video/webm': 'webm', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a', 'audio/aac': 'aac', 'audio/ogg': 'ogg', 'audio/mpeg': 'mp3', 'audio/wav': 'wav' } },
   memo: { label: '메모 사진', ext: { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/avif': 'avif' } },
+  photo: { label: '책에 넣을 사진', ext: { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/avif': 'avif' } },
 };
 const INVITE_DAYS = 7; // 초대 주소 유효 기간
 const MAX_PER_PERSON = 50; // 참여자 1명당 올릴 수 있는 자료 수

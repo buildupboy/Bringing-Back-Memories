@@ -7,6 +7,7 @@ import '../album/AlbumFlow.css';
 const KINDS = [
   { kind: 'video', label: '요리 영상', hint: '만드는 모습을 찍은 영상', accept: 'video/mp4,video/webm,video/quicktime,video/ogg' },
   { kind: 'voice', label: '말로 설명한 녹음', hint: '레시피를 말로 들려주는 녹음', accept: 'audio/*' },
+  { kind: 'photo', label: '책에 넣을 사진', hint: '완성된 음식, 가족 사진 등 책에 실을 사진', accept: 'image/jpeg,image/png,image/webp,image/gif,image/avif' },
   { kind: 'memo', label: '손글씨 메모 사진', hint: '적어 둔 레시피를 찍은 사진', accept: 'image/jpeg,image/png,image/webp,image/gif,image/avif' },
 ];
 const storeKey = (token) => `re.recipe.guest.${token.slice(0, 16)}`;

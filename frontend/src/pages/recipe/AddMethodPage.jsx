@@ -93,7 +93,7 @@ const SOURCE_OF = { video: 'video', memo: 'memo', write: 'write', voice: 'voice'
 
 export function CollectPage() {
   const navigate = useNavigate();
-  const { recipeTitle, sources, videoCount, pickedVideos, voice, memoPhotos } = useRecipe();
+  const { recipeTitle, sources, videoCount, pickedVideos, voice, memoPhotos, removeSource } = useRecipe();
   const [view, setView] = useState(null); // 눌러서 보는 담은 자료 ('영상'|'메모'|'글'|'녹음')
   const added = [
     sources.video && { k: 'video', f: '영상', t: `영상 ${videoCount}개`, d: '요리 영상' },
@@ -117,7 +117,7 @@ export function CollectPage() {
           {added.length ? (
             <ul className="r-list">
               {added.map((a) => (
-                <li key={a.k}>
+                <li key={a.k} style={{ display: 'grid', gap: 2 }}>
                   {/* 눌러서 담은 자료(영상·메모·글·녹음)를 바로 확인한다 */}
                   <button type="button" className="r-row r-grow" style={{ gap: 10, textAlign: 'left', justifyContent: 'space-between' }} onClick={() => setView(a.f)}>
                     <span className="r-row" style={{ gap: 10 }}>
@@ -126,6 +126,8 @@ export function CollectPage() {
                     </span>
                     <Icon name="chevron" />
                   </button>
+                  <button type="button" className="r-small" aria-label={`${a.t} 삭제`} style={{ justifySelf: 'end', width: 'auto', textAlign: 'right', paddingBlock: 6, color: 'var(--danger)' }}
+                    onClick={() => { if (window.confirm(`'${a.t}'을(를) 이 레시피에서 뺄까요?`)) removeSource(a.k); }}>삭제</button>
                 </li>
               ))}
             </ul>

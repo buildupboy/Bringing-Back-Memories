@@ -9,7 +9,7 @@ export default function FamilyRequestCard() {
   return (
     <div className="r-card r-card--cream">
       <b>가족과 함께 모으기</b>
-      <p className="r-small" style={{ margin: '4px 0 10px' }}>링크를 받은 가족이 로그인 없이 요리 영상, 녹음, 손글씨 메모 사진을 직접 올려요. 모인 자료는 레시피에 바로 담을 수 있어요</p>
+      <p className="r-small" style={{ margin: '4px 0 10px' }}>링크를 받은 가족이 로그인 없이 요리 영상, 녹음, 손글씨 메모, 책에 넣을 사진을 직접 올려요. 모인 자료는 레시피에 바로 담을 수 있어요</p>
       <Btn kind="line" small onClick={() => navigate('/recipe/gather', { state: { from: pathname } })}>함께 모으기</Btn>
     </div>
   );
