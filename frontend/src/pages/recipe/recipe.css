@@ -898,7 +898,8 @@
 /* 책 크기에 따라 표지 비율이 바뀐다 */
 .r-cover-size .album-cover { aspect-ratio: var(--cover-ratio, 3 / 4); }
 .r-spec-preview { display: flex; align-items: center; justify-content: center; gap: 16px; }
-.r-spec-preview > .r-cover-size { flex: 1 1 0; min-width: 0; max-width: 220px; }
+.r-cover-fill, .r-cover-fill .r-cover-size { width: 100%; height: 100%; }
+.r-cover-fill .r-cover-size .album-cover { width: 100%; height: 100%; aspect-ratio: auto; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
 /* 전체 페이지 보기: 한 줄에 두 쪽씩, 표지도 내지 한 쪽과 같은 칸 크기로 두고 표지만 칸 안에서 살짝 줄인다 */
 .r-book-all-pages .r-book-cover-frame { display: grid; place-items: center; border-radius: 3px; background: var(--r-cream); }
 .r-book-all-pages .r-book-cover-frame .album-cover { width: 70%; }

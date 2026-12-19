@@ -200,10 +200,9 @@ export function BookSpecPage() {
       <RHeader title="책 사양" right="1 / 3" onLeft={() => navigate('/recipe/list?pick=1')} />
       <Body>
         <h2 className="r-h1">어떤 책으로 만들까요?</h2>
-        {/* 왼쪽: 표지 디자인(크기에 맞는 비율) · 오른쪽: 고른 표지 종류의 책 모양 */}
+        {/* 고른 크기·표지 종류가 그대로 적용된 책 위에 표지 디자인을 보여 준다 */}
         <div className="r-spec-preview">
-          <RecipeBookCover book={book} library={coverLibrary} />
-          <BookRender book={book} width={96} angle={32} />
+          <BookRender book={book} width={190} angle={16} front={<div className="r-cover-fill"><RecipeBookCover book={book} library={coverLibrary} compact /></div>} />
         </div>
         <div style={{ textAlign: 'center' }}>
           <b>{book.size} · {book.cover}</b>
