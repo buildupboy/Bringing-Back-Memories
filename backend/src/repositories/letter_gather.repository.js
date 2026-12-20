@@ -42,7 +42,7 @@ export async function countSubmissions(inviteId) {
 
 export async function listOwnerSubmissions(ownerId, bookId) {
   return check(await supabase.from('re_letter_gather_submissions')
-    .select('id, invite_id, sender_name, title, author, letter_date, body, image_ref, created_at, re_letter_gather_invites!inner(owner_id, book_title)')
+    .select('id, invite_id, sender_name, title, author, letter_date, body, image_ref, content_type, created_at, re_letter_gather_invites!inner(owner_id, book_title)')
     .eq('re_letter_gather_invites.owner_id', ownerId).eq('re_letter_gather_invites.book_id', bookId).order('created_at', { ascending: false }).limit(200)) ?? [];
 }
 

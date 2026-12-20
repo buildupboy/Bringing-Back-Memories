@@ -9,6 +9,25 @@
 .memory__primary,.memory__secondary { display:flex; align-items:center; justify-content:center; min-height:48px; border-radius:var(--radius-md); font-weight:700; text-align:center; padding:10px 16px; }
 .memory__primary { color:var(--on-primary); background:var(--primary); } .memory__primary:disabled { opacity:.5; } .memory__secondary { border:1px solid var(--border); background:var(--surface); color:var(--ink); }
 .memory__choices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; } .memory__choice { min-height:62px; padding:12px; border:1px solid var(--border); border-radius:var(--radius-md); background:var(--surface); text-align:left; } .memory__choice[aria-pressed=true] { border:2px solid var(--primary); background:var(--primary-soft); }
+.memory__keyring-types { grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.memory__keyring-types .memory__choice { display:grid; min-height:88px; align-content:center; justify-items:center; padding:8px 5px; text-align:center; font-size:clamp(12px,3vw,15px); }
+.keyring-gather { display:grid; gap:10px; }
+.keyring-gather h3,.keyring-gather > p { margin:0; }
+.keyring-gather > p:not(.memory__eyebrow) { color:var(--sub); font-size:12px; line-height:1.55; }
+.keyring-gather__link { display:grid; gap:8px; padding:10px; border:1px solid var(--border); border-radius:10px; overflow-wrap:anywhere; }
+.keyring-gather__link span { font-size:12px; }
+.keyring-gather__items { display:grid; gap:10px; padding-top:10px; border-top:1px solid var(--border); }
+.keyring-gather__item { display:grid; gap:8px; padding:12px; border:1px solid var(--border); border-radius:12px; background:var(--surface); }
+.keyring-gather__item-title { display:grid; gap:3px; }
+.keyring-gather__item-title small,.keyring-gather__items > p { color:var(--sub); font-size:12px; }
+.keyring-gather__item img,.keyring-gather__item video { width:100%; max-height:240px; object-fit:contain; border-radius:8px; background:var(--bg); }
+.keyring-gather__item audio { width:100%; }
+.keyring-gather__letter,.memory__received-letter { margin:0; padding:14px; border-left:3px solid var(--primary); background:var(--primary-soft); white-space:pre-wrap; }
+.keyring-gather__message { margin:0; color:var(--primary); font-size:12px; }
+.keyring-gather__invite-types { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
+.keyring-gather__invite-types p { grid-column:1/-1; margin:0; font-size:13px; font-weight:700; }
+.keyring-gather__invite-types button { min-height:42px; padding:6px; border:1px solid var(--border); border-radius:9px; background:var(--surface); color:var(--ink); }
+.keyring-gather__invite-types button[aria-pressed=true] { border-color:var(--primary); background:var(--primary-soft); }
 .memory__field { display:grid; gap:6px; font-size:var(--text-sm); font-weight:700; } .memory__field input,.memory__field textarea,.memory__field select { width:100%; padding:12px; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--surface); color:var(--ink); font:inherit; font-weight:400; } .memory__field textarea { min-height:140px; resize:vertical; }
 .memory__row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; } .memory__row > * { flex:1; } .memory__muted { font-size:var(--text-xs)!important; color:var(--sub); } .memory__error { color:var(--danger)!important; } .memory__image { max-width:100%; max-height:340px; object-fit:contain; border-radius:var(--radius-sm); } .memory__thumb { width:80px; height:80px; object-fit:cover; border-radius:var(--radius-sm); flex:none; } .memory__media { width:100%; max-height:300px; } .memory__list { display:grid; gap:8px; } .memory__list button { padding:5px; color:var(--primary); } .memory__pre { white-space:pre-wrap; overflow-wrap:anywhere; } .memory__serif { font-family:var(--font-serif); }
 .product-detail__hero { min-height:220px; display:grid; place-items:center; background:var(--primary-soft); border-radius:var(--radius-lg); } .product-detail__hero div { display:grid; place-items:center; width:130px; height:130px; border:8px solid var(--primary); border-radius:50%; color:var(--primary); font:700 28px var(--font-serif); white-space:pre-line; text-align:center; } .product-detail__hero--book div { width:140px; height:185px; border:0; border-radius:4px 12px 12px 4px; background:var(--primary); color:var(--on-primary); font-size:18px; }
@@ -68,6 +87,7 @@
 .memory__tutorial-image ~ .memory__row { margin-top:var(--space-5); }
 .product-detail__image { width:100%; height:280px; object-fit:cover; border-radius:var(--radius-lg); }
 .product-detail__image--recipe { height:auto; aspect-ratio:3 / 2; }
+.product-detail__image--keyring { height:auto; aspect-ratio:4 / 3; object-fit:cover; }
 .product-detail__hero--keyring { min-height:280px; }
 .product-detail__section { display:grid; gap:var(--space-3); padding:var(--space-4) 0; }
 .product-detail__section--steps { padding-bottom: 0; }
@@ -135,11 +155,36 @@
 .memory__recording span { display:inline-block; animation:memory-pulse 1.2s ease-in-out infinite; }
 @keyframes memory-pulse { 50% { opacity:.35; } }
 @media (prefers-reduced-motion:reduce) { .memory__recording span { animation:none; } }
-.classic-keyring { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:var(--space-2); width:112px; height:126px; border:4px solid var(--border); border-radius:23px; background:var(--ink); color:var(--on-primary); box-shadow:var(--shadow-card); }
-.classic-keyring__ring { position:absolute; top:-34px; left:50%; width:30px; height:34px; transform:translateX(-50%); border:4px solid var(--sub); border-radius:50%; }
-.classic-keyring__envelope { font-family:var(--font-serif); font-size:38px; line-height:1; }
-.classic-keyring__logo { font-family:var(--font-serif); font-size:14px; letter-spacing:.12em; }
-.product-detail__hero .classic-keyring, .memory__keyring-preview .classic-keyring { display:flex; width:112px; height:126px; border:4px solid var(--border); border-radius:23px; background:var(--ink); color:var(--on-primary); }
+.classic-keyring-mockup { position:relative; width:220px; height:220px; filter:drop-shadow(0 8px 7px rgba(54,38,29,.15)); }
+.product-detail__hero:has(> .classic-keyring-mockup) { min-height:240px; }
+.classic-keyring { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:var(--space-2); width:148px; height:162px; border:7px solid rgba(255,255,255,.88); border-radius:28px; background:linear-gradient(145deg,rgba(255,255,255,.88),rgba(224,230,230,.55)); color:#624b40; box-shadow:inset 0 0 0 1px rgba(130,139,140,.28),inset 2px 2px 9px rgba(255,255,255,.8),0 2px 5px rgba(58,44,35,.2); }
+.classic-keyring--photo { overflow:visible; isolation:isolate; }
+.classic-keyring__photo-window { position:absolute; z-index:0; inset:5px; overflow:hidden; border-radius:inherit; background:#eee; }
+.classic-keyring__photo-window { touch-action:none; cursor:grab; }
+.classic-keyring__photo-window:active { cursor:grabbing; }
+.classic-keyring__photo-window--heart { border-radius:0; clip-path:polygon(50% 98%,44% 93%,37% 87%,29% 80%,21% 72%,14% 64%,9% 56%,5% 48%,4% 40%,5% 32%,8% 25%,13% 19%,19% 15%,26% 13%,33% 14%,40% 17%,46% 22%,50% 28%,54% 22%,60% 17%,67% 14%,74% 13%,81% 15%,87% 19%,92% 25%,95% 32%,96% 40%,95% 48%,91% 56%,86% 64%,79% 72%,71% 80%,63% 87%,56% 93%); }
+.classic-keyring--photo .classic-keyring__photo { position:absolute; inset:0; width:100%; height:100%; max-width:none; object-fit:cover; transform-origin:center; }
+.classic-keyring__photo-gloss { position:absolute; z-index:1; inset:0; border-radius:inherit; background:linear-gradient(135deg,rgba(255,255,255,.24),transparent 40%,rgba(255,255,255,.1)); pointer-events:none; }
+.classic-keyring--circle { width:160px; height:160px; border-radius:50%; }
+.classic-keyring--heart { width:160px; height:160px; border:0; border-radius:0; background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(240,250,255,.68) 44%,rgba(255,255,255,.96)); box-shadow:inset 0 0 0 1px rgba(255,255,255,.94); clip-path:polygon(50% 98%,44% 93%,37% 87%,29% 80%,21% 72%,14% 64%,9% 56%,5% 48%,4% 40%,5% 32%,8% 25%,13% 19%,19% 15%,26% 13%,33% 14%,40% 17%,46% 22%,50% 28%,54% 22%,60% 17%,67% 14%,74% 13%,81% 15%,87% 19%,92% 25%,95% 32%,96% 40%,95% 48%,91% 56%,86% 64%,79% 72%,71% 80%,63% 87%,56% 93%); filter:drop-shadow(0 6px 8px rgba(50,35,27,.12)); }
+.classic-keyring--heart .classic-keyring__photo-window { inset:6px; }
+.classic-keyring--circle .classic-keyring__photo-gloss { border-radius:50%; }
+.memory__keyring-photo-controls { display:grid; gap:var(--space-2); width:min(100%,320px); margin-inline:auto; }
+.memory__keyring-photo-controls input[type="range"] { width:100%; accent-color:var(--primary); }
+.memory__keyring-drag-hint { margin:0; text-align:center; }
+.memory__keyring-shapes { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.memory__keyring-shapes button { display:grid; justify-items:center; align-content:center; gap:8px; min-height:92px; padding:9px 5px; border:1px solid var(--border); border-radius:12px; background:var(--surface); color:var(--ink); font:inherit; font-size:12px; cursor:pointer; }
+.memory__keyring-shapes button[aria-pressed="true"] { border:2px solid var(--primary); background:var(--primary-soft); color:var(--primary); font-weight:700; }
+.memory__keyring-shape-swatch { position:relative; display:block; width:35px; height:40px; margin-top:7px; border:2px solid rgba(255,255,255,.92); border-radius:9px; background:linear-gradient(135deg,#d7b99f,#f5e4cf 52%,#8d6a57); box-shadow:inset 0 0 0 1px rgba(114,130,138,.35),0 2px 4px rgba(54,38,29,.18); }
+.memory__keyring-shape-swatch::before { position:absolute; bottom:calc(100% + 3px); left:50%; width:13px; height:13px; transform:translateX(-50%); border:3px solid transparent; border-radius:50%; background:linear-gradient(145deg,#fff,#92999d 36%,#fff 58%,#737a7d) border-box; content:""; }
+.memory__keyring-shape-swatch--circle { width:40px; height:40px; border-radius:50%; }
+.memory__keyring-shape-swatch--heart { width:42px; height:40px; border:0; border-radius:0; clip-path:polygon(50% 98%, 43% 91%, 13% 62%, 5% 49%, 3% 37%, 6% 25%, 14% 15%, 25% 10%, 36% 12%, 45% 19%, 50% 28%, 55% 19%, 64% 12%, 75% 10%, 86% 15%, 94% 25%, 97% 37%, 95% 49%, 87% 62%, 57% 91%); }
+.classic-keyring__envelope { font-family:var(--font-serif); font-size:40px; line-height:1; }
+.classic-keyring__logo { font-family:var(--font-serif); font-size:15px; letter-spacing:.12em; }
+.product-detail__hero .classic-keyring-mockup, .memory__keyring-preview .classic-keyring-mockup { width:220px; height:220px; border:0; border-radius:0; background:transparent; box-shadow:none; color:inherit; font:inherit; }
+.product-detail__hero .classic-keyring-mockup > .classic-keyring, .memory__keyring-preview .classic-keyring-mockup > .classic-keyring { position:absolute; top:23px; left:30px; width:160px; height:174px; border:8px solid rgba(255,255,255,.96); border-radius:32px; }
+.product-detail__hero .classic-keyring-mockup > .classic-keyring--circle, .memory__keyring-preview .classic-keyring-mockup > .classic-keyring--circle { top:23px; left:23px; width:174px; height:174px; border-color:rgba(255,255,255,.96); border-radius:50%; }
+.product-detail__hero .classic-keyring-mockup > .classic-keyring--heart, .memory__keyring-preview .classic-keyring-mockup > .classic-keyring--heart { top:23px; left:23px; width:174px; height:174px; border:0; border-radius:0; background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(240,250,255,.68) 44%,rgba(255,255,255,.96)); }
 .memory__cover--classic { min-height:0; width:100%; aspect-ratio:148/210; max-height:480px; display:flex; flex-direction:column; justify-content:center; gap:var(--space-4); border:1px solid var(--border); border-radius:4px var(--radius-md) var(--radius-md) 4px; background:var(--bg); }
 .memory__cover--classic .memory__cover-mark { font:700 10px var(--font-sans); letter-spacing:.16em; color:var(--primary); }
 .memory__cover--classic img { max-width:75%; max-height:42%; }
