@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useStartCheckout } from '../../features/checkout/useStartCheckout.js'; // 내 기록 · 결제 파트: 제작 정보 확인 → 결제
 import { useAddToCart } from '../cart/useAddToCart.js'; // 장바구니: 결제 전 책 담기
 import { useQuery } from '@tanstack/react-query';
@@ -48,6 +48,7 @@ export function MemoryPlayback() {
   return <main className="memory"><div className="memory__body"><p className="memory__eyebrow">RE · 추억 페이지</p>{(remote ? published.isPending : loading) ? <p role="status">불러오는 중…</p> : (remote ? published.isError : error) || !draft?.file && !draft?.album ? <><h1>추억을 불러올 수 없어요</h1><p>주소가 잘못되었거나 콘텐츠를 사용할 수 없어요.</p></> : <><p>{remote ? '공유된 추억이에요.' : '이 기기에 저장된 재생용 사본입니다.'}</p><section className={`memory__card memory__page-background--${draft.background}`}><h1>{draft.title}</h1><p className="memory__pre">{draft.description}</p><Media draft={draft} /></section></>}<Link className="memory__secondary" to="/make/nfc-keyring">키링 만들기로 돌아가기</Link></div></main>;
 }
 export default function NfcMaker() {
+  const location = useLocation();
   const [auth, setAuth] = useState({ ready: !supabase, userId: null });
   useEffect(() => {
     if (!supabase) return undefined;
@@ -59,12 +60,12 @@ export default function NfcMaker() {
   }, []);
   if (!auth.ready) return <main className="memory"><div className="memory__body"><p role="status">로그인 정보를 확인하고 있어요…</p></div></main>;
   if (!auth.userId) return <main className="memory"><div className="memory__body"><h1>로그인이 필요해요</h1><p>키링 초안을 계정별로 보관하려면 로그인해 주세요.</p><Link className="memory__primary" to="/my/login" state={{from:'/make/nfc-keyring'}}>로그인하기</Link></div></main>;
-  return <NfcEditor key={auth.userId} userId={auth.userId} />;
+  return <NfcEditor key={auth.userId} userId={auth.userId} startFresh={Boolean(location.state?.startFresh)} />;
 }
-function NfcEditor({ userId }) {
+function NfcEditor({ userId, startFresh }) {
   const navigate = useNavigate();
   const draftKey = `re-nfc-draft-v2:${userId}`;
-  const [draft,setDraft,storageError,draftReady,,draftLoaded] = useLocalDraft(draftKey,initial);
+  const [draft,setDraft,storageError,draftReady,,draftLoaded] = useLocalDraft(draftKey,initial,{reset:startFresh});
   const checkout = useStartCheckout();
   const cart = useAddToCart();
   const [screen,setScreen] = useState('type'); const [history,setHistory] = useState([]); const [error,setError] = useState(''); const [reading,setReading] = useState(null); const [duration,setDuration] = useState(null); const [recording,setRecording] = useState(false); const [elapsed,setElapsed] = useState(0); const [requestingMic,setRequestingMic] = useState(false); const [savingRecording,setSavingRecording] = useState(false);

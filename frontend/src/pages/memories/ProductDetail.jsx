@@ -84,7 +84,7 @@ export default function ProductDetail({ type }) {
       {product.example ? <section className="product-detail__example"><img src={product.example.src} alt={product.example.alt} /><div><h3>{product.example.title}</h3><p>{product.example.description}</p></div></section> : <section className="memory__card"><h3>휴대폰을 가까이 대면</h3><p>키링의 NFC에는 미디어가 아닌 재생 페이지 주소가 연결돼요. 태그 연결과 실제 재생 주소는 준비 중이에요.</p></section>}
       <section className="product-detail__section product-detail__section--steps"><p className="memory__eyebrow">HOW IT WORKS</p><h3>이렇게 만들어요</h3><ol className="product-detail__steps">{product.steps.map(step => <li key={step}>{step}</li>)}</ol></section>
       <div className="product-detail__actions">
-        <Link className="memory__primary" to={product.path}>{product.button}</Link>
+        <Link className="memory__primary" to={product.path} state={type === 'nfc-keyring' ? { startFresh:true } : undefined}>{product.button}</Link>
       </div>
     </div></main>;
 }

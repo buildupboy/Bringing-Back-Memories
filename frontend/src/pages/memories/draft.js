@@ -1,15 +1,20 @@
 ﻿import { useCallback, useEffect, useState } from 'react';
-import { readRecord, writeRecord } from './localStore.js';
+import { deleteRecord, readRecord, writeRecord } from './localStore.js';
 
 // 로컬 저장은 브라우저별로 유지되며 지워질 수 있다.
-export function useLocalDraft(key, initial) {
+export function useLocalDraft(key, initial, { reset = false } = {}) {
   const [draft, setDraft] = useState(initial);
   const [error, setError] = useState('');
   const [ready, setReady] = useState(false);
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
     let active = true;
-    readRecord(key).then(value => { if (active) { if (value !== undefined) setDraft(value); setLoaded(true); } }).catch(() => { if (active) setError('저장된 초안을 불러오지 못했어요. 브라우저 저장소 설정을 확인해 주세요.'); }).finally(() => { if (active) setReady(true); });
+    const load = async () => {
+      if (reset) await deleteRecord(key);
+      const value = await readRecord(key);
+      if (active) { if (value !== undefined) setDraft(value); setLoaded(true); }
+    };
+    load().catch(() => { if (active) setError(reset ? '이전 초안을 비우지 못했어요. 다시 시도해 주세요.' : '저장된 초안을 불러오지 못했어요. 브라우저 저장소 설정을 확인해 주세요.'); }).finally(() => { if (active) setReady(true); });
     return () => { active = false; };
   }, [key]);
   useEffect(() => {
