@@ -103,3 +103,61 @@
 .integrated-book__minimum-pages { margin-top: 16px; padding: 14px; border: 1px solid #e8c9b8; border-radius: 10px; background: #fff6ef; }
 .integrated-book__minimum-pages p { margin: 0 0 10px; color: #75492f; font-weight: 600; }
 @media (max-width: 520px) { .integrated-book__steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* 전체 미리보기: 사진첩 '페이지 꾸미기' 미리보기와 같은 구성 */
+.integrated-book__preview-card { display: grid; gap: 12px; }
+.integrated-book__page-count { color: var(--primary); font-size: var(--text-sm); font-weight: 700; }
+.integrated-book__frame { padding: var(--space-4) var(--space-3); }
+.integrated-book__frame .integrated-book__preview { min-height: 0; margin: 0 auto; box-shadow: 3px 5px 12px rgb(35 31 28 / .09), inset 7px 0 8px rgb(35 31 28 / .035); }
+.integrated-book__frame .integrated-book__art, .integrated-book__mini .integrated-book__art { min-height: 0; }
+.integrated-book__page-qrs { position: absolute; right: 14px; bottom: 14px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-width: 62%; }
+.integrated-book__page-qr { display: flex; align-items: center; gap: 8px; margin: 0; padding: 6px 9px 6px 6px; border: 1px solid #e3d8cb; border-radius: 8px; background: rgb(255 255 255 / .95); box-shadow: 0 2px 6px rgb(58 39 26 / .08); }
+.integrated-book__page-qr img { flex: none; width: 54px; height: 54px; }
+.integrated-book__page-qr figcaption { display: grid; gap: 2px; min-width: 0; color: #806e5f; font: .66rem/1.35 var(--font-sans); }
+.integrated-book__page-qr b { overflow: hidden; color: #3b2f27; font-size: .74rem; text-overflow: ellipsis; white-space: nowrap; }
+.integrated-book__preview-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.integrated-book__preview-actions button { min-height: 42px; padding: 6px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font-size: var(--text-xs); font-weight: 700; }
+.integrated-book__preview-actions button[aria-pressed=true] { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+.integrated-book__qr-picker { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg); }
+.integrated-book__qr-picker p { margin: 0; font-size: var(--text-xs); }
+.integrated-book__qr-picker ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.integrated-book__qr-picker li button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); text-align: left; }
+.integrated-book__qr-picker li button[aria-pressed=true] { border-color: var(--primary); background: var(--primary-soft); }
+.integrated-book__qr-picker em { margin-left: auto; color: var(--primary); font-size: var(--text-xs); font-style: normal; font-weight: 700; }
+.integrated-book__qr-source { flex: none; padding: 2px 7px; border-radius: var(--radius-full); background: var(--primary-soft); color: var(--primary); font-size: 11px; font-weight: 700; }
+.integrated-book__qr-source.is-recipe { background: rgb(63 107 70 / .12); color: var(--ok); }
+.integrated-book__qr-title { display: grid; min-width: 0; font-size: var(--text-sm); font-weight: 700; }
+.integrated-book__qr-title small { color: var(--sub); font-size: 11px; font-weight: 400; }
+/* 전체 페이지 보기: 380px 페이지를 작게 줄여 그대로 보여 준다 */
+.integrated-book__all-pages .album-editor__page-tile { justify-items: center; }
+.integrated-book__mini { position: relative; display: block; width: 140px; overflow: hidden; pointer-events: none; }
+.integrated-book__mini .integrated-book__preview { position: absolute; top: 0; left: 0; width: 380px; margin: 0; transform: scale(calc(140 / 380)); transform-origin: top left; box-shadow: none; }
+.integrated-book__qr-source.is-file { background: rgb(154 107 20 / .13); color: var(--warn); }
+.integrated-book__qr-file { position: relative; display: grid; gap: 2px; padding: 12px; border: 1.5px dashed var(--primary); border-radius: var(--radius-sm); background: var(--surface); text-align: center; cursor: pointer; }
+.integrated-book__qr-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.integrated-book__qr-file b { color: var(--primary); font-size: var(--text-sm); }
+.integrated-book__qr-file small { color: var(--sub); font-size: 11px; }
+.integrated-book__qr-file.is-busy { opacity: .7; cursor: progress; }
+
+/* 표지 꾸미기: 사진첩 표지 편집기. 표지 모양은 판형 비율을 따른다 */
+.integrated-book__cover-card { display: grid; gap: 12px; }
+.integrated-book__cover-size .album-cover { aspect-ratio: var(--cover-ratio, 3 / 4); }
+/* 사진첩 편집기는 표지를 240px 로 묶어 두지만, 여기서는 화면 높이의 절반 가까이까지 크게 보여 준다 */
+.integrated-book__cover-size .album-cover-stage .album-cover { width: min(100%, calc(46vh * var(--cover-ratio, .75)), 400px); }
+.integrated-book__cover-size .album-cover-stage { margin-inline: -18px; padding-inline: 18px; }
+.integrated-book__cover-upload { cursor: pointer; }
+
+/* 4단계 완성된 책: 표지 → 두 쪽 펼침 */
+.integrated-book__finished { display: grid; gap: 10px; }
+.integrated-book__finished h3, .integrated-book__finished > p { margin: 0; }
+.integrated-book__desk { display: grid; place-items: center; min-height: 220px; padding: 22px 14px; border-radius: var(--radius-lg); background: radial-gradient(circle at 50% 30%, #fff 0, var(--primary-soft) 75%); }
+.integrated-book__closed { width: 100%; }
+.integrated-book__closed .album-cover { width: min(70%, calc(46vh * var(--cover-ratio, .75)), 340px); box-shadow: 10px 14px 24px rgb(35 31 28 / .22), 4px 5px 0 var(--border); }
+.integrated-book__open { position: relative; display: flex; box-shadow: 0 12px 26px rgb(35 31 28 / .18); }
+.integrated-book__leaf { position: relative; overflow: hidden; background: #fbf8f0; }
+.integrated-book__leaf-inner { position: absolute; top: 0; left: 0; width: 380px; transform-origin: top left; }
+.integrated-book__leaf-inner .integrated-book__preview { width: 380px; min-height: 0; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
+.integrated-book__leaf-inner .integrated-book__art { min-height: 0; }
+.integrated-book__leaf-blank { width: 100%; height: 100%; background: #f6f1e8; }
+.integrated-book__gutter { position: absolute; top: 0; bottom: 0; left: 50%; width: 28px; transform: translateX(-50%); pointer-events: none; background: linear-gradient(90deg, transparent, rgb(35 31 28 / .14) 48%, rgb(35 31 28 / .2) 50%, rgb(35 31 28 / .14) 52%, transparent); }
+.integrated-book__scrub { width: 100%; accent-color: var(--primary); }

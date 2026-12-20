@@ -20,6 +20,7 @@ import LetterBook, { DigitalBook } from './pages/memories/LetterBook.jsx';
 import LetterInvitePage from './pages/memories/LetterInvitePage.jsx';
 import NfcMaker, { MemoryPlayback } from './pages/memories/NfcMaker.jsx';
 import IntegratedBookMaker from './pages/book/IntegratedBookMaker.jsx';
+import BookQrPlayback from './pages/book/BookQrPlayback.jsx';
 
 import AnniversaryPage from './pages/anniversary/AnniversaryPage.jsx';
 import CheckoutCompletePage from './pages/checkout/CheckoutCompletePage.jsx';
@@ -94,6 +95,7 @@ const demoRoutes = import.meta.env.DEV ? [{
 export const router = createBrowserRouter([
   ...demoRoutes,
   { path: '/make/book', element: <IntegratedBookMaker /> },
+  { path: '/book-qr/:token', element: <BookQrPlayback /> }, // 책 속 사진·영상 QR (로그인 없이)
   { path: '/make/letter-book', element: <LetterBook /> },
   { path: '/letter-invite/:token', element: <LetterInvitePage /> },
   { path: '/make/nfc-keyring', element: <NfcMaker /> },
