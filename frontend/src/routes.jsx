@@ -19,6 +19,7 @@ import AlbumContentPage from './pages/album/AlbumContentPage.jsx';
 import LetterBook, { DigitalBook } from './pages/memories/LetterBook.jsx';
 import LetterInvitePage from './pages/memories/LetterInvitePage.jsx';
 import NfcMaker, { MemoryPlayback } from './pages/memories/NfcMaker.jsx';
+import IntegratedBookMaker from './pages/book/IntegratedBookMaker.jsx';
 
 import AnniversaryPage from './pages/anniversary/AnniversaryPage.jsx';
 import CheckoutCompletePage from './pages/checkout/CheckoutCompletePage.jsx';
@@ -92,6 +93,7 @@ const demoRoutes = import.meta.env.DEV ? [{
 
 export const router = createBrowserRouter([
   ...demoRoutes,
+  { path: '/make/book', element: <IntegratedBookMaker /> },
   { path: '/make/letter-book', element: <LetterBook /> },
   { path: '/letter-invite/:token', element: <LetterInvitePage /> },
   { path: '/make/nfc-keyring', element: <NfcMaker /> },

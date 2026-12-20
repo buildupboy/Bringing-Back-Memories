@@ -5,6 +5,7 @@
 //   줄 금액   = 한 권 가격 + 한 권 가격 × (권수 − 1) × (1 − extra_copy 할인율)
 //              + (디지털본 ? digital : 0) + (선물 포장 ? gift_wrap : 0)
 import * as bookSpecRepository from '../repositories/book_spec.repository.js';
+import * as integratedBookRepository from '../repositories/integrated_book.repository.js';
 import { extrasForProject } from './albumEstimate.service.js';
 import * as cartItemRepository from '../repositories/cart_item.repository.js';
 import * as productOptionRepository from '../repositories/product_option.repository.js';
@@ -73,6 +74,8 @@ export async function getCart(user) {
     bookSpecRepository.findByProjects(rows.map((it) => it.project_id)),
   ]);
   const options = indexOptions(optionRows);
+  const integratedBooks = await integratedBookRepository.findByProjects(rows.filter((it) => projectOf[it.project_id].product_type === 'integratedbook').map((it) => it.project_id));
+  const integratedBookOf = Object.fromEntries(integratedBooks.map((book) => [book.project_id, book]));
   const specOf = Object.fromEntries(specs.map((s) => [s.project_id, s]));
   const extrasOf = Object.fromEntries(
     await Promise.all(
@@ -90,6 +93,24 @@ export async function getCart(user) {
     const pages = spec?.page_count;
     const extras = p.product_type === 'recipebook' && spec?.cover_options?.recipePricing
       ? recipeBookExtras({ ...spec.cover_options.recipePricing, pageCount: pages, paper: spec.paper }) : extrasOf[p.id];
+    if (p.product_type === 'integratedbook' && pages) {
+      const extraPages = Math.max(0, pages - 20);
+      const paperExtra = spec?.paper === 'cream' ? 4000 : 0;
+      const integratedExtras = { perCopy: extraPages * 800, once: paperExtra, items: [
+        ...(extraPages ? [{ label: `추가 내지 ${extraPages}쪽`, amount: extraPages * 800 }] : []),
+        ...(paperExtra ? [{ label: '크림 용지', amount: paperExtra }] : []),
+      ] };
+      return {
+        id: it.id, projectId: p.id, title: p.title, productType: toClientType(p.product_type), status: p.status,
+        orderable: Boolean(integratedBookOf[p.id]), isSelected: it.is_selected, statusLabel: '결제 전', quantity: it.quantity,
+        coverOption: it.cover_option, addDigital: it.add_digital, giftWrap: it.gift_wrap, giftMessage: it.gift_message,
+        spec: [coverLabel, `${pages}쪽`].filter(Boolean).join(' · '),
+        extra: [...integratedExtras.items.map(({ label, amount }) => `${label} +${amount.toLocaleString('ko-KR')}원`), it.gift_wrap && '선물 포장'].filter(Boolean).join(' · '),
+        priceExtras: { perCopy: integratedExtras.perCopy, once: 0 },
+        lineTotal: linePrice(opt, it, integratedExtras),
+        discountLabel: it.quantity > 1 && opt.extraCopyRate ? `두 번째 권부터 ${Math.round(opt.extraCopyRate * 100)}% 할인` : null,
+      };
+    }
     return {
       id: it.id,
       projectId: p.id,
@@ -188,20 +209,40 @@ export async function addItem(user, body = {}) {
     const titleMax = dbType === 'recipebook' ? 60 : 40;
     if (!title || title.length > titleMax) throw new AppError(400, 'INVALID_INPUT', `책 제목은 1~${titleMax}자로 적어 주세요.`);
     const recipeSpec = dbType === 'recipebook' && body.recipeSpec ? readRecipeBookSpec(body.recipeSpec) : null;
+    const integrated = dbType === 'integratedbook' ? body.integratedBook : null;
+    if (dbType === 'integratedbook') {
+      const count = Number(integrated?.pageCount);
+      if (!integrated || integrated.version !== 1 || !Array.isArray(integrated.pages) || !Array.isArray(integrated.items) || count !== integrated.pages.length || count < 20 || count > 500) {
+        throw new AppError(400, 'INVALID_INTEGRATED_BOOK', '통합 책 페이지 구성을 확인해 주세요. 20~500쪽이어야 합니다.');
+      }
+      if (!['square_210', 'a5', 'b5'].includes(integrated.size) || !['matte', 'gloss', 'cream'].includes(integrated.paper)) {
+        throw new AppError(400, 'INVALID_INTEGRATED_BOOK', '판형과 용지 설정을 확인해 주세요.');
+      }
+      if (integrated.pages.some((page) => !page || typeof page.id !== 'string' || !['photo', 'recipe', 'letter', 'text', 'qr'].includes(page.type) || !Array.isArray(page.elements))) {
+        throw new AppError(400, 'INVALID_INTEGRATED_BOOK', '책 페이지 내용이 올바르지 않아요.');
+      }
+      if (Buffer.byteLength(JSON.stringify(integrated), 'utf8') > 28 * 1024 * 1024) throw new AppError(413, 'INTEGRATED_BOOK_TOO_LARGE', '책에 담긴 사진이 너무 커요. 사진 크기를 줄여 주세요.');
+    }
     await userAccountRepository.ensureRow({ id: user.id });
     const created = await projectRepository.insert(
       { owner_id: user.id, product_type: toClientType(dbType), title, status: 'draft' },
       { store: 'db' },
     );
     project = { id: created.id, product_type: dbType };
-    if (recipeSpec) {
+    if (recipeSpec || integrated) {
+      try {
+        if (integrated) {
+          const { size, paper, pageCount } = integrated;
+          await bookSpecRepository.insertSpec({ project_id: project.id, size, paper, page_count: pageCount, cover_type: body.cover || 'hard', cover_title: title });
+          await integratedBookRepository.save(user.id, project.id, integrated, pageCount);
+        } else {
       const { size, paper, pageCount, voiceCount, videoCount } = recipeSpec;
       const coverType = RECIPE_COVERS.find(({ code }) => code === body.cover)?.code ?? 'hard';
-      try {
         await bookSpecRepository.insertSpec({
           project_id: project.id, size, paper, page_count: pageCount, cover_type: coverType, cover_title: title,
           cover_options: { recipePricing: { voiceCount, videoCount } },
         });
+        }
       } catch (error) {
         await projectRepository.removeDraftForUser(user.id, project.id).catch(() => {});
         throw error;

@@ -1,0 +1,40 @@
+.integrated-book .memory__body { max-width: 760px; }
+.integrated-book__card { margin: 18px 0; padding: 18px; border: 1px solid #e6d7cb; border-radius: 16px; background: #fffdfa; }
+.integrated-book__card h3 { margin: 0 0 12px; font-size: 1.05rem; }
+.integrated-book__card label { display: grid; gap: 6px; margin: 10px 0; font-weight: 600; }
+.integrated-book__card input, .integrated-book__card select, .integrated-book__card textarea { box-sizing: border-box; width: 100%; min-height: 42px; padding: 10px 12px; border: 1px solid #dfd0c4; border-radius: 9px; background: white; color: inherit; font: inherit; }
+.integrated-book__card textarea { resize: vertical; }
+.integrated-book__card button { min-height: 40px; padding: 8px 13px; border: 1px solid #dbc8b8; border-radius: 9px; background: #fff; color: #4a2c20; font: inherit; font-weight: 600; cursor: pointer; }
+.integrated-book__card button:disabled { opacity: .45; cursor: default; }
+.integrated-book__source-actions, .integrated-book__settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 8px; }
+.integrated-book__source-actions a { display: grid; place-items: center; min-height: 40px; padding: 8px 12px; border: 1px solid #dbc8b8; border-radius: 9px; background: #fff; color: #4a2c20; font-weight: 600; text-align: center; text-decoration: none; }
+.integrated-book__entry { margin-top: 16px; padding-top: 14px; border-top: 1px solid #eee3dc; }
+.integrated-book__existing { margin-top: 14px; padding-top: 12px; border-top: 1px solid #eee3dc; }
+.integrated-book__source-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 8px; max-height: 280px; overflow: auto; margin: 10px 0; }
+.integrated-book__source-grid label { position: relative; display: grid; gap: 3px; margin: 0; font-size: .75rem; }
+.integrated-book__source-grid input { position: absolute; z-index: 1; left: 5px; top: 5px; width: auto; min-height: auto; }
+.integrated-book__source-grid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; }
+.integrated-book__source-grid span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.integrated-book__section-head, .integrated-book__page-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.integrated-book__pages { display: grid; gap: 12px; padding: 0; list-style: none; }
+.integrated-book__pages > li { padding: 13px; border: 1px solid #eaded5; border-radius: 12px; background: #fff; }
+.integrated-book__page-top span { display: flex; flex-wrap: wrap; gap: 5px; }
+.integrated-book__page-top button { min-height: 32px; padding: 4px 8px; font-size: .82rem; }
+.integrated-book__page-image { display: block; width: 100%; max-height: 260px; object-fit: contain; margin: 10px auto; border-radius: 7px; }
+.integrated-book__elements { margin-top: 12px; padding: 11px; border-radius: 9px; background: #fbf6ef; }
+.integrated-book__elements > div { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
+.integrated-book__elements img { width: 92px; height: 92px; object-fit: contain; }
+.integrated-book__elements textarea { flex: 1; }
+.integrated-book__elements details { margin-top: 8px; }
+.integrated-book__qr-add { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
+.integrated-book__qr-add img { width: 104px; height: 104px; }
+.integrated-book__preview { display: grid; align-content: start; gap: 10px; min-height: 250px; padding: 20px; border: 1px solid #e3d8cb; border-radius: 4px; background: #fffaf0; }
+.integrated-book__preview img { max-height: 220px; object-fit: contain; }
+.integrated-book__preview p { white-space: pre-wrap; }
+.integrated-book__thumbs { display: flex; gap: 7px; overflow-x: auto; margin-top: 12px; }
+.integrated-book__thumbs button { flex: 0 0 70px; min-height: 78px; padding: 4px; overflow: hidden; }
+.integrated-book__thumbs img { width: 100%; height: 66px; object-fit: cover; }
+.integrated-book__thumbs span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; font-size: .72rem; }
+.integrated-book__submit { width: 100%; text-align: center; }
+.integrated-book__notice { padding: 10px 12px; border-radius: 9px; background: #f7eee4; }
+.integrated-book__fine { font-size: .83rem; opacity: .8; }

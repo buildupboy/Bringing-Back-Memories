@@ -48,6 +48,7 @@ export const PRODUCT_LABEL = Object.freeze({
   'photo-album': '사진첩 복원',
   'recipe-book': '레시피북',
   'letter-book': '서간집',
+  'integrated-book': '통합 책',
   'nfc-keyring': 'NFC 키링',
 });
 
@@ -159,6 +160,12 @@ export const STEP_TEMPLATES = {
     STEP('ai_cleanup', 'AI 정리 · 손편지 복원', 3),
     STEP('proof', '시안 확인', 3, { needsCustomer: true, action: 'proof' }),
     STEP('print_ship', '인쇄 → 배송', 5),
+  ],
+  'integrated-book': [
+    STEP('received', '주문 접수', 0),
+    STEP('file_review', '통합 페이지 파일 검수', 2),
+    STEP('proof', '전체 책 시안 확인', 3, { needsCustomer: true, action: 'proof' }),
+    STEP('print_ship', '인쇄 및 배송', 5),
   ],
   'nfc-keyring': [
     STEP('received', '접수 완료', 0),

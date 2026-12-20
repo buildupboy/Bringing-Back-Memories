@@ -6,6 +6,14 @@ import ClassicKeyring from './ClassicKeyring.jsx';
 import './Memories.css';
 
 const content = {
+  'integrated-book': {
+    name: '책 만들기', category: 'MY MEMORY BOOK', title: '사진과 레시피, 편지를\n한 권으로 엮어요',
+    description: '원하는 기록을 골라 순서를 정하고, 우리 가족만의 책으로 만들어 보세요.',
+    featuresTitle: '세 가지 기록을 자유롭게',
+    features: [['01', '원하는 기록을 모아요', '사진, 레시피, 편지를 필요한 만큼 골라 담아요.'], ['02', '순서를 직접 정해요', '사진과 편지, 레시피를 원하는 순서로 섞어 배치해요.'], ['03', '한 권으로 미리 봐요', '표지와 판형을 정하고 전체 책을 확인해요.']],
+    steps: ['사진·레시피·편지 고르기', '순서와 페이지 편집', '표지 설정과 전체 미리보기'],
+    button: '책 만들기 시작', path: '/make/book',
+  },
   'photo-album': {
     name: '사진첩 복원', category: 'PHOTO ALBUM', title: '소중한 사진을\n한 권의 이야기로',
     description: '오래된 가족사진을 모아 이야기를 더하고, 우리 가족만의 사진첩으로 간직해 보세요.',

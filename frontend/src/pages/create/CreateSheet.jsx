@@ -2,14 +2,14 @@
 // 상품을 고르면 공용 하위 화면 /product/:type 으로 보낸다. (홈 상품 카드와 같은 경로)
 import { Link } from 'react-router-dom';
 import BottomSheet from '../../components/common/BottomSheet.jsx';
-import { PRODUCTS } from '../../constants/products.js';
+import { CREATE_PRODUCTS } from '../../constants/products.js';
 import './CreateSheet.css';
 
 export default function CreateSheet({ open, onClose }) {
   return (
     <BottomSheet open={open} onClose={onClose} title="무엇을 만들까요?">
       <ul className="create-sheet__list">
-        {PRODUCTS.map((p) => (
+        {CREATE_PRODUCTS.map((p) => (
           <li key={p.type}>
             <Link to={`/product/${p.type}`} state={{ fromCreate: true }} className="create-sheet__item" onClick={onClose}>
               {p.name}
