@@ -111,7 +111,9 @@
 .product-detail__hero .memory__keyring--사각형 { border-radius:20px; }
 .memory__keyring--크림 { background:var(--bg); color:var(--ink); }
 .memory__keyring--블랙 { background:var(--ink); color:var(--on-primary); }
-.memory__preview-pair { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); gap:var(--space-2); align-items:stretch; }
+.memory__preview-pair { display:grid; grid-template-columns:minmax(0,1fr); gap:var(--space-3); align-items:stretch; }
+.memory__preview-pair .memory__keyring-preview { overflow:hidden; }
+.memory__preview-pair .memory__media { display:block; width:100%; max-width:100%; }
 .memory__preview-pair .memory__keyring-preview { min-height:200px; }
 .memory__preview-pair .memory__keyring { width:90px; height:90px; }
 .memory__preview-pair .memory__card { min-width:0; overflow-wrap:anywhere; }
@@ -137,7 +139,6 @@
 .memory__paper-chooser > p { margin:0; color:var(--muted); font-size:.82rem; }
 .memory__apply-letter { width:100%; min-height:52px; margin-top:12px; border:0; font-size:1rem; }
 @media (max-width:380px) { .memory__paper-chooser-heading { align-items:flex-start; flex-direction:column; } .memory__paper-chooser-heading .memory__field { width:100%; } }
-@media (max-width:360px) { .memory__preview-pair { grid-template-columns:1fr; } }
 .memory__tutorial-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:var(--space-3); }
 .memory__tutorial-top .memory__tutorial-progress { margin:0 0 var(--space-2); }
 .memory__tutorial-skip { color:var(--sub); padding:var(--space-2); font-size:var(--text-sm); }
