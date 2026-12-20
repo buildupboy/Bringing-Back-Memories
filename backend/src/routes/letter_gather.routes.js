@@ -11,6 +11,6 @@ owner.delete('/:token', requireAuth, controller.revokeInvite);
 const guest = Router();
 guest.get('/:token', controller.getInvite);
 guest.post('/:token/submissions', controller.submitText);
-guest.post('/:token/image', raw({ type: 'application/octet-stream', limit: '20mb' }), controller.submitImage);
+guest.post('/:token/image', raw({ type: 'application/octet-stream', limit: '50mb' }), controller.submitImage);
 
 export { owner as letterGatherOwnerRoutes, guest as letterInviteRoutes };

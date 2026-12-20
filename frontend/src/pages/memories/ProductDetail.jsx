@@ -56,8 +56,9 @@ const content = {
   'nfc-keyring': {
     name: 'NFC 추억 키링', category: 'SOUND · MEMORY', title: '소중한 순간을\n언제나 곁에',
     description: '소중한 목소리와 영상을 작은 키링에 담아, 언제 어디서나 다시 만나보세요.',
+    hero: { src:'/media/keyring-product-hero.jpg', alt:'따뜻한 배경 위에 놓인 투명 아크릴 하트 키링과 가족 사진' },
     featuresTitle: '작은 키링에 담긴 큰 기억',
-    features: [['01', '간직하고 싶은 목소리', '직접 녹음하거나 가지고 있는 음성 파일을 선택해요.'], ['02', '다시 보고 싶은 순간', '좋아하는 동영상을 담고, 보관함 앨범 연결도 준비하고 있어요.'], ['03', '하나의 클래식 디자인', '딥브라운 봉투 디자인에 소중한 추억을 담아요.']],
+    features: [['01', '간직하고 싶은 목소리', '직접 녹음하거나 가지고 있는 음성 파일을 선택해요.'], ['02', '다시 보고 싶은 순간', '좋아하는 동영상을 담고, 보관함 앨범 연결도 준비하고 있어요.'], ['03', '사진으로 만드는 디자인', '사진을 넣고 키링 모양 안에서 위치와 크기를 직접 맞춰요.']],
     steps: ['음성·동영상 또는 앨범 선택', '추억 페이지와 클래식 키링 확인', '제작 정보 확인'],
     button: 'NFC 키링 만들기', path: '/make/nfc-keyring',
   },
@@ -77,7 +78,7 @@ export default function ProductDetail({ type }) {
 
   return <main className="memory"><header className="memory__header"><button type="button" onClick={goBack} aria-label="뒤로 가기">‹</button><h1>{product.name}</h1><span /></header>
     <div className="memory__body product-detail">
-      {product.hero ? <img className={type === 'recipe-book' ? 'product-detail__image product-detail__image--recipe' : 'product-detail__image'} src={product.hero.src} alt={product.hero.alt} /> : <div className="product-detail__hero product-detail__hero--keyring"><ClassicKeyring /></div>}
+      {product.hero ? <img className={`product-detail__image${type === 'recipe-book' ? ' product-detail__image--recipe' : ''}${type === 'nfc-keyring' ? ' product-detail__image--keyring' : ''}`} src={product.hero.src} alt={product.hero.alt} /> : <div className="product-detail__hero product-detail__hero--keyring"><ClassicKeyring /></div>}
       <p className="memory__eyebrow">{product.category}</p><h2>{product.title}</h2><p>{product.description}</p>
       <section className="product-detail__section"><p className="memory__eyebrow">SPECIAL MOMENTS</p><h3>{product.featuresTitle}</h3><div className="product-detail__features">{product.features.map(([number,title,description]) => <div key={number}><span>{number}</span><div><strong>{title}</strong><p>{description}</p></div></div>)}</div></section>
       {product.example ? <section className="product-detail__example"><img src={product.example.src} alt={product.example.alt} /><div><h3>{product.example.title}</h3><p>{product.example.description}</p></div></section> : <section className="memory__card"><h3>휴대폰을 가까이 대면</h3><p>키링의 NFC에는 미디어가 아닌 재생 페이지 주소가 연결돼요. 태그 연결과 실제 재생 주소는 준비 중이에요.</p></section>}

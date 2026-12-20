@@ -20,9 +20,11 @@ test('디지털만 제작할 때는 인쇄 수량을 포함하지 않는다', ()
   assert.equal(letterBookOrderConfiguration({format:'디지털 서간집'},1).printOptions,null);
 });
 test('이전 키링 옵션은 제외하고 고정 사양과 콘텐츠를 유지한다', () => {
-  const draft={title:'목소리',shape:'원형',color:'블랙',material:'금속',quantity:'3'};
+  const draft={title:'목소리',keyringShape:'circle',keyringPhoto:{name:'family.jpg',type:'image/jpeg',data:'data:image/jpeg;base64,abc'},keyringPhotoScale:1.2,keyringPhotoX:40,keyringPhotoY:55,color:'블랙',material:'금속',quantity:'3'};
   const result=keyringOrderConfiguration(draft);
-  assert.equal(result.shape,undefined);
+  assert.equal(result.keyringShape,'circle');
+  assert.equal(result.keyringPhoto.data,draft.keyringPhoto.data);
+  assert.equal(result.productSpec.design,'앞면 사진 · 원형');
   assert.equal(result.color,undefined);
   assert.equal(result.material,undefined);
   assert.equal(result.title,'목소리');
