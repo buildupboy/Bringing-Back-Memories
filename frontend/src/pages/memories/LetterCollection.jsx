@@ -10,7 +10,7 @@ import { insertHandwrittenPages } from './letterCollectionFlow.js';
 import LetterGatherPanel from './LetterGatherPanel.jsx';
 import './LetterCollection.css';
 
-export default function LetterCollection({ book, setBook, onPreview, initialSelectedId, stage, setStage, onReturnPreview, draftGuard, signedIn = false }) {
+export default function LetterCollection({ book, setBook, onPreview, initialSelectedId, stage, setStage, onReturnPreview, draftGuard, signedIn = false, primaryLabel }) {
   const [selected, setSelected] = useState(() => book.letters.some(item => item.id === initialSelectedId) ? initialSelectedId : book.letters[0]?.id || null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -94,6 +94,6 @@ export default function LetterCollection({ book, setBook, onPreview, initialSele
     {stage === 'extras' && <><button type="button" className="memory__secondary" onClick={() => addText()}>＋ 선택한 항목 뒤에 이야기 추가</button><LetterQrPicker onAdd={addQr} /><button type="button" className="memory__secondary" onClick={() => setStage('edit')}>편지 정리로 돌아가기</button></>}
     {onReturnPreview && stage === 'edit' && <button type="button" className="memory__secondary" onClick={() => { if (validateText()) onReturnPreview(); }}>미리보기로 돌아가기</button>}
     {error && <p role="alert" className="memory__error">{error}</p>}
-    {!newHandwriting && <button type="button" className="memory__primary" disabled={!items.length || busy} onClick={() => { if (stage !== 'collect' && !validateText()) return; setError(''); if (stage === 'collect') setStage('edit'); else onPreview(); }}>{stage === 'collect' ? '편지 정리하기' : stage === 'edit' ? '서간집 꾸미기' : '서간집 꾸미고 미리보기'}</button>}
+    {!newHandwriting && <button type="button" className="memory__primary" disabled={!items.length || busy} onClick={() => { if (stage !== 'collect' && !validateText()) return; setError(''); if (stage === 'collect') setStage('edit'); else onPreview(); }}>{primaryLabel || (stage === 'collect' ? '편지 정리하기' : stage === 'edit' ? '서간집 꾸미기' : '서간집 꾸미고 미리보기')}</button>}
   </div>;
 }

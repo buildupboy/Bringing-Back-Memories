@@ -2,12 +2,12 @@ export function paginateContentItem(item, makeId) {
   const make = (body = item.body || '', part = 1) => ({
     id: makeId(), itemId: item.id, type: item.type,
     title: part === 1 ? (item.title || '') : `${item.title || '계속'} (${part})`,
-    body, image: item.image || '', elements: [],
+    body, image: item.image || '', elements: [], sourceId: item.sourceId || null, content: part === 1 ? item.content || null : null,
   });
   if (!['recipe', 'letter', 'text'].includes(item.type) || (item.body || '').length <= 650) {
     const pages = [make()];
     for (const [index, image] of (item.attachments || []).entries()) {
-      pages.push({ id: makeId(), itemId: item.id, type: item.type, title: `${item.title || '원본'} · 이미지 ${index + 1}`, body: '', image, elements: [] });
+      pages.push({ id: makeId(), itemId: item.id, type: item.type, title: `${item.title || '원본'} · 이미지 ${index + 1}`, body: '', image, elements: [], sourceId: item.sourceId || null, content: null });
     }
     return pages;
   }
@@ -24,7 +24,7 @@ export function paginateContentItem(item, makeId) {
   }
   const pages = chunks.map((body, index) => make(body, index + 1));
   for (const [index, image] of (item.attachments || []).entries()) {
-    pages.push({ id: makeId(), itemId: item.id, type: item.type, title: `${item.title || '원본'} · 이미지 ${index + 1}`, body: '', image, elements: [] });
+    pages.push({ id: makeId(), itemId: item.id, type: item.type, title: `${item.title || '원본'} · 이미지 ${index + 1}`, body: '', image, elements: [], sourceId: item.sourceId || null, content: null });
   }
   return pages;
 }

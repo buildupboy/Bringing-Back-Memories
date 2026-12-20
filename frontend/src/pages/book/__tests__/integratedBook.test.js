@@ -29,3 +29,16 @@ test('page-based estimate applies the existing 20-page base and extra-page price
   assert.equal(estimateIntegratedBook(24), 38100);
   assert.equal(estimateIntegratedBook(20, { cover: 'soft', paper: 'cream' }), 34900);
 });
+
+test('mixed book pages keep their original content types and source payloads', () => {
+  const items = [
+    { id: 'photo-1', type: 'photo', title: '사진', sourceId: 'album-photo-1', content: { fileName: 'family.jpg' } },
+    { id: 'letter-1', type: 'letter', title: '편지', sourceId: 'saved-letter-1', body: '안부 편지', content: { author: '엄마', text: '안부 편지' } },
+    { id: 'recipe-1', type: 'recipe', title: '레시피', sourceId: 'm12', body: '재료와 과정', content: { ingredients: [{ name: '밀가루', amount: '2컵' }], steps: ['반죽하기'] } },
+  ];
+  const pages = items.flatMap((item) => paginateContentItem(item, makeId));
+  assert.deepEqual(pages.map((page) => page.type), ['photo', 'letter', 'recipe']);
+  assert.deepEqual(pages.map((page) => page.sourceId), ['album-photo-1', 'saved-letter-1', 'm12']);
+  assert.deepEqual(pages[1].content, items[1].content);
+  assert.deepEqual(pages[2].content, items[2].content);
+});
