@@ -31,7 +31,10 @@ const EMPTY_STUDIO = {
   status: 'draft', bookingNo: '',
 };
 
-export function RecipeProvider({ children }) {
+// scope · initial: 통합 책 같은 곳에서 내 레시피북 초안과 섞이지 않게 따로 쓸 때만 넘긴다.
+//   scope   저장 이름 (localStorage 키를 따로 쓰고, 내 레시피북의 파일(IndexedDB) 정리는 하지 않는다)
+//   initial 저장된 내용이 없을 때 처음 채울 초안 (persist.js 의 저장 형식, version: 1)
+export function RecipeProvider({ children, scope = null, initial = null, onDone = null }) {
   const [ready, setReady] = useState(false); // 저장된 내용을 다 불러온 뒤에 화면을 보여준다
   const latestDraft = useRef(null);
 
@@ -375,7 +378,7 @@ export function RecipeProvider({ children }) {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const d = loadDraft();
+      const d = loadDraft(scope) ?? initial;
       if (d && d.version === 1) {
         // 파일(blobId)을 IndexedDB 에서 꺼내 이 탭에서 쓸 blob URL 로 되살린다
         const urls = {};
@@ -434,7 +437,7 @@ export function RecipeProvider({ children }) {
   // ---- 브라우저 임시 저장: 바뀔 때마다 저장 (0.3초 모아서) ----
   useEffect(() => {
     const flush = () => {
-      if (latestDraft.current) saveDraft(latestDraft.current);
+      if (latestDraft.current) saveDraft(latestDraft.current, scope);
     };
     window.addEventListener('pagehide', flush);
     return () => {
@@ -491,7 +494,8 @@ export function RecipeProvider({ children }) {
     };
     latestDraft.current = snapshot;
     const t = setTimeout(() => {
-      if (!saveDraft(snapshot)) return;
+      if (!saveDraft(snapshot, scope)) return;
+      if (scope) return; // 따로 쓰는 초안은 내 레시피북의 파일을 정리하지 않는다
       allBlobIds().then((ids) => {
         const used = collectBlobIds(latestDraft.current);
         return deleteBlobs(ids.filter((id) => !used.has(id)));
@@ -649,9 +653,12 @@ export function RecipeProvider({ children }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hiddenRecipes, recipeEdits, measures, recipeName, delivery, qty, pickedVideos, voice, gapScene, gapDone, qrHighlights, extraQrs, voiceLib, qrModes, qrCaptions, qrVideos, qrVoices, qrPlaces, stories, extraPhotos, memoPhotos, memoFix, memoReading, studio, videoReading, videoSegs, recipeCategory, bookPick, bookViewMode, book, bookDrafts, bookHistory, bookReturn, paid, qrChecked, sources, listsFrom, writtenText, servings, writeDrafts, ingredients, steps]);
 
+  // scope 가 있으면(통합 책 안에서 열린 편집기) 장바구니 대신 「편집 완료」로 책에 돌아가도록 embedded 를 알려 준다.
+  const contextValue = useMemo(() => ({ ...value, embedded: scope ? { onDone } : null }), [value, scope, onDone]);
+
   if (!ready) return null; // 저장된 내용을 불러오는 짧은 순간
 
-  return <RecipeContext.Provider value={value}>{children}</RecipeContext.Provider>;
+  return <RecipeContext.Provider value={contextValue}>{children}</RecipeContext.Provider>;
 }
 
 export function useRecipe() {

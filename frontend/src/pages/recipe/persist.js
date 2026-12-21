@@ -40,9 +40,12 @@ export const allBlobIds = () => run('readonly', (s) => s.getAllKeys());
 export const deleteBlobs = (ids) =>
   ids.length ? run('readwrite', (s) => ids.forEach((id) => s.delete(id))) : Promise.resolve();
 
-export function loadDraft() {
+// scope: 통합 책처럼 내 레시피북과 따로 저장해야 할 때 쓰는 이름. 없으면 내 레시피북 초안이다.
+const keyOf = (scope) => (scope ? `${KEY}:${scope}` : KEY);
+
+export function loadDraft(scope = null) {
   try {
-    return JSON.parse(localStorage.getItem(KEY));
+    return JSON.parse(localStorage.getItem(keyOf(scope)));
   } catch {
     return null; // 저장된 게 없거나 읽을 수 없음 (시크릿 모드 등)
   }
@@ -52,10 +55,10 @@ export function loadDraft() {
 let frozen = false;
 export const freezeDraft = () => { frozen = true; };
 
-export function saveDraft(data) {
-  if (frozen) return false;
+export function saveDraft(data, scope = null) {
+  if (frozen && !scope) return false;
   try {
-    localStorage.setItem(KEY, JSON.stringify(data));
+    localStorage.setItem(keyOf(scope), JSON.stringify(data));
     return true;
   } catch {
     return false; // 용량 초과·저장 금지: 저장만 건너뛰고 앱은 계속 쓴다

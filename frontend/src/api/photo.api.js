@@ -24,6 +24,11 @@ export function deleteAlbum(projectId) {
   return client.delete(`/photos/albums/${projectId}`);
 }
 
+// GET /api/v1/photos/albums — { albums: [{ id, title, status, albumType, photoCount, createdAt }] } (사진이 있는 내 사진첩, 최근 순)
+export function fetchAlbums() {
+  return client.get('/photos/albums');
+}
+
 // GET /api/v1/photos/albums/:projectId — { project, photos[] } (각 사진에 임시 열람 url 과 media[] 포함)
 export function fetchAlbum(projectId) {
   return client.get(`/photos/albums/${projectId}`);

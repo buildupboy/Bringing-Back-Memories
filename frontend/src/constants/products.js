@@ -8,6 +8,7 @@ export const PRODUCTS = [
   { type: 'nfc-keyring', name: 'NFC 키링' },
 ];
 
-export const CREATE_PRODUCTS = PRODUCTS.filter((product) => ['integrated-book', 'nfc-keyring'].includes(product.type));
+// ＋만들기 시트에 뜨는 상품: 기존 4종 그대로. (통합 책 'integrated-book' 은 시트에 넣지 않는다)
+export const CREATE_PRODUCTS = PRODUCTS.filter((product) => ['photo-album', 'recipe-book', 'letter-book', 'nfc-keyring'].includes(product.type));
 
 export const findProduct = (type) => PRODUCTS.find((p) => p.type === type);

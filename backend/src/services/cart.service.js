@@ -218,7 +218,7 @@ export async function addItem(user, body = {}) {
       if (!['square_210', 'a5', 'b5'].includes(integrated.size) || !['matte', 'gloss', 'cream'].includes(integrated.paper)) {
         throw new AppError(400, 'INVALID_INTEGRATED_BOOK', '판형과 용지 설정을 확인해 주세요.');
       }
-      if (integrated.pages.some((page) => !page || typeof page.id !== 'string' || !['photo', 'recipe', 'letter', 'text', 'qr'].includes(page.type) || !Array.isArray(page.elements))) {
+      if (integrated.pages.some((page) => !page || typeof page.id !== 'string' || !['photo', 'recipe', 'recipespread', 'albumpage', 'letter', 'text', 'qr'].includes(page.type) || !Array.isArray(page.elements))) {
         throw new AppError(400, 'INVALID_INTEGRATED_BOOK', '책 페이지 내용이 올바르지 않아요.');
       }
       if (Buffer.byteLength(JSON.stringify(integrated), 'utf8') > 28 * 1024 * 1024) throw new AppError(413, 'INTEGRATED_BOOK_TOO_LARGE', '책에 담긴 사진이 너무 커요. 사진 크기를 줄여 주세요.');
