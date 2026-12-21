@@ -111,6 +111,7 @@ function PageSheet({ page, ratio, mini = false }) {
 }
 // 사진첩 '페이지 꾸미기' 미리보기와 같은 구성: 책 틀 · 쪽 넘기기 · 전체 페이지 보기 · 이 페이지에 QR 넣기
 function BookPreview({ chapter, setChapter, movePageIn, deletePage, setDraft, pages, index, setIndex, draft, changePage, setNotice, editPage, history }) {
+  // 레시피 챕터는 레시피북 페이지 편집기로 고친다. 내 레시피북 초안과 섞이지 않게 따로 저장된다.
   const navigate = useNavigate();
   const recipeKeys = recipeKeysOf(draft.items || []);
   // 레시피 챕터는 레시피북 페이지 편집기로 고친다. 내 레시피북 초안과 섞이지 않게 따로 저장된다.
@@ -213,8 +214,8 @@ function BookPreview({ chapter, setChapter, movePageIn, deletePage, setDraft, pa
         <button type="button" disabled={index >= last} onClick={() => movePageIn(page.id, 1, () => setIndex(index + 1))}>이 쪽 뒤로</button>
         <button type="button" onClick={() => { deletePage(page.id); setEditing(false); }}>이 쪽 삭제</button>
       </>}
-      {(!active || active.label === '서간집') && draft.items?.some((item) => item.type === 'letter') && <IntegratedLetterChapter draft={draft} setDraft={setDraft} />}
       {(!active || active.label === '레시피') && recipeKeys.length > 0 && <button type="button" onClick={editRecipeChapter}>레시피 챕터 편집 (레시피북 편집기)</button>}
+      {(!active || active.label === '서간집') && draft.items?.some((item) => item.type === 'letter') && <IntegratedLetterChapter draft={draft} setDraft={setDraft} />}
     </div>
     {active?.label === '사진첩' && page.type === 'albumpage' && <IntegratedAlbumTools page={page} draft={draft} setDraft={setDraft} selectedSlot={selectedSlot} setSelectedSlot={setSelectedSlot} setNotice={setNotice} goToPage={(pageId) => { const at = pages.findIndex((entry) => entry.id === pageId); if (at >= 0) setIndex(at); }} />}
     {qrOpen && <div className="integrated-book__qr-picker">
@@ -338,8 +339,7 @@ export default function IntegratedBookMaker() {
   const [draftReady, setDraftReady] = useState(false);
   const [flowStep, setFlowStep] = useState(1);
   const [draggedItemId, setDraggedItemId] = useState('');
-  const [qrUrl, setQrUrl] = useState('');
-  const [qrData, setQrData] = useState('');
+  const [pageQrs, setPageQrs] = useState([]); // 「QR 전용 페이지」로 넣을 수 있는, 이미 만들어진 QR (주소는 자동)
   const [notice, setNotice] = useState('');
   const [previewIndex, setPreviewIndex] = useState(0);
   const [pickerType, setPickerType] = useState('');
@@ -597,11 +597,14 @@ export default function IntegratedBookMaker() {
     const items = Array.from({ length: count }, (_, index) => makeItem('text', { title: `빈 페이지 ${index + 1}`, body: '' }));
     return withItems(d, items);
   });
-  const addQrPage = () => {
-    if (!qrData) return;
-    const item = makeItem('qr', { title: 'QR 코드', body: qrUrl, image: qrData });
-    setDraft((d) => withItems(d, [item]));
-    setQrUrl(''); setQrData('');
+  // 만들어 둔 QR 의 주소로 QR만 크게 담은 쪽을 추가한다. 주소를 직접 적을 필요가 없다.
+  const addQrPage = async (qr) => {
+    try {
+      const image = await QRCode.toDataURL(qr.url, { margin: 1, width: 480, color: { dark: '#3b2f27', light: '#ffffff' } });
+      const item = makeItem('qr', { title: qr.title, body: qr.url, image });
+      setDraft((d) => withItems(d, [item]));
+      setNotice(`'${qr.title}' QR 페이지를 책 끝에 추가했어요.`);
+    } catch { setNotice('QR을 만들지 못했어요.'); }
   };
   // 페이지 편집(끌기·글상자) 되돌리기 / 다시 실행 — 사진첩 편집과 같은 방식. 같은 글상자에 이어 입력하면 한 번으로 묶는다.
   const historyRef = useRef({ past: [], future: [], key: null });
@@ -664,7 +667,6 @@ export default function IntegratedBookMaker() {
     const pages = d.pages.filter((page) => page.id !== pageId);
     return { ...d, pages, items: target && pages.some((page) => page.itemId === target.itemId) ? d.items : d.items.filter((item) => item.id !== target?.itemId) };
   });
-  const generateQr = async () => { try { setQrData(await QRCode.toDataURL(qrUrl, { margin: 1, width: 480 })); } catch { setNotice('올바른 QR 연결 주소를 입력해 주세요.'); } };
   const estimateText = useMemo(() => `${pages.length}쪽 · 예상 ${price.toLocaleString('ko-KR')}원 (기본 20쪽 포함)`, [pages.length, price]);
 
   const [shrinking, setShrinking] = useState(false);
@@ -733,10 +735,13 @@ export default function IntegratedBookMaker() {
         {item.image && <img src={item.image} alt="" />}<strong>{order + 1}. {item.title || activeChapter}</strong><small>{count}쪽</small>
         <span className="integrated-book__order-actions"><button type="button" disabled={!order} onClick={() => movePage(firstPage, -1)}>앞으로</button><button type="button" disabled={order === list.length - 1} onClick={() => movePage(firstPage, 1)}>뒤로</button><button type="button" onClick={() => deleteItem(item.id)}>삭제</button></span>
       </li>; })}</ol></>}
-      <details><summary>이 책에 페이지 더하기 (텍스트 · 빈 페이지 · QR)</summary>
-        <div className="integrated-book__source-actions"><button type="button" onClick={addTextPage}>텍스트 페이지 추가</button><button type="button" onClick={() => { const item = makeItem('text', { title: '빈 페이지', body: '' }); setDraft((d) => withItems(d, [item])); }}>빈 페이지 추가</button><button type="button" disabled={pages.length >= 20} onClick={fillMinimumPages}>20쪽 기준까지 빈 페이지 채우기</button></div>
-        <label>QR 연결 주소<input type="url" value={qrUrl} onChange={(e) => setQrUrl(e.target.value)} placeholder="https://..." /></label>
-        <button type="button" disabled={!qrUrl.startsWith('http')} onClick={async () => { const data = await QRCode.toDataURL(qrUrl, { margin: 1, width: 480 }); setQrData(data); }}>QR 미리 만들기</button>{qrData && <div className="integrated-book__qr-add"><img src={qrData} alt="생성된 QR 코드" /><button type="button" onClick={addQrPage}>독립 페이지로 추가</button></div>}
+      <details className="integrated-book__add-pages" onToggle={(event) => { if (event.currentTarget.open) setPageQrs(savedQrs()); }}><summary>페이지 더하기 <small>텍스트 · 빈 페이지 · QR</small></summary>
+        <div className="integrated-book__add-grid"><button type="button" onClick={addTextPage}>텍스트 페이지</button><button type="button" onClick={() => { const item = makeItem('text', { title: '빈 페이지', body: '' }); setDraft((d) => withItems(d, [item])); }}>빈 페이지</button><button type="button" disabled={pages.length >= 20} onClick={fillMinimumPages}>20쪽까지 빈 페이지 채우기</button></div>
+        <div className="integrated-book__add-qr-block"><strong>QR 전용 페이지</strong>
+          <p>사진첩·레시피북에서 만든 목소리·영상 QR을 골라 QR만 담은 쪽을 추가해요. 연결 주소는 자동으로 들어가요.</p>
+          {pageQrs.length ? <ul>{pageQrs.map((qr) => <li key={qr.id}><span><b>{qr.title}</b><small>{qr.source} · {QR_KIND_LABEL[qr.kind] || 'QR'}</small></span><button type="button" onClick={() => addQrPage(qr)}>페이지로 추가</button></li>)}</ul>
+            : <p className="integrated-book__add-qr-empty">아직 만들어 둔 QR이 없어요. 사진첩이나 레시피북에서 QR을 만들면 여기에 나와요. 사진·영상 파일은 미리보기의 「이 페이지에 QR 넣기」에서 바로 QR로 만들 수 있어요.</p>}
+        </div>
       </details>
     </section>}
     </>)}
