@@ -63,7 +63,7 @@ RE(Bringing Back Memories)는 오래된 사진, 손편지, 가족의 요리법�
 
 표지 제목·부제·이미지, 전체/개별 편지지, 배경과 페이지 배치를 미리보기에서 구성한다. QR 선택 UI는 사진첩에서 이미 등록되어 서버에 저장된 음성·영상 자료를 편지와 연결하도록 설계되어 있다. 단순 로컬 업로드만으로 재생 가능한 QR이 되는 것은 아니다. 현재 인쇄용 페이지 합성·PDF 구성과 브라우저 인쇄 경로가 있으나, 실제 인쇄 품질·모든 콘텐츠의 페이지 일치 및 업체 출력 검수는 별개다.
 
-편지·키링의 초안은 IndexedDB에 저장되어 같은 브라우저/기기에서 복원된다. 서간집/NFC 통합 메모는 서버 발행본, 다른 기기 공유, NFC 공개 재생·실제 태그 기록은 아직 완료되지 않았다고 명시한다. 서간집을 실제 주문·결제할 수 있는 공통 제작 흐름은 완결되지 않았다.
+편지·키링 초안은 기본적으로 IndexedDB에 저장되며, 계정별 서버 백업 기능도 별도로 제공된다. 디지털 서간집 발행과 NFC 음성·영상·앨범 공유 페이지 발행을 위한 서버 API가 구현되어 있다. 단, 실서비스 배포와 계정·기기별 검증이 필요하며, 실제 NFC 태그 기록 및 인쇄·키링 제작 업체 발주는 연결되지 않았다. 공통 주문 흐름은 목업 결제까지이며 실물 제작 이행은 별도다.
 
 ### 레시피북 제작
 
@@ -75,9 +75,9 @@ RE(Bringing Back Memories)는 오래된 사진, 손편지, 가족의 요리법�
 
 ### NFC 추억 키링 및 디지털 재생
 
-키링 화면은 음성·동영상·보관함 앨범 중 콘텐츠 유형을 고르고, 파일 업로드 또는 음성 녹음, 동영상 재생 구간, 제목·설명·배경을 입력해 추억 페이지와 키링 외관을 미리 본다. 화면의 제품 사양은 클래식 아크릴 디자인 예시다. 보관함 앨범 선택은 실제 공통 보관함 API 미연결 상태로 안내되어 있다.
+키링 화면은 음성·동영상·보관함 앨범 중 콘텐츠 유형을 고르고, 파일 업로드 또는 음성 녹음, 동영상 재생 구간, 제목·설명·배경을 입력해 추억 페이지와 키링 외관을 미리 본다. 보관함 앨범 선택 API와 소유권 확인 경로가 있으며, 발행 시 선택한 앨범의 사진을 공유 페이지용으로 준비한다. 화면의 제품 사양은 클래식 아크릴 디자인 예시다.
 
-현재 초안/재생 사본은 브라우저 로컬 저장 중심이다. 제품 설명과 기능 정리 문서는 공유 주소 발행, 공개 재생 권한, NFC URL 발급과 태그 기록은 아직 실제 연결되지 않았다고 밝힌다. 사용자가 스마트폰으로 NFC 태그를 직접 기록하거나 업체에 URL을 확정 전달하는 단계는 자동화되어 있지 않다. `PublishButton` 및 서버 publication API 코드가 존재하므로 이 부분은 UI만이라고 단순화할 수 없지만, 기능 문서상 실제 공개 발행·다른 기기 접근을 완료 상태로 볼 수 없다. 실물 결제도 코드상 주문 경로/시연 체크아웃이 있으나 실물 주문 이행은 확인되지 않았다.
+초안은 IndexedDB 로컬 저장이 기본이고, 계정별 서버 백업 기능이 있다. 공유 주소 발행, 서버 저장, 공개 재생, 공유 중지·삭제 API가 구현되어 있다. 발행 후 지원 기기·브라우저에서는 Web NFC로 태그에 주소를 기록하는 UI도 추가했다. NFC 지원 환경과 실제 태그 기록·재인식은 아직 장비로 검증해야 하며, 외부 기기 재생에는 배포된 서비스 주소와 Supabase 설정이 필요하다. 키링 외관은 미리보기이고, 업체용 제작 파일 생성·자동 발주와 실물 주문 이행은 연결되지 않았다.
 
 ### 기록 보관, 공동 수집, 계정, 기타
 
@@ -108,8 +108,8 @@ RE(Bringing Back Memories)는 오래된 사진, 손편지, 가족의 요리법�
 | 편지 OCR | CLOVA OCR 전사 및 영역 정보·수정 UI | 손글씨/인쇄 편지를 다시 입력하는 수고를 줄임 | 부분 구현(설정 의존, 실제 OCR 호출 미검증) | `handwritingOcr.js`, `OcrStatus.jsx`, `backend/src/services/letter_ocr.service.js` |
 | 서간집 인쇄/PDF | 글씨·배경 합성, 페이지 분할, 브라우저 인쇄/PDF 확인 | 디지털 구성의 종이 출력 미리 확인 | 코드 및 제한된 로컬 인쇄 경로 검증; 실인쇄 검증 필요 | `PrintBook.jsx`, `printLayout.js`, `letterPaper.css` |
 | 서간집 저장·복원 | IndexedDB 자동 초안, 로컬 사본, 선택적 서버 백업 UI | 같은 브라우저에서 작업을 이어감 | 로컬 저장 구현; 계정 동기화/재로그인은 부분 구현 | `localStore.js`, `draft.js`, `ServerBackup.jsx`, `backend/src/routes/memory_backup.routes.js` |
-| NFC 키링 편집 | 음성 녹음·파일, 동영상 구간, 페이지·배경·제품 미리보기 | 목소리/영상이 연결되는 선물 구상 | 브라우저 시연 구현; 보관함 실제 연결은 미구현 | `NfcMaker.jsx`, `ClassicKeyring.jsx`, `AlbumPicker.jsx` |
-| NFC 발행·실물 태깅 | 공유 재생 URL, 권한, 태그 기록 | 태그해 추억 재생 | 부분 구현/운영 기능 미완성(문서상 NFC 태그 기록·공개 URL 미구현) | `PublishButton.jsx`, `backend/src/services/memory_publication.service.js`, `docs/LETTER_NFC_SERVER_PLAN.md` |
+| NFC 키링 편집 | 음성·영상·보관함 앨범 선택, 추억 페이지와 키링 미리보기 | 목소리/영상이 연결되는 선물 구상 | 편집·앨범 선택·발행 API 구현; 실서비스 설정 및 기기 간 검증 필요 | `NfcMaker.jsx`, `AlbumPicker.jsx`, `backend/src/services/memory_publication.service.js` |
+| NFC 태그 기록·실물 제작 | 발행 URL을 NFC 태그에 기록하고 키링 제작 | 태그해 추억 재생 | Web NFC 기록 UI 구현; 지원 기기 실물 검증 및 업체 제작 연동 필요 | `NfcMaker.jsx`, `PublishButton.jsx`, `backend/src/services/memory_publication.service.js` |
 | 레시피 직접 작성 | 재료/계량/단계 입력·분석·수정 | 기억에 의존한 조리법을 따라 할 수 있게 기록 | 구현, AI 서버 설정에 따른 추가 검증 필요 | `WriteAndVoicePages.jsx`, `backend/src/services/recipe.service.js` |
 | 레시피 손글씨 메모 | 이미지 읽기, 계량 검토, 보정·비교 | 오래된 노트 내용을 구조화 | 구현 경로, 실제 AI 공급자 호출 미검증 | `MemoPages.jsx`, `memoFix.js`, `backend/src/services/recipe.service.js` |
 | 레시피 음성 | 녹음, 받아쓰기, 원문 수정 | 요리 중 손을 쓰지 않고 조리법 기록 | 구현 경로, 실제 STT 호출·비용/정확도 미검증 | `useRecorder.js`, `WriteAndVoicePages.jsx`, `backend/src/services/ai/stt.js` |

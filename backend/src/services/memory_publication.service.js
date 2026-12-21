@@ -55,7 +55,15 @@ function parse(kind, buffer) {
     if (!validQrMedia) throw new AppError(400, 'INVALID_PUBLICATION', 'QR로 연결할 사진 또는 동영상 파일을 선택해 주세요.');
   }
   if (kind === 'memory' && snapshot.type !== '보관함 앨범' && (!['음성', '동영상'].includes(snapshot.type) || !validMedia)) {
-    throw new AppError(400, 'INVALID_PUBLICATION', '공유할 음성 또는 동영상 파일을 선택해 주세요.');
+    const validPhoto = snapshot.type === '사진' && (typeof media === 'string'
+      ? media.startsWith('data:image/')
+      : Boolean(media?.__re_media_v1 && media.mime?.startsWith('image/')));
+    const letter = snapshot.receivedItem;
+    const validLetter = snapshot.type === '손편지' && letter?.content_type === 'letter'
+      && (String(letter.body ?? '').trim().length > 0 || Boolean(letter.image_ref));
+    if (!validPhoto && !validLetter) {
+      throw new AppError(400, 'INVALID_PUBLICATION', '공유할 사진, 음성, 동영상 또는 편지 기록을 선택해 주세요.');
+    }
   }
   return snapshot;
 }
