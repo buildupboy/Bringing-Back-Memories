@@ -121,6 +121,33 @@ export async function getSummary(project) {
   };
 }
 
+// 공동 보관함용 — 사진첩 사진(내가 올린 사진 + 초대 링크로 가족이 보내 준 사진)을 한 번에 돌려준다.
+export async function listVaultPhotos(userId) {
+  const [photos, kept] = await Promise.all([
+    albumRepository.listAlbumPhotosByUser(userId),
+    albumRepository.listVaultPhotosByUser(userId), // 사진첩을 지우면서 보관함에 남겨 둔 사진
+  ]);
+  const rows = [
+    ...photos.map((p) => ({ id: p.id, bucket: p.original_bucket, path: p.original_path, name: p.source_method === 'shared' ? (p.contributor_name ?? '함께하는 사람') : null, title: p.projects?.title, at: p.created_at, media: p.photo_media ?? [] })),
+    ...kept.map((p) => ({ id: p.id, bucket: p.bucket, path: p.path, name: p.contributor_name, title: p.album_title, at: p.uploaded_at, media: p.album_vault_media ?? [] })),
+  ].sort((a, b) => b.at.localeCompare(a.at));
+  const items = await Promise.all(rows.map(async (p) => ({
+    id: p.id,
+    url: await albumRepository.signedUrl(p.bucket, p.path),
+    mine: !p.name,
+    contributorName: p.name ?? '나',
+    albumTitle: p.title ?? null,
+    createdAt: p.at,
+    // 사진에 붙은 녹음 · 영상
+    media: await Promise.all(p.media.map(async (m) => ({
+      id: m.id, kind: m.kind, url: await albumRepository.signedUrl(m.bucket, m.path), durationSeconds: m.duration_seconds ?? null,
+    }))),
+  })));
+  const contributors = new Set(items.filter((item) => !item.mine).map((item) => item.contributorName));
+  const mineCount = items.filter((item) => item.mine).length;
+  return { total: items.length, mineCount, contributorCount: contributors.size, items };
+}
+
 // G-02 초대 링크 — 사진첩 서비스로 만든다 (이전 링크는 회수된다)
 export async function createInvite(userId, project) {
   if (!COLLECTABLE.includes(project.status)) {

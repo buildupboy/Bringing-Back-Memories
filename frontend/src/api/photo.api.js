@@ -20,8 +20,9 @@ export function createAlbum(body) {
 }
 
 // DELETE /api/v1/photos/albums/:projectId — 작성 중인 사진첩과 올린 파일을 모두 삭제 (draft 상태만)
-export function deleteAlbum(projectId) {
-  return client.delete(`/photos/albums/${projectId}`);
+//   keepVaultPhotos: 초대 링크로 가족이 올린 사진은 공동 보관함에 남긴다
+export function deleteAlbum(projectId, { keepVaultPhotos = false } = {}) {
+  return client.delete(`/photos/albums/${projectId}`, { params: keepVaultPhotos ? { keepVaultPhotos: 'true' } : undefined });
 }
 
 // GET /api/v1/photos/albums/:projectId — { project, photos[] } (각 사진에 임시 열람 url 과 media[] 포함)

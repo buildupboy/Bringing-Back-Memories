@@ -181,6 +181,36 @@ export async function setMemberPhotoCount(memberId, count) {
   check(await supabase.from('project_members').update({ photo_count: count }).eq('id', memberId));
 }
 
+// 공동 보관함용 — 내 모든 사진첩의 사진 (내가 올린 사진 + 초대 링크(/join)로 가족이 올린 사진). 최신순.
+export async function listAlbumPhotosByUser(userId) {
+  if (!supabase) return [];
+  return check(await supabase.from('photos')
+    .select('id, original_bucket, original_path, contributor_name, created_at, project_id, projects!photos_project_id_fkey!inner(user_id, title, product_type), photo_media(id, kind, bucket, path, duration_seconds)')
+    .eq('projects.user_id', userId).eq('projects.product_type', 'photobook')
+    .order('created_at', { ascending: false }));
+}
+
+// 사진첩을 지울 때 남겨 둔 사진 (album_vault_photos). contributor_name 이 비어 있으면 내가 올린 사진
+export async function insertVaultPhotos(rows) {
+  if (rows.length === 0) return [];
+  return check(await supabase.from('album_vault_photos').insert(rows).select('id'), 'VAULT_SAVE_FAILED');
+}
+
+export async function insertVaultMedia(rows) {
+  if (rows.length === 0) return;
+  check(await supabase.from('album_vault_media').insert(rows), 'VAULT_SAVE_FAILED');
+}
+
+export async function deleteVaultPhotos(ids) {
+  if (ids.length === 0) return;
+  check(await supabase.from('album_vault_photos').delete().in('id', ids));
+}
+
+export async function listVaultPhotosByUser(userId) {
+  if (!supabase) return [];
+  return check(await supabase.from('album_vault_photos').select('*, album_vault_media(id, kind, bucket, path, duration_seconds)').eq('user_id', userId).order('uploaded_at', { ascending: false }));
+}
+
 export async function listContributors(projectId) {
   return check(await supabase.from('project_members').select('id, display_name, photo_count, joined_at')
     .eq('project_id', projectId).eq('role', 'contributor').order('joined_at'));

@@ -53,7 +53,7 @@ export async function estimateAlbum(req, res) {
 }
 
 export async function deleteAlbum(req, res) {
-  await albumService.deleteAlbum(req.user, id(req.params.projectId, '사진첩'));
+  await albumService.deleteAlbum(req.user, id(req.params.projectId, '사진첩'), { keepVaultPhotos: req.query.keepVaultPhotos === 'true' });
   res.json(ok({ removed: true }));
 }
 

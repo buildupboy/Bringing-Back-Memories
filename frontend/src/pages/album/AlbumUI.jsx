@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { markBackNavigation, useNavigate } from './albumNavigate.js';
 import { albumDraft, useAlbumDraft } from './albumDraft.js';
 import { useAlbumSession } from './albumSession.js';
+import { startAlbumAutoSync } from './albumSync.js';
 import AlbumFlowFrame, { AlbumButton } from './AlbumFlowFrame.jsx';
 
 export { AlbumButton };
@@ -90,6 +91,11 @@ export function AlbumPage({ title, intro, children, footer, onBack, onBeforeBack
   useEffect(() => {
     if (ready && stage) albumDraft.setLastPath(resumePath);
   }, [ready, stage, resumePath]);
+
+  // 올린 사진 · 녹음 · 동영상을 바로 서버(공동 보관함)에 저장한다
+  useEffect(() => {
+    if (ready && session) startAlbumAutoSync();
+  }, [ready, session]);
 
   // 사진첩 화면으로 이동할 때마다(뒤로 가기 포함) 맨 위에서 시작한다.
   useEffect(() => { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); }, [location.key]);

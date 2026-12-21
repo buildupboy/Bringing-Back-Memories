@@ -14,6 +14,7 @@ import { int } from '../utils/validate.js';
 import { randomBytes } from 'node:crypto';
 import { getOwnedProject } from './projectTimeline.js';
 import { listVaultItems } from './recipeCollect.service.js';
+import { listVaultPhotos } from './gatherAlbum.service.js';
 
 const ROLE_LABEL = { viewer_uploader: '보기 · 사진 추가', contributor: '사진 추가', viewer: '보기', editor: '함께 편집' };
 const RECENT_PHOTO_LIMIT = 12;
@@ -111,10 +112,12 @@ export async function getVault(userId) {
   }
 
   // 레시피 「링크로 모으기」로 받은 영상 · 녹음 · 메모 · 사진도 공동 보관함에 함께 쌓는다.
-  const recipe = await listVaultItems(userId);
+  // 사진첩 「함께 사진 모으기」 초대 링크로 가족이 올린 사진도 공동 보관함에 함께 쌓는다.
+  const [recipe, album] = await Promise.all([listVaultItems(userId), listVaultPhotos(userId)]);
 
   return {
     recipe,
+    album,
     members: [...members.values()],
     books: shelfBooks,
     photos: {

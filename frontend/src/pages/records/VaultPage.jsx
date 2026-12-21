@@ -135,9 +135,49 @@ function RecipeItems({ recipe }) {
   );
 }
 
+// 사진첩 사진 — 내가 올린 사진 + 「함께 사진 모으기」 초대 링크로 가족이 보내 온 사진
+function AlbumItems({ album }) {
+  if (!album || album.total === 0) return null;
+  return (
+    <section className="vault-section" aria-labelledby="vault-album">
+      <h2 id="vault-album" className="section-title">
+        사진첩 사진 {album.total}장
+      </h2>
+      <p className="muted text-sm">
+        {[album.mineCount > 0 && `내가 올린 사진 ${album.mineCount}장`, album.contributorCount > 0 && `가족 ${album.contributorCount}명이 초대 링크로 보내 준 사진 ${album.total - album.mineCount}장`]
+          .filter(Boolean)
+          .join(' · ')}
+      </p>
+      <ul className="vault-photos">
+        {album.items.map((item) => (
+          <li key={item.id}>
+            <PhotoTile tone={0} src={item.url} alt={item.mine ? '내가 올린 사진' : `${item.contributorName}님이 올린 사진`} className="vault-photos__tile" />
+            {item.media?.map((m) =>
+              m.kind === 'video' ? (
+                <video key={m.id} className="vault-photos__tile" src={`${m.url}#t=0.1`} controls preload="metadata" playsInline aria-label="사진에 붙은 영상" />
+              ) : (
+                <audio key={m.id} src={m.url} controls preload="none" style={{ width: '100%' }} aria-label="사진에 붙은 녹음" />
+              ),
+            )}
+            <span className="text-xs muted">
+              {item.contributorName}
+              {item.albumTitle ? ` · ${item.albumTitle}` : ''} · {formatDot(item.createdAt)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function Vault({ vault, toast }) {
-  if (vault.books.length === 0 && (vault.recipe?.total ?? 0) > 0) {
-    return <RecipeItems recipe={vault.recipe} />;
+  if (vault.books.length === 0 && ((vault.recipe?.total ?? 0) > 0 || (vault.album?.total ?? 0) > 0)) {
+    return (
+      <>
+        <AlbumItems album={vault.album} />
+        <RecipeItems recipe={vault.recipe} />
+      </>
+    );
   }
   if (vault.books.length === 0) {
     return (
@@ -197,6 +237,8 @@ function Vault({ vault, toast }) {
           </ul>
         )}
       </section>
+
+      <AlbumItems album={vault.album} />
 
       <RecipeItems recipe={vault.recipe} />
 

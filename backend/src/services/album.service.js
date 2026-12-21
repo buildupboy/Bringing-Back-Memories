@@ -68,14 +68,33 @@ export async function getAlbum(user, projectId) {
 }
 
 // 새로 시작할 때 서버에 남은 작성 중 사진첩을 정리한다. 작성 중(draft)인 사진첩만 지울 수 있다.
-export async function deleteAlbum(user, projectId) {
+//   keepVaultPhotos: 내가 올린 사진 · 초대 링크로 가족이 올린 사진을 공동 보관함에 남긴다 (사진 · 녹음 · 영상 파일은 지우지 않고 album_vault_photos · album_vault_media 로 옮긴다).
+export async function deleteAlbum(user, projectId, { keepVaultPhotos = false } = {}) {
   const project = await ownedProject(user.id, projectId);
   if (project.status !== 'draft') throw new AppError(409, 'ALBUM_NOT_DRAFT', '이미 진행 중인 사진첩은 지울 수 없어요.');
   const photos = await repo.listPhotos(projectId);
-  await repo.deleteProject(projectId);
+  const kept = keepVaultPhotos ? photos.filter((photo) => photo.original_path) : [];
+  const vaultIds = new Map(kept.map((photo) => [photo.id, randomUUID()])); // 녹음 · 영상을 이어 붙이려고 id 를 미리 정한다
+  const saved = await repo.insertVaultPhotos(kept.map((photo) => ({
+    id: vaultIds.get(photo.id), user_id: user.id, bucket: photo.original_bucket, path: photo.original_path,
+    contributor_name: photo.source_method === 'shared' ? (photo.contributor_name ?? '함께하는 사람') : null, album_title: project.title ?? null, uploaded_at: photo.created_at,
+  })));
+  try {
+    // 사진에 붙은 녹음 · 영상도 함께 남긴다
+    await repo.insertVaultMedia(kept.flatMap((photo) => (photo.photo_media || []).map((item) => ({
+      vault_photo_id: vaultIds.get(photo.id), kind: item.kind, bucket: item.bucket, path: item.path,
+      file_name: item.file_name ?? null, mime_type: item.mime_type ?? null, file_size: item.file_size ?? null,
+      duration_seconds: item.duration_seconds ?? null, transcript_text: item.transcript_text ?? null,
+    }))));
+    await repo.deleteProject(projectId);
+  } catch (error) {
+    await repo.deleteVaultPhotos(saved.map((row) => row.id)); // 사진첩이 그대로면 보관함에 옮긴 것도 되돌린다
+    throw error;
+  }
+  const keptIds = new Set(kept.map((photo) => photo.id));
   const objects = photos.flatMap((photo) => [
-    { bucket: photo.original_bucket, path: photo.original_path },
-    ...(photo.photo_media || []).map((item) => ({ bucket: item.bucket, path: item.path })),
+    ...(keptIds.has(photo.id) ? [] : [{ bucket: photo.original_bucket, path: photo.original_path }]),
+    ...(keptIds.has(photo.id) ? [] : (photo.photo_media || []).map((item) => ({ bucket: item.bucket, path: item.path }))),
   ]);
   await Promise.allSettled(objects.map((item) => repo.removeObject(item.bucket, item.path))); // 파일 정리는 실패해도 사진첩 삭제는 유지한다.
 }

@@ -2,7 +2,7 @@
 // - 로그인하지 않았거나 서버에 닿지 않으면 조용히 건너뛴다. 화면 작업은 항상 이 기기에 먼저 저장된다.
 // - 한 번에 하나만 실행하고, 이미 올린 파일(serverId 가 있는 것)은 다시 올리지 않는다.
 // - 체험용 예시 사진(파일 없음)은 올리지 않는다. 단, AI 복원 대상으로 고른 예시 사진은 이미지를 불러와 올린다.
-import { createAlbum, deleteAlbumPhoto, fetchAlbumContributors, fetchAlbum, saveAlbumSpec, updateAlbumPhoto, uploadAlbumPhoto, uploadPhotoMedia } from '../../api/photo.api.js';
+import { createAlbum, deleteAlbumPhoto, fetchAlbumContributors, fetchAlbum, removePhotoMedia, saveAlbumSpec, updateAlbumPhoto, uploadAlbumPhoto, uploadPhotoMedia } from '../../api/photo.api.js';
 import { supabase } from '../../lib/supabase.js';
 import { albumDraft } from './albumDraft.js';
 
@@ -77,10 +77,21 @@ export async function importFamilyPhotos() {
   return loaded.length;
 }
 
-async function run() {
+// 사진 · 녹음 · 동영상을 올리자마자 서버(= 공동 보관함)에 저장할 것이 남아 있는지
+const willHaveServerId = (draft, photoId) => draft.photos.some((photo) => photo.id === photoId && (photo.serverId || needsUpload(draft, photo)));
+function hasPendingUploads(draft) {
+  return draft.pendingServerDeletes.length > 0
+    || draft.photos.some((photo) => needsUpload(draft, photo))
+    || draft.recordings.some((item) => !item.serverId && willHaveServerId(draft, item.photoId))
+    || Object.entries(draft.videoQrVideos).some(([photoId, item]) => !item.serverId && willHaveServerId(draft, photoId));
+}
+
+// full: false 면 새 파일 올리기 · 지우기만 한다 (사진 정보 · 앨범 구성 저장은 건너뛴다)
+async function run({ full = true } = {}) {
   if (!(await isLoggedIn())) return { skipped: 'login' };
   let draft = getState();
-  if (!draft.photos.some((photo) => photo.file || needsUpload(draft, photo)) && !draft.pendingServerDeletes.length) return { skipped: 'empty' };
+  if (full && !draft.photos.some((photo) => photo.file || needsUpload(draft, photo)) && !draft.pendingServerDeletes.length) return { skipped: 'empty' };
+  if (!full && !hasPendingUploads(draft)) return { skipped: 'empty' };
 
   const projectId = await ensureServerAlbum();
 
@@ -104,7 +115,7 @@ async function run() {
   }
 
   draft = getState();
-  for (const photo of draft.photos.filter((item) => item.serverId)) {
+  for (const photo of full ? draft.photos.filter((item) => item.serverId) : []) {
     const info = draft.photoInfo[photo.id] || {};
     const status = draft.excludedIds.includes(photo.id) ? 'excluded' : draft.selectedIds.includes(photo.id) ? 'included' : 'collected';
     try {
@@ -139,7 +150,7 @@ async function run() {
 
   // 앨범 구성(쪽수·용지·크기)이 바뀌었을 때만 서버에 저장한다. 쪽수·용지 추가 요금을 서버가 이 값으로 계산한다.
   draft = getState();
-  if (draft.albumDesign.coverComplete) {
+  if (full && draft.albumDesign.coverComplete) {
     const spec = { pageCount: draft.albumDesign.pageCount, paper: draft.albumDesign.paper, size: draft.albumDesign.size, coverTitle: draft.albumDesign.cover.title };
     const specSignature = JSON.stringify(spec);
     if (specSignature !== draft.serverSpecSignature) {
@@ -151,8 +162,48 @@ async function run() {
   return { projectId, failed };
 }
 
-// 여러 곳에서 불러도 동시에 한 번만 실행된다.
+// 여러 곳에서 불러도 동시에 한 번만 실행된다. 실행 중에 또 부르면 끝난 뒤 이어서 한 번 더 실행한다.
+function queue(options) {
+  const next = (running ?? Promise.resolve()).catch(() => {}).then(() => run(options)).catch(() => ({ failed: ['서버'] }));
+  const tracked = next.finally(() => { if (running === tracked) running = null; });
+  running = tracked;
+  return tracked;
+}
+
 export function syncAlbum() {
-  if (!running) running = run().catch(() => ({ failed: ['서버'] })).finally(() => { running = null; });
-  return running;
+  return queue({ full: true });
+}
+
+// ── 올리자마자 저장 ─────────────────────────────────────────────
+// 사진첩에 사진 · 녹음 · 동영상을 올리면 곧바로 서버에 저장한다 → 공동 보관함에도 바로 보인다.
+// 화면에서 지운 녹음 · 동영상은 서버에서도 지운다 (지운 사진은 pendingServerDeletes 로 처리된다).
+const AUTO_SYNC_DELAY_MS = 1500;
+let watching = false;
+let autoTimer = null;
+
+const mediaServerIds = (draft) => new Set([
+  ...draft.recordings.map((item) => item.serverId),
+  ...Object.values(draft.videoQrVideos).map((item) => item.serverId),
+].filter(Boolean));
+
+export function startAlbumAutoSync() {
+  if (watching) return;
+  watching = true;
+  let knownMedia = mediaServerIds(getState());
+  let knownProject = getState().serverProjectId;
+  albumDraft.subscribe(() => {
+    const draft = getState();
+    const current = mediaServerIds(draft);
+    // 새로 시작 · 계정 바뀜 · 사진첩 연결 끊김이면 서버 녹음 · 동영상을 지우지 않는다 (보관함에 남기기를 골랐을 수 있다)
+    const sameProject = draft.serverProjectId && draft.serverProjectId === knownProject;
+    const removed = sameProject ? [...knownMedia].filter((id) => !current.has(id)) : [];
+    knownMedia = current;
+    knownProject = draft.serverProjectId;
+    removed.forEach((id) => { removePhotoMedia(id).catch(() => {}); });
+    if (!draft.ready || !hasPendingUploads(draft)) return;
+    clearTimeout(autoTimer);
+    autoTimer = setTimeout(() => { queue({ full: false }); }, AUTO_SYNC_DELAY_MS);
+  });
+  const draft = getState();
+  if (draft.ready && hasPendingUploads(draft)) queue({ full: false });
 }

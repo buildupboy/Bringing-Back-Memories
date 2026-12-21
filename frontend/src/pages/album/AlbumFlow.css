@@ -183,6 +183,8 @@
 .album-resume { display: grid; gap: var(--space-2); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--primary-soft); }
 .album-resume small { color: var(--sub); }
 .album-resume__warn { color: var(--ink); }
+.album-resume__keep { display: flex; align-items: center; gap: var(--space-2); color: var(--ink); font-size: 0.875rem; cursor: pointer; }
+.album-resume__keep input { width: 18px; height: 18px; accent-color: var(--primary); }
 .album-resume__actions { display: flex; gap: var(--space-2); margin-top: var(--space-1); }
 .album-resume__actions button { flex: 1; min-height: 44px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
 .album-resume__actions button.is-primary { background: var(--primary); border-color: var(--primary); color: #fff; }

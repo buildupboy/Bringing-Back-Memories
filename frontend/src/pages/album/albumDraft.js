@@ -199,6 +199,7 @@ async function readPhoto(file) {
 
 export const albumDraft = {
   snapshot: () => state,
+  subscribe,
   // 서버 저장 결과(서버 id)를 기록한다. 화면 데이터와 편집 상태는 건드리지 않는다.
   clearServerDeletes(ids) { change((current) => ({ ...current, pendingServerDeletes: current.pendingServerDeletes.filter((id) => !ids.includes(id)) })); },
   markRestoreSynced(signature) { change((current) => ({ ...current, serverRestoreSignature: signature })); },
