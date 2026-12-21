@@ -7,11 +7,9 @@ import { useAlbumSession } from '../album/albumSession.js';
 import { createAlbumPages } from '../album/albumLayout.js';
 import { fetchAlbum, fetchAlbums } from '../../api/photo.api.js';
 import { getRestoredUrl } from '../album/albumRestored.js';
-import { ALBUM_HANDOFF_KEY, ALBUM_MODE_KEY } from './IntegratedBookAlbumReturn.jsx';
+import { ALBUM_EDIT_KEY, ALBUM_HANDOFF_KEY, ALBUM_MODE_KEY } from './IntegratedBookAlbumReturn.jsx';
 import { deleteRecord, readRecord, writeRecord } from '../memories/localStore.js';
 import { SpreadView } from '../recipe/BookSpread.jsx';
-import IntegratedLetterChapter from './IntegratedLetterChapter.jsx';
-import IntegratedAlbumTools from './IntegratedAlbumTools.jsx';
 import IntegratedTocEditor from './IntegratedTocEditor.jsx';
 import { fitBookPayload } from './integratedImages.js';
 import '../memories/letterPaper.css';
@@ -27,7 +25,7 @@ import { defaultCoverCrop, sanitizeCoverField } from '../album/albumCover.js';
 import { RECIPE_EXAMPLES } from '../recipe/recipeExamples.js';
 import { CHAPTER_LABEL, buildToc, buildTocPages, estimateIntegratedBook, moveContentGroup, organizeByChapter, paginateContentItem, seedTocLines } from './integratedBook.js';
 import IntegratedBookPageEditor, { PageCanvasView } from './IntegratedBookPageEditor.jsx';
-import { NEW_RECIPE_SCOPE, LETTER_BOOK_DRAFT_KEY, LETTER_HANDOFF_KEY, LETTER_MODE_KEY } from './integratedRecipe.js';
+import { NEW_RECIPE_SCOPE, LETTER_BOOK_DRAFT_KEY, LETTER_EDIT_KEY, LETTER_HANDOFF_KEY, LETTER_MODE_KEY } from './integratedRecipe.js';
 import { recipeHandoffItems } from '../recipe/toIntegratedBook.js';
 import { loadDraft as loadRecipeDraft } from '../recipe/persist.js';
 import { BOOK_STEP_KEY, RECIPE_EDIT_KEY, RECIPE_SNAPSHOT_KEY, applyRecipeSnapshot, buildRecipeSeed, recipeKeysOf } from './integratedRecipe.js';
@@ -118,6 +116,27 @@ function BookPreview({ chapter, setChapter, movePageIn, deletePage, setDraft, pa
   const editRecipeChapter = () => {
     try { sessionStorage.setItem(RECIPE_EDIT_KEY, JSON.stringify({ initial: buildRecipeSeed(draft.items || [], draft) })); } catch { setNotice('레시피 편집을 열지 못했어요.'); return; }
     navigate('/recipe/book/preview', { state: { idx: 1 } });
+  };
+  // 사진첩 챕터는 사진첩 편집기로 고친다. 지금 보는 쪽의 사진첩을 기억해 두었다가, 돌아오면 그 사진첩을 편집한 내용으로 바꾼다.
+  const openAlbumEditor = () => {
+    const snapshot = albumDraft.snapshot();
+    const hasDesign = (snapshot.albumDesign?.pages || []).some((entry) => (entry.slots || []).some((slot) => slot?.photoId));
+    if (!hasDesign) { setNotice('이 기기에 편집할 사진첩 초안이 없어요. 사진첩을 새로 만들어 책에 담아 주세요.'); return; }
+    try { sessionStorage.setItem(ALBUM_EDIT_KEY, pages[Math.min(index, pages.length - 1)]?.itemId || '1'); } catch { setNotice('사진첩 편집을 열지 못했어요.'); return; }
+    navigate('/album/design/preview');
+  };
+  // 서간집 챕터는 서간집 편집기로 고친다. 책에 담긴 편지를 책 전용 초안으로 넘기고, 돌아오면 편지를 편집한 내용으로 바꾼다.
+  const openLetterEditor = async () => {
+    const letters = (draft.items || []).filter((item) => item.type === 'letter').map((item) => ({
+      ...(item.content || {}), id: item.sourceId || item.id, title: item.title || '', text: item.body || '',
+      files: [item.image, ...(item.attachments || [])].filter(Boolean).map((data, order) => ({ name: `편지 이미지 ${order + 1}`, type: 'image/jpeg', data })),
+      sides: [], relatedPhotos: [], paper: item.content?.paper,
+    }));
+    try {
+      await writeRecord(LETTER_BOOK_DRAFT_KEY, { book: { title: draft.title || '서간집', letters, letterPaper: draft.letterPaper }, progress: { screen: 'draft', collectionStage: 'edit', history: [] } });
+      sessionStorage.setItem(LETTER_MODE_KEY, '1'); sessionStorage.setItem(LETTER_EDIT_KEY, '1');
+    } catch { setNotice('서간집 편집을 열지 못했어요.'); return; }
+    navigate('/make/letter-book');
   };
   // 챕터를 먼저 고르고, 그 챕터 안에서만 쪽을 넘기며 고친다. 목차는 쪽 수에 넣지 않는다.
   const tocEntries = pages[0]?.type === 'toc' ? (pages[0].content?.entries || []) : [];
@@ -215,9 +234,9 @@ function BookPreview({ chapter, setChapter, movePageIn, deletePage, setDraft, pa
         <button type="button" onClick={() => { deletePage(page.id); setEditing(false); }}>이 쪽 삭제</button>
       </>}
       {(!active || active.label === '레시피') && recipeKeys.length > 0 && <button type="button" onClick={editRecipeChapter}>레시피 챕터 편집 (레시피북 편집기)</button>}
-      {(!active || active.label === '서간집') && draft.items?.some((item) => item.type === 'letter') && <IntegratedLetterChapter draft={draft} setDraft={setDraft} />}
+      {(!active || active.label === '서간집') && draft.items?.some((item) => item.type === 'letter') && <button type="button" onClick={openLetterEditor}>서간집 챕터 편집 (서간집 편집기)</button>}
+      {active?.label === '사진첩' && <button type="button" onClick={openAlbumEditor}>사진첩 챕터 편집 (사진첩 편집기)</button>}
     </div>
-    {active?.label === '사진첩' && page.type === 'albumpage' && <IntegratedAlbumTools page={page} draft={draft} setDraft={setDraft} selectedSlot={selectedSlot} setSelectedSlot={setSelectedSlot} setNotice={setNotice} goToPage={(pageId) => { const at = pages.findIndex((entry) => entry.id === pageId); if (at >= 0) setIndex(at); }} />}
     {qrOpen && <div className="integrated-book__qr-picker">
       <strong>만들어 둔 QR</strong>
       <p>사진첩 · 레시피북에서 만든 목소리 · 영상 QR이에요. 누르면 지금 보는 {pageLabel(index)}에 들어가고, 한 번 더 누르면 빠져요.</p>
@@ -395,8 +414,11 @@ export default function IntegratedBookMaker() {
     let flagged = false;
     let freshDraft = false;
     try { const value = sessionStorage.getItem(LETTER_HANDOFF_KEY); flagged = value === '1' || value === 'new'; freshDraft = value === 'new'; sessionStorage.removeItem(LETTER_HANDOFF_KEY); } catch { flagged = false; }
+    let replacing = false;
+    try { replacing = sessionStorage.getItem(LETTER_EDIT_KEY) === '1'; sessionStorage.removeItem(LETTER_EDIT_KEY); } catch { replacing = false; }
     if (!flagged) return;
-    readRecord(freshDraft ? LETTER_BOOK_DRAFT_KEY : 're-letter-book-draft').then((record) => { const letters = record?.book?.letters; if (Array.isArray(letters) && letters.length) addLetters(letters); }).catch(() => setNotice('서간집을 불러오지 못했어요.'));
+    if (replacing) setDraft((d) => { const ids = new Set(d.items.filter((item) => item.type === 'letter').map((item) => item.id)); return { ...d, items: d.items.filter((item) => !ids.has(item.id)), pages: d.pages.filter((page) => !ids.has(page.itemId)) }; });
+    readRecord(freshDraft ? LETTER_BOOK_DRAFT_KEY : 're-letter-book-draft').then((record) => { const letters = record?.book?.letters; if (record?.book?.letterPaper) setDraft((d) => ({ ...d, letterPaper: record.book.letterPaper })); if (Array.isArray(letters) && letters.length) addLetters(letters); }).catch(() => setNotice('서간집을 불러오지 못했어요.'));
   }, [draftReady]);
   // 이 화면에 오면 레시피 챕터 편집 모드는 끝난 것이다(뒤로가기로 곧장 돌아온 경우도 포함)
   useEffect(() => { try { sessionStorage.removeItem(RECIPE_EDIT_KEY); sessionStorage.removeItem(LETTER_MODE_KEY); sessionStorage.removeItem(ALBUM_MODE_KEY); } catch { /* 모드 해제는 선택 사항 */ } }, []);
@@ -450,8 +472,14 @@ export default function IntegratedBookMaker() {
     if (!draftReady) return;
     let flagged = false;
     try { flagged = sessionStorage.getItem(ALBUM_HANDOFF_KEY) === '1'; sessionStorage.removeItem(ALBUM_HANDOFF_KEY); } catch { flagged = false; }
-    if (!flagged) return;
+    if (!flagged) { try { sessionStorage.removeItem(ALBUM_EDIT_KEY); } catch { /* 표시 해제는 선택 사항 */ } return; }
     setFlowStep(1);
+    // 사진첩 챕터 편집에서 돌아온 경우: 편집하던 사진첩을 지우고 편집한 내용으로 다시 담는다
+    let editId = null;
+    try { editId = sessionStorage.getItem(ALBUM_EDIT_KEY); sessionStorage.removeItem(ALBUM_EDIT_KEY); } catch { editId = null; }
+    const editSnapshot = albumDraft.snapshot();
+    const hasContent = (editSnapshot.albumDesign?.pages || []).some((entry) => (entry.slots || []).some((slot) => slot?.photoId)) || getSelectedPhotos(editSnapshot).length > 0;
+    if (editId && editId !== '1' && hasContent) setDraft((d) => ({ ...d, items: d.items.filter((item) => item.id !== editId), pages: d.pages.filter((page) => page.itemId !== editId) }));
     addAlbumFromSnapshot(albumDraft.snapshot());
   }, [draftReady]);
   const albumSession = useAlbumSession();

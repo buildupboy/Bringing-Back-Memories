@@ -2,6 +2,7 @@
 // 레시피북 편집기는 /recipe/book/* 화면과 RecipeProvider 상태를 그대로 쓰되, 내 레시피북 초안과 섞이지 않게 별도 저장(scope)에 둔다.
 export const LETTER_MODE_KEY = 're-integrated-book-letter-mode'; // sessionStorage: 통합 책에서 서간집을 만들러 나간 동안
 export const LETTER_BOOK_DRAFT_KEY = 're-letter-book-draft-integrated'; // 통합 책에서 「서간집 만들기」로 새로 쓰는 편지 초안(내 서간집 초안과 섞이지 않는다)
+export const LETTER_EDIT_KEY = 're-integrated-book-letter-edit'; // sessionStorage: 책에 담긴 편지를 서간집 편집기로 고치러 나간 동안(돌아오면 편지를 바꿔 담는다)
 export const LETTER_HANDOFF_KEY = 're-integrated-book-letter-handoff'; // sessionStorage: 서간집을 다 만들고 책에 이어 담을 때
 export const NEW_RECIPE_SCOPE = 'integrated-new'; // 책에서 「새로 제작」한 레시피를 담는 책 전용 초안(내 레시피북의 작성 중 레시피와 섞이지 않는다)
 export const RECIPE_EDIT_SCOPE = 'integrated-book';
