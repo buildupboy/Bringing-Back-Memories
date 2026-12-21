@@ -9,6 +9,7 @@ import {
 import { CHECKOUT_RULES, ORDER_KIND, ORDER_STATUS } from '../constants/checkout.js';
 import * as orderRepository from '../repositories/order.repository.js';
 import * as photoRepository from '../repositories/photo.repository.js';
+import * as albumRepository from '../repositories/album.repository.js';
 import { listVoices } from './voice.service.js';
 import { optionsFor } from './productOrder.service.js';
 import { toDbProductType } from '../constants/products.js';
@@ -118,9 +119,39 @@ const CHAPTERS = {
 //   실물 책의 QR 과 같은 기록 페이지를 쓴다. 페이지 안 재생 카드로 QR 없이 바로 재생.
 export async function getViewer(userId, projectId) {
   const book = await getOwnedBook(userId, projectId);
+  const chapters = CHAPTERS[book.product_type] ?? CHAPTERS['photo-album'];
+  if (projectRepository.isDbProject(book) && book.product_type === 'photo-album') {
+    const photos = (await albumRepository.listPhotos(book.id))
+      .filter((photo) => photo.selection_status === 'included' && photo.original_path);
+    const pageCount = Math.max(1, photos.length);
+    const per = Math.ceil(pageCount / chapters.length);
+    const pages = await Promise.all(Array.from({ length: pageCount }, async (_, i) => {
+      const photo = photos[i];
+      return {
+        no: i + 1,
+        tone: (i * 5 + (book.cover_tone ?? 0)) % 6,
+        layout: i % 3,
+        chapter: chapters[Math.min(chapters.length - 1, Math.floor(i / per))],
+        caption: photo?.title ?? photo?.file_name ?? null,
+        photoUrl: photo ? await albumRepository.signedUrl(photo.original_bucket, photo.original_path) : null,
+        media: await Promise.all((photo?.photo_media ?? []).map(async (item) => ({
+          id: item.id,
+          kind: item.kind,
+          title: item.file_name || photo?.title || (item.kind === 'voice' ? '사진에 연결된 음성' : '사진에 연결된 영상'),
+          durationSec: item.duration_seconds,
+          mimeType: item.mime_type,
+          url: await albumRepository.signedUrl(item.bucket, item.path),
+        }))),
+      };
+    }));
+    return {
+      ...toBook(book), pageCount,
+      toc: chapters.map((title, i) => ({ title, page: i * per + 1 })),
+      pages, shareable: true,
+    };
+  }
   const media = await projectMediaRepository.findAllByProjects([book.id]);
   const pageCount = book.page_count ?? 24;
-  const chapters = CHAPTERS[book.product_type] ?? CHAPTERS['photo-album'];
   const per = Math.ceil(pageCount / chapters.length);
   return {
     ...toBook(book),
@@ -145,11 +176,11 @@ export async function getViewer(userId, projectId) {
 // GET /shelf/photos — 복원 사진 모음 (N-08)
 export async function getRestoredPhotos(userId) {
   const books = await completedBooks(userId);
-  const photos = (await photoRepository.findAllByProjects(books.map((b) => b.id))).filter(
+  const mockPhotos = (await photoRepository.findAllByProjects(books.map((b) => b.id))).filter(
     (p) => p.status === 'restored',
   );
   const groups = new Map();
-  for (const p of photos) {
+  for (const p of mockPhotos) {
     const key = p.year_label ?? '연도 모름';
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push({
@@ -159,11 +190,45 @@ export async function getRestoredPhotos(userId) {
       bookTitle: books.find((b) => b.id === p.project_id)?.title ?? null,
       width: p.width,
       height: p.height,
+      originalUrl: p.original_url ?? null,
+      restoredUrl: p.restored_url ?? null,
+      originalDownloadUrl: p.original_download_url ?? null,
+      restoredDownloadUrl: p.restored_download_url ?? null,
     });
   }
+  const dbBooks = books.filter(projectRepository.isDbProject);
+  const [dbPhotos, restoreResults] = await Promise.all([
+    Promise.all(dbBooks.map((book) => albumRepository.listPhotos(book.id))),
+    albumRepository.listCompletedRestorationResults(dbBooks.map((book) => book.id)),
+  ]);
+  const projectById = new Map(dbBooks.map((book) => [book.id, book]));
+  const latestRestoreByPhoto = new Map();
+  for (const result of restoreResults) {
+    if (!latestRestoreByPhoto.has(result.photo_id)) latestRestoreByPhoto.set(result.photo_id, result);
+  }
+  for (const photo of dbPhotos.flat()) {
+    const result = latestRestoreByPhoto.get(photo.id);
+    if (!result?.restored_bucket || !result.restored_path || !photo.original_path) continue;
+    const book = projectById.get(photo.project_id);
+    const key = photo.taken_on ? String(photo.taken_on).slice(0, 4) : '연도 모름';
+    const filename = `${photo.file_name || photo.title || photo.id}.jpg`;
+    if (!groups.has(key)) groups.set(key, []);
+    const [originalUrl, restoredUrl, originalDownloadUrl, restoredDownloadUrl] = await Promise.all([
+      albumRepository.signedUrl(photo.original_bucket, photo.original_path),
+      albumRepository.signedUrl(result.restored_bucket, result.restored_path),
+      albumRepository.signedDownloadUrl(photo.original_bucket, photo.original_path, `original-${filename}`),
+      albumRepository.signedDownloadUrl(result.restored_bucket, result.restored_path, `restored-${filename}`),
+    ]);
+    groups.get(key).push({
+      id: photo.id, tone: 0, caption: photo.title ?? photo.file_name ?? '', bookTitle: book?.title ?? null,
+      width: photo.width ?? null, height: photo.height ?? null,
+      originalUrl, restoredUrl, originalDownloadUrl, restoredDownloadUrl,
+    });
+  }
+  const total = [...groups.values()].reduce((sum, items) => sum + items.length, 0);
   const storage = await storageSettingRepository.findByUser(userId);
   return {
-    total: photos.length,
+    total,
     groups: [...groups.entries()]
       .sort(([a], [b]) => a.localeCompare(b, 'ko'))
       .map(([yearLabel, items]) => ({ yearLabel, count: items.length, photos: items })),

@@ -2,6 +2,38 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
 import { deleteMemoryPublication, disableMemoryPublication, fetchPublishedBooks, publishMemory } from '../../api/memoryPublication.api.js';
+import { nfcUrlMatches } from './nfc.js';
+
+function readBackNfcUrl(expectedUrl, timeoutMs = 15000) {
+  return new Promise((resolve, reject) => {
+    const reader = new window.NDEFReader();
+    const controller = new AbortController();
+    let settled = false;
+    let timer;
+    const finish = (callback, value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      controller.abort();
+      callback(value);
+    };
+    timer = setTimeout(() => {
+      const error = new Error('NFC 태그를 다시 읽지 못했어요.');
+      error.name = 'TimeoutError';
+      finish(reject, error);
+    }, timeoutMs);
+
+    reader.addEventListener('reading', (event) => {
+      if (nfcUrlMatches(event.message.records, expectedUrl)) finish(resolve, true);
+    });
+    reader.addEventListener('readingerror', () => {
+      const error = new Error('NFC 태그 내용을 읽을 수 없어요.');
+      error.name = 'ReadError';
+      finish(reject, error);
+    }, { once: true });
+    reader.scan({ signal: controller.signal }).catch((error) => finish(reject, error));
+  });
+}
 
 export default function PublishButton({ kind, snapshot }) {
   const [token, setToken] = useState('');
@@ -50,7 +82,17 @@ export default function PublishButton({ kind, snapshot }) {
     try {
       const writer = new window.NDEFReader();
       await writer.write({ records: [{ recordType: 'url', data: url.href }] });
-      setTagMessage('NFC 태그에 주소를 기록했어요. 태그를 다시 대어 열리는지 확인해 주세요.');
+      setTagMessage('주소를 기록했어요. 태그를 떼었다가 다시 대면 기록값을 확인할게요.');
+      try {
+        const matches = await readBackNfcUrl(url.href);
+        setTagMessage(matches
+          ? 'NFC 태그에서 같은 주소를 확인했어요.'
+          : '태그는 읽었지만 기록한 주소와 달라요. 태그를 다시 기록해 주세요.');
+      } catch (error) {
+        setTagMessage(error?.name === 'TimeoutError'
+          ? '주소 기록은 완료됐지만 태그를 다시 읽지 못했어요. 태그를 다시 대고 주소가 열리는지 확인해 주세요.'
+          : '주소 기록은 완료됐지만 읽기 확인에 실패했어요. 태그를 다시 대거나 휴대폰 NFC 설정을 확인해 주세요.');
+      }
     } catch (error) {
       setTagMessage(error?.name === 'NotAllowedError'
         ? 'NFC 사용 권한이 없거나 태그 기록이 취소됐어요.'

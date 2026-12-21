@@ -137,6 +137,22 @@ export async function signedUrl(bucket, path, seconds = 3600) {
   return data?.signedUrl ?? null;
 }
 
+export async function signedDownloadUrl(bucket, path, filename, seconds = 3600) {
+  const { data, error } = await supabase.storage.from(bucket).createSignedUrl(path, seconds, { download: filename || true });
+  if (error) check({ error }, 'DOWNLOAD_URL_FAILED');
+  return data?.signedUrl ?? null;
+}
+
+export async function listCompletedRestorationResults(projectIds) {
+  if (!projectIds.length) return [];
+  return check(await supabase.from('restoration_results')
+    .select('photo_id, restored_bucket, restored_path, completed_at, processing_jobs!inner(project_id, job_type)')
+    .in('processing_jobs.project_id', projectIds)
+    .eq('processing_jobs.job_type', 'restore')
+    .eq('status', 'completed')
+    .order('completed_at', { ascending: false }));
+}
+
 // ── 가족 초대(로그인 없이 사진 올리기) ───────────────────────────────────────
 // invite_links: 초대 주소 하나. 토큰 원문은 저장하지 않고 해시만 저장한다.
 export async function revokeActiveInvites(projectId) {
