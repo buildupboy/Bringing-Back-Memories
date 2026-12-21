@@ -8,6 +8,7 @@ import { getSelectedPhotos, useAlbumDraft } from '../album/albumDraft.js';
 
 export const ALBUM_MODE_KEY = 're-integrated-book-album-mode';
 export const ALBUM_HANDOFF_KEY = 're-integrated-book-album-handoff';
+export const ALBUM_EDIT_KEY = 're-integrated-book-album-edit'; // sessionStorage: 책의 사진첩 챕터를 사진첩 편집기로 고치러 나간 동안(값은 고치는 사진첩의 항목 id)
 
 
 export default function IntegratedBookAlbumReturn() {
@@ -32,6 +33,13 @@ export default function IntegratedBookAlbumReturn() {
     try { sessionStorage.setItem(ALBUM_HANDOFF_KEY, '1'); sessionStorage.removeItem(ALBUM_MODE_KEY); } catch { return; }
     navigate('/make/book');
   };
+  const editing = (() => { try { return Boolean(sessionStorage.getItem(ALBUM_EDIT_KEY)); } catch { return false; } })();
+  const applyEdit = () => { try { sessionStorage.setItem(ALBUM_HANDOFF_KEY, '1'); } catch { return; } navigate('/make/book'); };
+  const discardEdit = () => { try { sessionStorage.removeItem(ALBUM_EDIT_KEY); } catch { /* 표시 해제는 선택 사항 */ } navigate('/make/book'); };
+  // 책의 사진첩 챕터를 고치는 동안에는 사진첩 화면 위에 「책에 반영하고 돌아가기」 줄을 띄운다
+  if (editing && pathname.startsWith('/album/')) {
+    return <div className="integrated-book__edit-bar" role="region" aria-label="통합 책 사진첩 편집 중"><span>통합 책의 사진첩을 편집하는 중이에요</span><div><button type="button" onClick={discardEdit}>반영하지 않고 돌아가기</button><button type="button" className="is-primary" onClick={applyEdit}>책에 반영하고 돌아가기</button></div></div>;
+  }
   if (!isDone || dismissed || !count) return null;
   // 통합 책에서 시작한 사진첩은 묻지 않고, 위쪽 알림 뒤 책으로 돌아간다
   if (fromBook) return <IntegratedReturnToast message="사진첩을 책에 담았어요. 통합 책으로 돌아갑니다." onDone={toBook} />;
