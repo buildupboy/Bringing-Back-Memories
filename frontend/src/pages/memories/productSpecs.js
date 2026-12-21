@@ -24,7 +24,8 @@ export function letterBookOrderConfiguration(book, quantity) {
     productSpec:LETTER_BOOK_CLASSIC, printOptions:book.format === '디지털 서간집' ? null : {quantity:Number(quantity)} };
 }
 export function keyringOrderConfiguration(draft) {
-  const {shape, color, material, productSpec, ...content} = draft;
-  return {...content, quantity:Number(draft.quantity), productSpec:MEMORY_KEYRING_CLASSIC};
+  const {color, material, productSpec, ...content} = draft;
+  const shapeLabel = { rounded:'모서리 둥근 사각형', circle:'원형', heart:'하트' }[draft.keyringShape] || '모서리 둥근 사각형';
+  return {...content, quantity:Number(draft.quantity), productSpec:{...MEMORY_KEYRING_CLASSIC, design:draft.keyringPhoto ? `앞면 사진 · ${shapeLabel}` : `사진 미선택 · ${shapeLabel}`}};
 }
 

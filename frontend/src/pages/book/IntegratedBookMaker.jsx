@@ -1,11 +1,17 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import QRCode from 'qrcode';
 import { useAddToCart } from '../cart/useAddToCart.js';
 import { albumDraft } from '../album/albumDraft.js';
 import { readRecord, writeRecord } from '../memories/localStore.js';
 import LetterCollection from '../memories/LetterCollection.jsx';
-import { CHAPTERS } from '../recipe/mock.js';
+import { CHAPTERS, QRS as RECIPE_QRS } from '../recipe/mock.js';
+import { albumQrUrl } from '../album/AlbumQrCode.jsx';
+import { publishMemory } from '../../api/memoryPublication.api.js';
+import { PageEditorNavigator } from '../album/AlbumEditorControls.jsx';
+import AlbumCoverEditor from '../album/AlbumCoverEditor.jsx';
+import { CoverSurface } from '../album/AlbumCover.jsx';
+import { defaultCoverCrop, sanitizeCoverField } from '../album/albumCover.js';
 import { RECIPE_EXAMPLES } from '../recipe/recipeExamples.js';
 import { estimateIntegratedBook, moveContentGroup, paginateContentItem } from './integratedBook.js';
 import './IntegratedBookMaker.css';
@@ -36,6 +42,190 @@ function BookPageArtwork({ page }) {
     return <article className="integrated-book__art integrated-book__art--recipe"><header><span>우리 집 레시피</span><h4>{page.title}</h4><p>{[content.author, content.meta, content.servings].filter(Boolean).join('  ·  ')}</p></header><section><h5>재료</h5><ul>{ingredients.map((value, index) => <li key={index}><span>{value.name}</span><b>{value.amount}</b></li>)}</ul></section><section><h5>만드는 법</h5><ol>{steps.map((step, index) => <li key={index}><span>{index + 1}</span><p>{step}</p></li>)}</ol></section></article>;
   }
   return <div className="integrated-book__art"><strong>{page.title}</strong><p>{page.body}</p></div>;
+}
+const PAGE_RATIO = { square_210: 1, a5: 148 / 210, b5: 182 / 257 };
+const PAPER_LABEL = { matte: '무광', gloss: '유광', cream: '크림' };
+const QR_KIND_LABEL = { voice: '목소리', video: '영상', photo: '사진' };
+// 사진첩 · 레시피북에서 이미 만들어 둔 QR. 사진첩 QR 은 서버에 올라간 파일(serverId)이 있어야 주소가 생긴다.
+function savedQrs() {
+  const list = [];
+  try {
+    const album = albumDraft.snapshot();
+    const photoName = (photoId) => album.photoInfo?.[photoId]?.title || album.photos?.find((photo) => photo.id === photoId)?.name || '사진';
+    Object.entries(album.qrLinks || {}).forEach(([photoId, recordingId]) => {
+      const recording = album.recordings?.find((item) => item.id === recordingId);
+      if (recording?.serverId) list.push({ id: `album-voice:${photoId}`, kind: 'voice', source: '사진첩', title: `${photoName(photoId)} 목소리`, url: albumQrUrl(recording.serverId) });
+    });
+    Object.entries(album.videoQrVideos || {}).forEach(([photoId, video]) => {
+      if (video?.serverId) list.push({ id: `album-video:${photoId}`, kind: 'video', source: '사진첩', title: `${photoName(photoId)} 영상`, url: albumQrUrl(video.serverId) });
+    });
+  } catch { /* 사진첩 초안이 없으면 레시피 QR 만 보여 준다 */ }
+  RECIPE_QRS.forEach((qr) => list.push({ id: `recipe:${qr.id}`, kind: qr.kind, source: '레시피북', title: qr.title, url: `${window.location.origin}/recipe/qr/play/${qr.id}` }));
+  return list;
+}
+function PageQr({ element }) {
+  return <figure className="integrated-book__page-qr"><img src={element.image} alt="페이지 QR 코드" /><figcaption>{element.title ? <><b>{element.title}</b><span>{QR_KIND_LABEL[element.kind] || 'QR'} 보기 · 휴대폰 카메라로 찍어 주세요</span></> : <span>휴대폰 카메라로 찍어 주세요</span>}</figcaption></figure>;
+}
+function PageSheet({ page, ratio, mini = false }) {
+  const elements = page.elements || [];
+  const qrs = elements.filter((element) => element.type === 'qr');
+  return <div className={`integrated-book__preview integrated-book__preview--${page.type}${mini ? ' is-mini' : ''}`} style={{ aspectRatio: ratio }}>
+    <BookPageArtwork page={page} />
+    {elements.filter((element) => element.type !== 'qr').map((element) => <p className="integrated-book__preview-note" key={element.id}>{element.text || '텍스트 상자'}</p>)}
+    {qrs.length > 0 && <div className="integrated-book__page-qrs">{qrs.map((element) => <PageQr key={element.id} element={element} />)}</div>}
+  </div>;
+}
+// 사진첩 '페이지 꾸미기' 미리보기와 같은 구성: 책 틀 · 쪽 넘기기 · 전체 페이지 보기 · 이 페이지에 QR 넣기
+function BookPreview({ pages, index, setIndex, draft, changePage, setNotice }) {
+  const [showAll, setShowAll] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
+  const [fileQrs, setFileQrs] = useState([]); // 이번에 파일로 만든 QR (다른 쪽에도 다시 넣을 수 있게 목록에 남긴다)
+  const [uploading, setUploading] = useState('');
+  const saved = useMemo(() => (qrOpen ? savedQrs() : []), [qrOpen]);
+  const qrs = [...fileQrs, ...saved];
+  const ratio = PAGE_RATIO[draft.size] ?? 1;
+  const page = pages[index] || pages[0];
+  if (!page) return <section className="integrated-book__card"><h3>전체 미리보기</h3><p>콘텐츠를 추가하면 미리보기가 여기에 표시돼요.</p></section>;
+  const placed = (qr) => (page.elements || []).find((element) => element.type === 'qr' && element.qrId === qr.id);
+  const toggleQr = async (qr) => {
+    const existing = placed(qr);
+    if (existing) { changePage(page.id, { elements: page.elements.filter((element) => element !== existing) }); return; }
+    if ((page.elements || []).filter((element) => element.type === 'qr').length >= 3) { setNotice('한 페이지에는 QR을 3개까지 넣을 수 있어요.'); return; }
+    try {
+      const image = await QRCode.toDataURL(qr.url, { margin: 1, width: 480, color: { dark: '#3b2f27', light: '#ffffff' } });
+      changePage(page.id, { elements: [...(page.elements || []), { id: id(), type: 'qr', qrId: qr.id, kind: qr.kind, title: qr.title, url: qr.url, image }] });
+      setNotice(`${index + 1}쪽에 '${qr.title}' QR을 넣었어요.`);
+    } catch { setNotice('QR을 만들지 못했어요.'); }
+  };
+  // 사진·영상 파일을 올려 공개 재생 주소를 만들고, 그 주소로 QR 을 만들어 지금 쪽에 넣는다.
+  const makeFileQr = async (file) => {
+    if (!file) return;
+    const kind = file.type.startsWith('image/') ? 'photo' : file.type.startsWith('video/') ? 'video' : '';
+    if (!kind) { setNotice('사진 또는 동영상 파일을 선택해 주세요.'); return; }
+    if (file.size > 50 * 1024 * 1024) { setNotice('파일 하나는 50MB 이하여야 해요.'); return; }
+    if (!window.confirm('QR을 찍는 사람은 누구나 이 파일을 볼 수 있어요. QR을 만들까요?')) return;
+    const title = file.name.replace(/\.[^.]+$/, '') || (kind === 'photo' ? '사진' : '영상');
+    try {
+      setUploading('파일을 준비하고 있어요…');
+      const data = kind === 'photo' ? await optimizedImage(file) : await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(file); });
+      const { token } = await publishMemory('qr', { type: kind === 'photo' ? '사진' : '동영상', title, file: { name: file.name, data } }, setUploading);
+      const qr = { id: `file:${token}`, kind, source: kind === 'photo' ? '내 사진' : '내 영상', title, url: `${window.location.origin}/book-qr/${token}` };
+      setFileQrs((list) => [qr, ...list]);
+      await toggleQr(qr);
+    } catch (error) {
+      setNotice(error?.status === 401 || /로그인|auth/i.test(error?.message || '') ? '파일로 QR을 만들려면 로그인해 주세요.' : error?.message || 'QR을 만들지 못했어요. 잠시 후 다시 시도해 주세요.');
+    } finally { setUploading(''); }
+  };
+  return <section className="integrated-book__card integrated-book__preview-card">
+    <div className="integrated-book__section-head"><h3>전체 미리보기</h3><span className="integrated-book__page-count">{index + 1} / {pages.length}쪽</span></div>
+    <p>페이지를 넘겨 보며 필요한 곳을 고쳐 주세요. QR을 넣으면 책에 인쇄될 모습 그대로 보여요.</p>
+    <div className="album-editor__book integrated-book__frame">
+      <PageSheet page={page} ratio={ratio} />
+      <p className="album-editor__paper-label">{index + 1}쪽 · 내지 {PAPER_LABEL[draft.paper] || draft.paper}</p>
+    </div>
+    <PageEditorNavigator label={`${index + 1} / ${pages.length}페이지`} hasPrevious={index > 0} hasNext={index < pages.length - 1} onPrevious={() => setIndex(index - 1)} onNext={() => setIndex(index + 1)} />
+    <div className="integrated-book__preview-actions">
+      <button type="button" aria-pressed={qrOpen} onClick={() => setQrOpen((open) => !open)}>이 페이지에 QR 넣기</button>
+      <button type="button" aria-pressed={showAll} onClick={() => setShowAll((open) => !open)}>전체 페이지 보기</button>
+      <button type="button" onClick={() => document.getElementById(`integrated-page-${page.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>이 페이지 편집</button>
+    </div>
+    {qrOpen && <div className="integrated-book__qr-picker">
+      <strong>만들어 둔 QR</strong>
+      <p>사진첩 · 레시피북에서 만든 목소리 · 영상 QR이에요. 누르면 지금 보는 {index + 1}쪽에 들어가고, 한 번 더 누르면 빠져요.</p>
+      <label className={`integrated-book__qr-file${uploading ? ' is-busy' : ''}`}><input type="file" accept="image/*,video/*" disabled={Boolean(uploading)} onChange={(event) => { makeFileQr(event.target.files?.[0]); event.target.value = ''; }} /><b>{uploading || '＋ 사진 · 영상 파일로 QR 만들기'}</b><small>파일을 올리면 찍었을 때 그 사진·영상이 열리는 QR이 {index + 1}쪽에 들어가요.</small></label>
+      {qrs.length ? <ul>{qrs.map((qr) => { const on = Boolean(placed(qr)); return <li key={qr.id}><button type="button" aria-pressed={on} onClick={() => toggleQr(qr)}><span className={`integrated-book__qr-source is-${qr.source === '사진첩' ? 'album' : qr.source === '레시피북' ? 'recipe' : 'file'}`}>{qr.source}</span><span className="integrated-book__qr-title">{qr.title}<small>{QR_KIND_LABEL[qr.kind] || 'QR'}</small></span><em>{on ? '넣음 ✓' : '넣기'}</em></button></li>; })}</ul> : <p>아직 만들어 둔 QR이 없어요.</p>}
+    </div>}
+    {showAll && <div className="album-editor__all-pages integrated-book__all-pages">{pages.map((item, i) => <button key={item.id} type="button" className={`album-editor__page-tile${i === index ? ' is-current' : ''}`} onClick={() => { setIndex(i); setShowAll(false); }}><span className="integrated-book__mini" style={{ aspectRatio: ratio }}><PageSheet page={item} ratio={ratio} mini /></span><strong>{i + 1}쪽</strong><small>{({ photo: '사진', recipe: '레시피', letter: '편지', text: '텍스트', qr: 'QR 코드' })[item.type] || '콘텐츠'}{(item.elements || []).some((element) => element.type === 'qr') ? ' · QR' : ''}</small></button>)}</div>}
+  </section>;
+}
+// 표지 꾸미기: 사진첩 표지 화면과 같은 공용 편집기(스타일 · 제목 · 글상자 · 사진). 표지 사진은 책에 담은 사진·편지 사진이나 새로 올린 사진에서 고른다.
+const COVER_FALLBACK = '우리 가족의 기록';
+function coverPhotosOf(draft) {
+  const seen = new Set();
+  const photos = [];
+  if (draft.coverUpload) { photos.push({ id: 'upload', url: draft.coverUpload, name: '직접 올린 표지 사진' }); seen.add(draft.coverUpload); }
+  (draft.items || []).forEach((item) => {
+    if (!item.image || seen.has(item.image)) return;
+    seen.add(item.image);
+    photos.push({ id: `item:${item.id}`, url: item.image, name: `${({ photo: '사진', letter: '편지', recipe: '레시피' })[item.type] || '콘텐츠'} · ${item.title || ''}`.trim() });
+  });
+  return photos;
+}
+const coverPhotoIdOf = (draft, photos) => (photos.some((photo) => photo.id === draft.coverPhotoId) ? draft.coverPhotoId : photos.find((photo) => photo.url === draft.coverImage)?.id ?? null);
+const renderCoverPhoto = (photo) => <img src={photo.url} alt={photo.name} />;
+function BookCoverEditor({ draft, setDraft, ratio, setNotice }) {
+  const photos = coverPhotosOf(draft);
+  const value = { ...draft.coverLayout, title: draft.title || '', photoId: coverPhotoIdOf(draft, photos) };
+  const change = (field, next) => {
+    if (field === 'title') { setDraft((current) => ({ ...current, title: String(next).slice(0, 40) })); return; }
+    if (field === 'photoId') {
+      const photo = photos.find((item) => item.id === next);
+      setDraft((current) => ({ ...current, coverPhotoId: photo?.id ?? null, coverImage: photo?.url ?? '', coverLayout: { ...current.coverLayout, crop: defaultCoverCrop } }));
+      return;
+    }
+    const clean = sanitizeCoverField(field, next);
+    if (clean == null) return;
+    setDraft((current) => ({ ...current, coverLayout: { ...current.coverLayout, [field]: clean } }));
+  };
+  const upload = async (event) => {
+    const file = event.target.files?.[0]; event.target.value = '';
+    if (!file) return;
+    try { const image = await optimizedImage(file); setDraft((current) => ({ ...current, coverUpload: image, coverImage: image, coverPhotoId: 'upload', coverLayout: { ...current.coverLayout, crop: defaultCoverCrop } })); }
+    catch { setNotice('표지 사진을 읽지 못했어요.'); }
+  };
+  const actions = <div className="album-stage__actions"><label className="memory__secondary integrated-book__cover-upload">기기에서 사진 추가<input type="file" accept="image/*" hidden onChange={upload} /></label>{value.photoId && <button type="button" className="memory__secondary" onClick={() => setDraft((current) => ({ ...current, coverPhotoId: null, coverImage: '' }))}>표지 사진 빼기</button>}</div>;
+  return <div className="integrated-book__cover-size" style={{ '--cover-ratio': ratio }}>
+    <AlbumCoverEditor value={value} photos={photos} onChange={change} renderPhoto={renderCoverPhoto} photoActions={actions} titleLabel="책 제목" fallbackTitle={COVER_FALLBACK} showEmpty={false} />
+  </div>;
+}
+// 4단계 '완성된 책' 미리보기: 표지부터 두 쪽씩 펼쳐 넘겨 보는 디지털북.
+const SIZE_LABEL = { square_210: '정사각형 21cm', a5: 'A5', b5: 'B5' };
+const COVER_LABEL = { hard: '하드커버', soft: '소프트커버', cloth: '린넨' };
+const TYPE_COUNT = [['photo', '사진', '장'], ['recipe', '레시피', '개'], ['letter', '편지', '통'], ['text', '텍스트', '쪽'], ['qr', 'QR 페이지', '쪽']];
+function contentSummary(items) {
+  return TYPE_COUNT.map(([type, label, unit]) => [label, items.filter((item) => item.type === type).length, unit]).filter(([, count]) => count).map(([label, count, unit]) => `${label} ${count}${unit}`).join(' · ') || '없음';
+}
+function useWidth() {
+  const ref = useRef(null);
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    if (!ref.current) return undefined;
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, []);
+  return [ref, width];
+}
+function ScaledPage({ page, ratio, width }) {
+  const scale = width / 380;
+  return <div className="integrated-book__leaf" style={{ width, height: width / ratio }}>
+    {page ? <div className="integrated-book__leaf-inner" style={{ transform: `scale(${scale})` }}><PageSheet page={page} ratio={ratio} /></div> : <div className="integrated-book__leaf-blank" />}
+  </div>;
+}
+function FinishedBook({ draft, pages, ratio }) {
+  const [ref, width] = useWidth();
+  const [spread, setSpread] = useState(0); // 0 = 표지, 1 = 1·2쪽, 2 = 3·4쪽 …
+  const spreads = 1 + Math.ceil(pages.length / 2);
+  const current = Math.min(spread, spreads - 1);
+  const photos = coverPhotosOf(draft);
+  const cover = { ...draft.coverLayout, title: draft.title || '', photoId: coverPhotoIdOf(draft, photos) };
+  const coverPhoto = photos.find((photo) => photo.id === cover.photoId);
+  const pageWidth = Math.max(0, Math.floor(width / 2));
+  const left = pages[(current - 1) * 2];
+  const right = pages[(current - 1) * 2 + 1];
+  const label = current === 0 ? '표지' : `${(current - 1) * 2 + 1}${right ? `–${(current - 1) * 2 + 2}` : ''}쪽`;
+  return <section className="integrated-book__card integrated-book__finished">
+    <p className="memory__eyebrow">PREVIEW · 완성된 책</p>
+    <h3>{draft.title || COVER_FALLBACK}</h3>
+    <p>{pages.length}쪽 · {contentSummary(draft.items)} · 실물 책과 디지털북으로 함께 만들어져요.</p>
+    <div className="integrated-book__desk" ref={ref}>
+      {current === 0
+        ? <div className="integrated-book__closed" style={{ '--cover-ratio': ratio }}><div className="integrated-book__cover-size"><CoverSurface value={cover} photo={coverPhoto} renderPhoto={renderCoverPhoto} fallbackTitle={COVER_FALLBACK} showEmpty={false} /></div></div>
+        : pageWidth > 0 && <div className="integrated-book__open"><ScaledPage page={left} ratio={ratio} width={pageWidth} /><ScaledPage page={right} ratio={ratio} width={pageWidth} /><span className="integrated-book__gutter" aria-hidden="true" /></div>}
+    </div>
+    <PageEditorNavigator label={label} hasPrevious={current > 0} hasNext={current < spreads - 1} onPrevious={() => setSpread(current - 1)} onNext={() => setSpread(current + 1)} />
+    {pages.length > 0 && <input className="integrated-book__scrub" type="range" min="0" max={spreads - 1} value={current} onChange={(event) => setSpread(Number(event.target.value))} aria-label="펼칠 쪽 고르기" />}
+  </section>;
 }
 async function optimizedImage(blob) {
   if (globalThis.createImageBitmap) {
@@ -75,7 +265,6 @@ export default function IntegratedBookMaker() {
   useEffect(() => { setPreviewIndex((index) => Math.min(index, Math.max(0, (draft.pages || []).length - 1))); }, [draft.pages?.length]);
   const pages = draft.pages || [];
   const price = estimateIntegratedBook(pages.length, draft);
-  const previewPage = pages[previewIndex] || pages[0];
 
   const addContent = (data) => {
     const item = makeItem(data.type, data);
@@ -213,7 +402,7 @@ export default function IntegratedBookMaker() {
     if (pages.length < 20) { setNotice('현재 사진첩 기준에 맞춰 최소 20쪽을 구성해 주세요. 빈 페이지를 추가할 수 있어요.'); return; }
     const itemIndex = draft.items.map(({ body: _body, image: _image, attachments: _attachments, ...item }) => item);
     cart.add({ productType: 'integrated-book', title: draft.title.trim(), deliveryType: 'print', quantity: 1,
-      cover: draft.cover, integratedBook: { version: 1, size: draft.size, paper: draft.paper, coverImage: draft.coverImage, coverColor: draft.coverColor, pages, items: itemIndex, pageCount: pages.length } });
+      cover: draft.cover, integratedBook: { version: 1, size: draft.size, paper: draft.paper, coverImage: draft.coverImage, coverColor: draft.coverColor, coverLayout: draft.coverLayout || {}, pages, items: itemIndex, pageCount: pages.length } });
   };
 
   return <main className="memory integrated-book"><header className="memory__header"><Link to="/" aria-label="뒤로 가기">‹</Link><h1>책 만들기</h1><span /></header><div className="memory__body">
@@ -228,7 +417,7 @@ export default function IntegratedBookMaker() {
     {flowStep === 2 && <section className="integrated-book__card"><h3>페이지 순서</h3>{draft.items.length ? <ol className="integrated-book__order-list">{draft.items.map((item, index) => { const itemPages = pages.filter((page) => page.itemId === item.id); return <li key={item.id} draggable onDragStart={() => setDraggedItemId(item.id)} onDragEnd={() => setDraggedItemId('')} onDragOver={(event) => event.preventDefault()} onDrop={() => { moveItemTo(draggedItemId, item.id); setDraggedItemId(''); }} className={draggedItemId === item.id ? 'is-dragging' : ''}><span className="integrated-book__drag-handle" aria-hidden="true">&#x2807;</span>{item.image && <img src={item.image} alt="" />}<strong>{index + 1}. {item.title || item.type}</strong><small>{item.type} ? {itemPages.length}쪽</small></li>; })}</ol> : <p>먼저 콘텐텐를 골라주세요.</p>}</section>}
     {flowStep === 2 && (<>
     <section className="integrated-book__card"><div className="integrated-book__section-head"><h3>페이지 순서와 내용</h3><button type="button" onClick={addTextPage}>텍스트 페이지 추가</button></div>
-      {pages.length === 0 ? <p>아직 콘텐츠가 없어요. 사진·레시피·편지를 추가해 주세요.</p> : <ol className="integrated-book__pages">{pages.map((page, index) => <li key={page.id}>
+      {pages.length === 0 ? <p>아직 콘텐츠가 없어요. 사진·레시피·편지를 추가해 주세요.</p> : <ol className="integrated-book__pages">{pages.map((page, index) => <li key={page.id} id={`integrated-page-${page.id}`}>
         <div className="integrated-book__page-top"><strong>{index + 1}쪽 · {({ photo: '사진', recipe: '레시피', letter: '편지', text: '텍스트', qr: 'QR 코드' })[page.type] || '콘텐츠'}</strong><span><button type="button" disabled={!index} onClick={() => movePage(index, -1)}>위로</button><button type="button" disabled={index === pages.length - 1} onClick={() => movePage(index, 1)}>아래로</button><button type="button" onClick={() => deletePage(page.id)}>삭제</button></span></div>
         {page.image && <img className="integrated-book__page-image" src={page.image} alt={page.title} />}
         {page.type === 'photo' && <label>사진 교체<input type="file" accept="image/*" onChange={async (event) => { const file = event.target.files?.[0]; if (!file) return; const image = await optimizedImage(file); changePage(page.id, { image }); setDraft((d) => ({ ...d, items: d.items.map((item) => item.id === page.itemId ? { ...item, image, fileName: file.name } : item) })); event.target.value = ''; }} /></label>}
@@ -243,10 +432,12 @@ export default function IntegratedBookMaker() {
       <div className="integrated-book__source-actions"><button type="button" onClick={() => { const item = makeItem('text', { title: '빈 페이지', body: '' }); setDraft((d) => ({ ...d, items: [...d.items, item], pages: [...d.pages, ...paginateContentItem(item, id)] })); }}>빈 페이지 추가</button><button type="button" disabled={pages.length >= 20} onClick={fillMinimumPages}>20쪽 기준까지 빈 페이지 채우기</button></div>
     </section>
     <section className="integrated-book__card"><h3>독립 QR 페이지</h3><label>연결 주소<input type="url" value={qrUrl} onChange={(e) => setQrUrl(e.target.value)} placeholder="https://..." /></label><button type="button" disabled={!qrUrl.startsWith('http')} onClick={async () => { const data = await QRCode.toDataURL(qrUrl, { margin: 1, width: 480 }); setQrData(data); }}>QR 미리 만들기</button>{qrData && <div className="integrated-book__qr-add"><img src={qrData} alt="생성된 QR 코드" /><button type="button" onClick={addQrPage}>독립 페이지로 추가</button></div>}</section>
-    <section className="integrated-book__card"><h3>전체 미리보기</h3><p>{pages.length ? `${previewIndex + 1} / ${pages.length}쪽` : '콘텐츠를 추가하면 미리보기가 여기에 표시돼요.'}</p>{previewPage && <div className={`integrated-book__preview integrated-book__preview--${previewPage.type}`}><BookPageArtwork page={previewPage} />{(previewPage.elements || []).map((element) => element.type === 'qr' ? <img className="integrated-book__preview-qr" key={element.id} src={element.image} alt="페이지 QR 코드" /> : <p className="integrated-book__preview-note" key={element.id}>{element.text || '텍스트 상자'}</p>)}</div>}{pages.length > 1 && <div className="integrated-book__thumbs">{pages.map((page, i) => <button key={page.id} type="button" className={i === previewIndex ? 'is-active' : ''} onClick={() => setPreviewIndex(i)} aria-label={`${i + 1}쪽 미리보기`}>{page.image ? <img src={page.image} alt="" /> : <span>{page.type === 'qr' ? 'QR' : page.title || i + 1}</span>}</button>)}</div>}</section>
+    <BookPreview pages={pages} index={Math.min(previewIndex, Math.max(0, pages.length - 1))} setIndex={setPreviewIndex} draft={draft} changePage={changePage} setNotice={setNotice} />
 
     </>)}
-    {flowStep === 3 && <section className="integrated-book__card"><h3>표지 꾸미기</h3><p>책 앞표지에 들어갈 제목과 사진, 표지 스타일을 정해 주세요.</p><label>표지 제목<input maxLength="40" value={draft.title} onChange={(event) => setDraft((current) => ({ ...current, title: event.target.value }))} placeholder="우리 가족의 기록" /></label><label>표지 사진<input type="file" accept="image/*" onChange={async (event) => { const file = event.target.files?.[0]; if (!file) return; const image = await optimizedImage(file); setDraft((current) => ({ ...current, coverImage: image })); event.target.value = ''; }} /></label>{draft.coverImage && <button type="button" onClick={() => setDraft((current) => ({ ...current, coverImage: '' }))}>표지 사진 빼기</button>}<div className="integrated-book__settings"><label>표지 종류<select value={draft.cover} onChange={(event) => setDraft((current) => ({ ...current, cover: event.target.value }))}><option value="hard">하드커버</option><option value="soft">소프트커버</option><option value="cloth">린넨</option></select></label><label>표지 색상<select value={draft.coverColor} onChange={(event) => setDraft((current) => ({ ...current, coverColor: event.target.value }))}><option value="#eee2d3">따뜻한 베이지</option><option value="#e6ded0">차분한 회색</option><option value="#e7e9dc">연한 올리브</option><option value="#e8d9d2">부드러운 분홍</option></select></label><label>판형<select value={draft.size} onChange={(event) => setDraft((current) => ({ ...current, size: event.target.value }))}><option value="square_210">정사각형</option><option value="a5">A5</option><option value="b5">B5</option></select></label><label>내지<select value={draft.paper} onChange={(event) => setDraft((current) => ({ ...current, paper: event.target.value }))}><option value="matte">무광</option><option value="gloss">유광</option><option value="cream">크림</option></select></label></div><div className="integrated-book__cover-preview" style={{ backgroundColor: draft.coverColor }}><span>우리의 기록</span>{draft.coverImage && <img src={draft.coverImage} alt="표지 사진 미리보기" />}<strong>{draft.title || '책 제목'}</strong></div><p>{estimateText}</p></section>}{flowStep === 4 && <section className="integrated-book__card"><h3>주문·완성 확인</h3><p>책 제목과 구성, 제작 사양을 확인한 뒤 장바구니에 담아 주세요.</p><dl className="integrated-book__order-summary"><div><dt>책 제목</dt><dd>{draft.title || '제목을 입력해 주세요'}</dd></div><div><dt>페이지</dt><dd>{pages.length}쪽</dd></div><div><dt>콘텐츠</dt><dd>{draft.items.length}개 · {draft.items.map((item) => item.type === 'photo' ? '사진' : item.type === 'letter' ? '편지' : item.type === 'recipe' ? '레시피' : item.type === 'qr' ? 'QR' : '텍스트').join(', ') || '없음'}</dd></div><div><dt>제작 사양</dt><dd>{draft.size} · {draft.cover === 'hard' ? '하드커버' : draft.cover === 'soft' ? '소프트커버' : '린넨'} · {draft.paper}</dd></div><div><dt>예상 금액</dt><dd>{price.toLocaleString('ko-KR')}원</dd></div></dl><p>{estimateText}</p></section>}{flowStep === 4 && pages.length < 20 && <div className="integrated-book__minimum-pages"><p>실물 책은 최소 20쪽이 필요해요. 현재 {pages.length}쪽이라 주문할 수 없습니다.</p><button type="button" onClick={fillMinimumPages}>빈 페이지를 추가해 20쪽으로 맞추기</button></div>}<div className="integrated-book__step-controls">{flowStep > 1 && <button type="button" onClick={() => setFlowStep((step) => step - 1)}>이전 단계</button>}{flowStep < 4 && <button type="button" className="memory__primary" disabled={flowStep === 1 && pages.length === 0} onClick={() => setFlowStep((step) => step + 1)}>{flowStep === 1 ? '미리보기·페이지 편집으로 이동' : flowStep === 2 ? '표지 꾸미기로 이동' : '주문·완성 확인으로 이동'}</button>}</div>
+    {flowStep === 3 && <section className="integrated-book__card integrated-book__cover-card"><h3>우리만의 책을 꾸며볼까요?</h3><p>표지 스타일, 제목 글씨체, 사진을 골라 나만의 표지를 만들어 보세요. 표지 사진은 책에 담은 사진·편지 사진에서 고를 수 있어요.</p>
+      <BookCoverEditor draft={draft} setDraft={setDraft} ratio={PAGE_RATIO[draft.size] ?? 1} setNotice={setNotice} />
+      <h3>제작 사양</h3><div className="integrated-book__settings"><label>표지 종류<select value={draft.cover} onChange={(event) => setDraft((current) => ({ ...current, cover: event.target.value }))}><option value="hard">하드커버</option><option value="soft">소프트커버</option><option value="cloth">린넨</option></select></label><label>판형<select value={draft.size} onChange={(event) => setDraft((current) => ({ ...current, size: event.target.value }))}><option value="square_210">정사각형</option><option value="a5">A5</option><option value="b5">B5</option></select></label><label>내지<select value={draft.paper} onChange={(event) => setDraft((current) => ({ ...current, paper: event.target.value }))}><option value="matte">무광</option><option value="gloss">유광</option><option value="cream">크림</option></select></label></div><p>{estimateText}</p></section>}{flowStep === 4 && <FinishedBook draft={draft} pages={pages} ratio={PAGE_RATIO[draft.size] ?? 1} />}{flowStep === 4 && <section className="integrated-book__card"><h3>주문·완성 확인</h3><p>책 제목과 구성, 제작 사양을 확인한 뒤 장바구니에 담아 주세요.</p><dl className="integrated-book__order-summary"><div><dt>책 제목</dt><dd>{draft.title || '제목을 입력해 주세요'}</dd></div><div><dt>페이지</dt><dd>{pages.length}쪽</dd></div><div><dt>콘텐츠</dt><dd>{contentSummary(draft.items)}</dd></div><div><dt>제작 사양</dt><dd>{SIZE_LABEL[draft.size] || draft.size} · {COVER_LABEL[draft.cover] || draft.cover} · 내지 {PAPER_LABEL[draft.paper] || draft.paper}</dd></div><div><dt>예상 금액</dt><dd>{price.toLocaleString('ko-KR')}원</dd></div></dl><p>{estimateText}</p></section>}{flowStep === 4 && pages.length < 20 && <div className="integrated-book__minimum-pages"><p>실물 책은 최소 20쪽이 필요해요. 현재 {pages.length}쪽이라 주문할 수 없습니다.</p><button type="button" onClick={fillMinimumPages}>빈 페이지를 추가해 20쪽으로 맞추기</button></div>}<div className="integrated-book__step-controls">{flowStep > 1 && <button type="button" onClick={() => setFlowStep((step) => step - 1)}>이전 단계</button>}{flowStep < 4 && <button type="button" className="memory__primary" disabled={flowStep === 1 && pages.length === 0} onClick={() => setFlowStep((step) => step + 1)}>{flowStep === 1 ? '미리보기·페이지 편집으로 이동' : flowStep === 2 ? '표지 꾸미기로 이동' : '주문·완성 확인으로 이동'}</button>}</div>
     {notice && <p role="status" className="integrated-book__notice">{notice}</p>}{cart.error && <p role="alert">{cart.error}</p>}
     {flowStep === 4 && <button type="button" className="memory__primary integrated-book__submit" disabled={cart.pending || pages.length < 20} onClick={finish}>{cart.pending ? '장바구니에 담는 중…' : '주문 확인하고 장바구니 담기'}</button>}
     <p className="integrated-book__fine">자동 저장 중 · 이 기기의 브라우저에 저장돼요. 견적과 인쇄 규격은 실제 제작 조건을 확인해야 합니다.</p>

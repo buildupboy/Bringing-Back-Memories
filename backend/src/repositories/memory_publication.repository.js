@@ -13,6 +13,9 @@ export async function insert(record) { return supabase.from(table).insert(record
 export async function deleteBook(ownerId, token) {
   return supabase.from(table).delete().eq('owner_id', ownerId).eq('kind', 'book').eq('token', token);
 }
+export async function deleteQr(ownerId, token) {
+  return supabase.from(table).delete().eq('owner_id', ownerId).eq('kind', 'qr').eq('token', token);
+}
 export async function deleteMemory(ownerId, token) {
   return supabase.from(table).delete().eq('owner_id', ownerId).eq('kind', 'memory').eq('token', token);
 }

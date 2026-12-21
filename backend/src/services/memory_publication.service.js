@@ -49,6 +49,11 @@ function parse(kind, buffer) {
   const media = snapshot.file?.data;
   const expected = snapshot.type === '음성' ? 'audio/' : 'video/';
   const validMedia = typeof media === 'string' ? media.startsWith(`data:${expected}`) : Boolean(media?.__re_media_v1 && media.mime?.startsWith(expected));
+  if (kind === 'qr') {
+    const qrExpected = snapshot.type === '사진' ? 'image/' : snapshot.type === '동영상' ? 'video/' : null;
+    const validQrMedia = qrExpected && (typeof media === 'string' ? media.startsWith(`data:${qrExpected}`) : Boolean(media?.__re_media_v1 && media.mime?.startsWith(qrExpected)));
+    if (!validQrMedia) throw new AppError(400, 'INVALID_PUBLICATION', 'QR로 연결할 사진 또는 동영상 파일을 선택해 주세요.');
+  }
   if (kind === 'memory' && snapshot.type !== '보관함 앨범' && (!['음성', '동영상'].includes(snapshot.type) || !validMedia)) {
     throw new AppError(400, 'INVALID_PUBLICATION', '공유할 음성 또는 동영상 파일을 선택해 주세요.');
   }
@@ -57,7 +62,7 @@ function parse(kind, buffer) {
 
 export async function publish(ownerId, kind, buffer) {
   if (!supabase) throw new AppError(503, 'STORAGE_UNAVAILABLE', '저장소가 설정되지 않았습니다.');
-  if (!['book', 'memory'].includes(kind)) throw new AppError(400, 'INVALID_PRODUCT', '지원하지 않는 발행 유형입니다.');
+  if (!['book', 'memory', 'qr'].includes(kind)) throw new AppError(400, 'INVALID_PRODUCT', '지원하지 않는 발행 유형입니다.');
   const snapshot = parse(kind, buffer);
   if (kind === 'memory' && snapshot.type === '보관함 앨범') buffer = Buffer.from(JSON.stringify(await prepareAlbum(ownerId, snapshot)));
   return trackFileOperation(ownerId, 'publication', referenceIds(JSON.parse(buffer.toString('utf8'))), async () => {
@@ -80,6 +85,7 @@ export async function publish(ownerId, kind, buffer) {
     const { error } = await repository.upload(pathFor(kind, token), buffer, kind === 'memory');
     if (error) {
       if (kind === 'book') await repository.deleteBook(ownerId, token);
+      if (kind === 'qr') await repository.deleteQr(ownerId, token);
       throw new AppError(503, 'PUBLICATION_ERROR', '발행 내용을 저장하지 못했습니다.');
     }
     if (kind === 'memory') {
@@ -92,7 +98,7 @@ export async function publish(ownerId, kind, buffer) {
 
 export async function read(kind, token, ownerId) {
   if (!supabase) throw new AppError(503, 'STORAGE_UNAVAILABLE', '저장소가 설정되지 않았습니다.');
-  if (!['book', 'memory'].includes(kind) || !tokenPattern.test(token)) throw new AppError(404, 'PUBLICATION_NOT_FOUND', '발행된 내용을 찾을 수 없습니다.');
+  if (!['book', 'memory', 'qr'].includes(kind) || !tokenPattern.test(token)) throw new AppError(404, 'PUBLICATION_NOT_FOUND', '발행된 내용을 찾을 수 없습니다.');
   const result = await repository.findByToken(token, kind);
   if (result.error) throw new AppError(503, 'PUBLICATION_ERROR', '발행 내용을 불러오지 못했습니다.');
   if (!result.data?.active || (kind === 'book' && result.data.owner_id !== ownerId)) throw new AppError(404, 'PUBLICATION_NOT_FOUND', '발행된 내용을 찾을 수 없습니다.');

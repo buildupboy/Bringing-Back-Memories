@@ -24,7 +24,7 @@ function signature(items, fields) {
 function publicationMap(rows) {
   const map = new Map();
   for (const row of rows) {
-    if (!UUID.test(row.id || '') || !UUID.test(row.owner_id || '') || !['book', 'memory'].includes(row.kind) || !TOKEN.test(row.token || '') || typeof row.active !== 'boolean') throw new Error('PUBLICATION_INVALID');
+    if (!UUID.test(row.id || '') || !UUID.test(row.owner_id || '') || !['book', 'memory', 'qr'].includes(row.kind) || !TOKEN.test(row.token || '') || typeof row.active !== 'boolean') throw new Error('PUBLICATION_INVALID');
     const path = `publications/${row.kind}/${row.token}.json`;
     if (map.has(path)) throw new Error('PUBLICATION_DUPLICATE');
     map.set(path, row.owner_id);
