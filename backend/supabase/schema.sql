@@ -34,7 +34,7 @@ drop table if exists
   recipe_handwriting_layouts, handwriting_pages, upload_sessions,
   source_segments, sources, photo_memories, photo_people,
   photo_duplicates, recipes, chapters, photos, project_members,
-  invite_links, project_status_histories, keyrings, letter_books,
+  invite_links, project_status_histories, keyrings, integrated_books, letter_books,
   recipe_books, photo_albums, projects, coupons,
   season_guide_progress, season_guides, home_prompts,
   showcase_book_pages, showcase_books, story_likes, story_views,
@@ -313,7 +313,7 @@ create table projects (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references users(id),
   product_type text not null
-    check (product_type in ('photobook','recipebook','letterbook','keyring')),
+    check (product_type in ('photobook','recipebook','letterbook','integratedbook','keyring')),
   title text not null,
   status text not null default 'draft'
     check (status in ('draft','collecting','in_production','awaiting_customer',
@@ -361,6 +361,13 @@ create table letter_books (
   template_key text not null default 'classic',
   published_layout jsonb,
   published_at timestamptz
+);
+
+create table integrated_books (
+  project_id uuid primary key references projects(id) on delete cascade,
+  composition_path text not null,
+  page_count int not null check (page_count >= 20 and page_count <= 500),
+  updated_at timestamptz not null default now()
 );
 
 create table keyrings (
@@ -1079,7 +1086,7 @@ create table order_items (
   id uuid primary key default gen_random_uuid(),
   order_id uuid not null references orders(id) on delete cascade,
   product_type text not null
-    check (product_type in ('photobook','recipebook','letterbook','keyring')),
+    check (product_type in ('photobook','recipebook','letterbook','integratedbook','keyring')),
   delivery_type text not null
     check (delivery_type in ('print','digital','print_digital')),
   quantity int not null check (quantity >= 1),
@@ -1256,7 +1263,7 @@ create index on ai_review_queue (status, created_at);
 create table product_options (
   id uuid primary key default gen_random_uuid(),
   product_type text not null
-    check (product_type in ('photobook','recipebook','letterbook','keyring')),
+    check (product_type in ('photobook','recipebook','letterbook','integratedbook','keyring')),
   kind text not null
     check (kind in ('base','cover','digital','gift_wrap','extra_copy')),
   code text not null,                         -- cover 는 book_specs.cover_type 과 같은 값

@@ -32,6 +32,12 @@ export async function createAlbumProject({ userId, title, albumType, intakeType,
   }
 }
 
+// 내 사진첩 목록(최근 순). 사진 수를 함께 센다.
+export async function listOwnedAlbums(userId) {
+  return check(await supabase.from('projects').select('id, title, status, created_at, photo_albums(album_type), photos(count)')
+    .eq('user_id', userId).eq('product_type', 'photobook').order('created_at', { ascending: false }).limit(30));
+}
+
 export async function findOwnedProject(userId, projectId) {
   const data = check(await supabase.from('projects').select('*, photo_albums(*)')
     .eq('id', projectId).eq('user_id', userId).eq('product_type', 'photobook').maybeSingle());

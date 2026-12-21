@@ -1,0 +1,338 @@
+.integrated-book .memory__body { max-width: 760px; }
+.integrated-book__steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; margin: 18px 0; }
+.integrated-book__steps button { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 7px; border: 1px solid #e6d7cb; border-radius: 10px; background: #fffdfa; color: inherit; font: inherit; font-size: .82rem; }
+.integrated-book__steps button.is-active { border-color: #9e654c; background: #f7eee4; font-weight: 700; }
+.integrated-book__steps span { display: grid; place-items: center; flex: 0 0 22px; height: 22px; border-radius: 50%; background: #efe3d8; }
+.integrated-book__step-controls { display: flex; justify-content: space-between; gap: 10px; margin: 16px 0; }
+.integrated-book__step-controls button { flex: 1; }
+.integrated-book__order-list { display: grid; gap: 8px; margin: 14px 0; padding: 0; list-style: none; }
+.integrated-book__order-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; min-height: 56px; padding: 10px 12px; border: 1px solid #e6d7cb; border-radius: 11px; background: white; }
+.integrated-book__order-list li > strong { flex: 1 1 120px; min-width: 0; overflow-wrap: anywhere; }
+.integrated-book__order-list li.is-dragging { opacity: .45; }
+.integrated-book__order-list img { width: 54px; height: 54px; border-radius: 7px; object-fit: cover; }
+.integrated-book__order-list small { color: #755d50; }
+.integrated-book__drag-handle { font-size: 1.2rem; color: #9a7d69; }
+.integrated-book__card { margin: 18px 0; padding: 18px; border: 1px solid #e6d7cb; border-radius: 16px; background: #fffdfa; }
+.integrated-book__card h3 { margin: 0 0 12px; font-size: 1.05rem; }
+.integrated-book__card label { display: grid; gap: 6px; margin: 10px 0; font-weight: 600; }
+.integrated-book__card input, .integrated-book__card select, .integrated-book__card textarea { box-sizing: border-box; width: 100%; min-height: 42px; padding: 10px 12px; border: 1px solid #dfd0c4; border-radius: 9px; background: white; color: inherit; font: inherit; }
+.integrated-book__card textarea { resize: vertical; }
+.integrated-book__card button { min-height: 40px; padding: 8px 13px; border: 1px solid #dbc8b8; border-radius: 9px; background: #fff; color: #4a2c20; font: inherit; font-weight: 600; cursor: pointer; }
+.integrated-book__card button:disabled { opacity: .45; cursor: default; }
+.integrated-book__source-actions, .integrated-book__settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 8px; }
+.integrated-book__card > .integrated-book__source-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.integrated-book__card > .integrated-book__source-actions > * { box-sizing: border-box; min-width: 0; overflow-wrap: anywhere; }
+.integrated-book__source-actions a { display: grid; place-items: center; min-height: 40px; padding: 8px 12px; border: 1px solid #dbc8b8; border-radius: 9px; background: #fff; color: #4a2c20; font-weight: 600; text-align: center; text-decoration: none; }
+.integrated-book__entry { margin-top: 16px; padding-top: 14px; border-top: 1px solid #eee3dc; }
+.integrated-book__picker { margin-top: 14px; padding: 14px; border: 1px solid #e6d7cb; border-radius: 12px; background: #fff; }
+.integrated-book__picker h4 { margin: 0; }
+.integrated-book__photo-upload { display: grid !important; gap: 7px !important; margin: 12px 0 !important; padding: 12px; border: 1px dashed #cdb7a7; border-radius: 9px; background: #fffaf5; }
+.integrated-book__photo-upload input { min-height: auto !important; padding: 7px !important; }
+.integrated-book__picker-list { display: grid; gap: 7px; max-height: 340px; overflow: auto; margin: 10px 0; }
+.integrated-book__picker-item { display: grid !important; grid-template-columns: 22px 56px minmax(0, 1fr); align-items: center; gap: 9px !important; margin: 0 !important; padding: 8px; border: 1px solid #eee3dc; border-radius: 9px; }
+.integrated-book__picker-item input { width: 18px !important; min-height: 18px !important; }
+.integrated-book__picker-item img { width: 56px; height: 56px; object-fit: cover; border-radius: 6px; }
+.integrated-book__picker-item > span { display: grid; gap: 3px; min-width: 0; }
+.integrated-book__picker-item small { overflow-wrap: anywhere; font-weight: 400; }
+.integrated-book__native { margin: 12px 0; padding: 13px; border: 1px solid #eaded5; border-radius: 10px; background: #fffdfa; }
+.integrated-book__native section + section { margin-top: 10px; }
+.integrated-book__native ul, .integrated-book__native ol { margin: 5px 0 0; padding-left: 20px; }
+.integrated-book__native li { margin: 3px 0; }
+.integrated-book__native-meta { margin: 0 0 8px; color: #755d50; font-size: .85rem; }
+.integrated-book__native--letter { font-family: Georgia, 'Noto Serif KR', serif; line-height: 1.75; }
+.integrated-book__native-letter-text { white-space: pre-wrap; }
+.integrated-book__native-story { padding-left: 9px; border-left: 2px solid #dbc8b8; color: #755d50; }
+.integrated-book__existing { margin-top: 14px; padding-top: 12px; border-top: 1px solid #eee3dc; }
+.integrated-book__source-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 8px; max-height: 280px; overflow: auto; margin: 10px 0; }
+.integrated-book__source-grid label { position: relative; display: grid; gap: 3px; margin: 0; font-size: .75rem; }
+.integrated-book__source-grid input { position: absolute; z-index: 1; left: 5px; top: 5px; width: auto; min-height: auto; }
+.integrated-book__source-grid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; }
+.integrated-book__source-grid span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.integrated-book__section-head, .integrated-book__page-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.integrated-book__pages { display: grid; gap: 12px; padding: 0; list-style: none; }
+.integrated-book__pages > li { padding: 13px; border: 1px solid #eaded5; border-radius: 12px; background: #fff; }
+.integrated-book__page-top span { display: flex; flex-wrap: wrap; gap: 5px; }
+.integrated-book__page-top button { min-height: 32px; padding: 4px 8px; font-size: .82rem; }
+.integrated-book__page-image { display: block; width: 100%; max-height: 260px; object-fit: contain; margin: 10px auto; border-radius: 7px; }
+.integrated-book__elements { margin-top: 12px; padding: 11px; border-radius: 9px; background: #fbf6ef; }
+.integrated-book__elements > div { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
+.integrated-book__elements img { width: 92px; height: 92px; object-fit: contain; }
+.integrated-book__elements textarea { flex: 1; }
+.integrated-book__elements details { margin-top: 8px; }
+.integrated-book__qr-add { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
+.integrated-book__qr-add img { width: 104px; height: 104px; }
+.integrated-book__preview { position: relative; display: grid; align-content: stretch; width: min(100%, 380px); min-height: 440px; aspect-ratio: 0.72; margin: 14px auto; overflow: hidden; border: 1px solid #e3d8cb; border-radius: 3px; background: #fbf8f0; box-shadow: 0 8px 20px rgb(58 39 26 / .13); }
+.integrated-book__art { box-sizing: border-box; width: 100%; height: 100%; min-height: 440px; padding: 30px 25px; color: #3b2f27; font-family: Georgia, 'Noto Serif KR', serif; }
+.integrated-book__art--photo { display: flex; flex-direction: column; justify-content: center; gap: 16px; padding: 22px; background: #f3ece3; text-align: center; }
+.integrated-book__art--photo img { display: block; width: auto; max-width: 100%; height: auto; max-height: 355px; flex: 0 1 auto; object-fit: contain; }
+.integrated-book__art--photo strong { max-width: 100%; overflow-wrap: anywhere; font-size: 1.05rem; }
+.integrated-book__art--letter { overflow: auto; background: linear-gradient(90deg, #f2eadc 0, #fffdf7 5%, #fffdf7 95%, #f2eadc 100%); }
+.integrated-book__art--letter header { padding-bottom: 15px; border-bottom: 1px solid #dfd2c1; }
+.integrated-book__art--letter header > span, .integrated-book__art--recipe header > span { color: #97765d; font-size: .75rem; letter-spacing: .12em; }
+.integrated-book__art--letter h4, .integrated-book__art--recipe h4 { margin: 8px 0; font-size: 1.35rem; line-height: 1.4; }
+.integrated-book__art--letter header p, .integrated-book__art--recipe header p { margin: 0; color: #806e5f; font-family: sans-serif; font-size: .72rem; }
+.integrated-book__letter-copy { margin-top: 22px; font-size: .94rem; line-height: 2; white-space: pre-wrap; }
+.integrated-book__letter-story { padding-left: 10px; border-left: 2px solid #c99c7b; color: #806e5f; font-size: .83rem; line-height: 1.7; }
+.integrated-book__letter-image { display: block; max-width: 100%; max-height: 125px; margin: 14px auto 0; object-fit: contain; }
+.integrated-book__art--recipe { overflow: auto; background: #fffdf7; }
+.integrated-book__art--recipe header { padding-bottom: 13px; border-bottom: 2px solid #80634e; }
+.integrated-book__art--recipe section { margin-top: 17px; }
+.integrated-book__art--recipe h5 { margin: 0 0 8px; color: #80543c; font-size: .9rem; }
+.integrated-book__art--recipe ul { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.integrated-book__art--recipe ul li { display: flex; justify-content: space-between; gap: 8px; padding-bottom: 4px; border-bottom: 1px dotted #dfd2c1; font-size: .76rem; }
+.integrated-book__art--recipe ol { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.integrated-book__art--recipe ol li { display: flex; gap: 8px; align-items: flex-start; font-size: .75rem; line-height: 1.55; }
+.integrated-book__art--recipe ol li > span { display: grid; place-items: center; flex: 0 0 19px; height: 19px; border-radius: 50%; background: #f1e5d8; color: #80543c; font: 700 .7rem sans-serif; }
+.integrated-book__art--recipe ol p { margin: 0; white-space: pre-wrap; }
+.integrated-book__preview-qr { position: absolute; right: 18px; bottom: 18px; width: 60px; height: 60px; padding: 4px; background: #fff; }
+.integrated-book__preview-note { position: absolute; right: 18px; bottom: 86px; max-width: 45%; padding: 8px; border: 1px solid #dfd0c4; background: rgb(255 255 255 / .92); font-size: .76rem; white-space: pre-wrap; }
+.integrated-book__thumbs { display: flex; gap: 7px; overflow-x: auto; margin-top: 12px; }
+.integrated-book__thumbs button { flex: 0 0 70px; min-height: 78px; padding: 4px; overflow: hidden; }
+.integrated-book__thumbs img { width: 100%; height: 66px; object-fit: cover; }
+.integrated-book__thumbs span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; font-size: .72rem; }
+.integrated-book__submit { width: 100%; text-align: center; }
+.integrated-book__notice { padding: 10px 12px; border-radius: 9px; background: #f7eee4; }
+.integrated-book__fine { font-size: .83rem; opacity: .8; }
+.integrated-book__cover-preview { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 13px; width: min(100%, 280px); aspect-ratio: .72; margin: 20px auto; padding: 24px; box-sizing: border-box; border: 8px solid rgb(68 48 32 / .13); border-radius: 3px; box-shadow: 0 8px 20px rgb(58 39 26 / .16); color: #49382e; text-align: center; }
+.integrated-book__cover-preview span { font-size: .74rem; letter-spacing: .14em; }
+.integrated-book__cover-preview img { max-width: 100%; max-height: 52%; object-fit: contain; }
+.integrated-book__cover-preview strong { overflow-wrap: anywhere; font: 700 1.4rem/1.5 Georgia, 'Noto Serif KR', serif; }
+.integrated-book__order-summary { margin: 16px 0; }
+.integrated-book__order-summary > div { display: flex; justify-content: space-between; gap: 14px; padding: 11px 0; border-bottom: 1px solid #eee3dc; }
+.integrated-book__order-summary dt { color: #755d50; }
+.integrated-book__order-summary dd { margin: 0; text-align: right; font-weight: 700; }
+.integrated-book__minimum-pages { margin-top: 16px; padding: 14px; border: 1px solid #e8c9b8; border-radius: 10px; background: #fff6ef; }
+.integrated-book__minimum-pages p { margin: 0 0 10px; color: #75492f; font-weight: 600; }
+@media (max-width: 520px) { .integrated-book__steps button { flex-direction: column; gap: 4px; min-height: 58px; padding: 6px 2px; font-size: .72rem; line-height: 1.25; text-align: center; word-break: keep-all; } }
+
+/* 전체 미리보기: 사진첩 '페이지 꾸미기' 미리보기와 같은 구성 */
+.integrated-book__preview-card { display: grid; gap: 12px; }
+.integrated-book__page-count { color: var(--primary); font-size: var(--text-sm); font-weight: 700; }
+.integrated-book__frame { padding: var(--space-4) var(--space-3); }
+.integrated-book__frame .integrated-book__preview { min-height: 0; margin: 0 auto; box-shadow: 3px 5px 12px rgb(35 31 28 / .09), inset 7px 0 8px rgb(35 31 28 / .035); }
+.integrated-book__frame .integrated-book__art, .integrated-book__mini .integrated-book__art { min-height: 0; }
+.integrated-book__page-qrs { position: absolute; right: 14px; bottom: 14px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-width: 62%; }
+.integrated-book__page-qr { display: flex; align-items: center; gap: 8px; margin: 0; padding: 6px 9px 6px 6px; border: 1px solid #e3d8cb; border-radius: 8px; background: rgb(255 255 255 / .95); box-shadow: 0 2px 6px rgb(58 39 26 / .08); }
+.integrated-book__page-qr img { flex: none; width: 54px; height: 54px; }
+.integrated-book__page-qr figcaption { display: grid; gap: 2px; min-width: 0; color: #806e5f; font: .66rem/1.35 var(--font-sans); }
+.integrated-book__page-qr b { overflow: hidden; color: #3b2f27; font-size: .74rem; text-overflow: ellipsis; white-space: nowrap; }
+.integrated-book__preview-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.integrated-book__preview-actions button { min-height: 42px; padding: 6px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font-size: var(--text-xs); font-weight: 700; }
+.integrated-book__preview-actions button[aria-pressed=true] { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+.integrated-book__qr-picker { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg); }
+.integrated-book__qr-picker p { margin: 0; font-size: var(--text-xs); }
+.integrated-book__qr-picker ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.integrated-book__qr-picker li button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); text-align: left; }
+.integrated-book__qr-picker li button[aria-pressed=true] { border-color: var(--primary); background: var(--primary-soft); }
+.integrated-book__qr-picker em { margin-left: auto; color: var(--primary); font-size: var(--text-xs); font-style: normal; font-weight: 700; }
+.integrated-book__qr-source { flex: none; padding: 2px 7px; border-radius: var(--radius-full); background: var(--primary-soft); color: var(--primary); font-size: 11px; font-weight: 700; }
+.integrated-book__qr-source.is-recipe { background: rgb(63 107 70 / .12); color: var(--ok); }
+.integrated-book__qr-title { display: grid; min-width: 0; font-size: var(--text-sm); font-weight: 700; }
+.integrated-book__qr-title small { color: var(--sub); font-size: 11px; font-weight: 400; }
+/* 전체 페이지 보기: 380px 페이지를 작게 줄여 그대로 보여 준다 */
+.integrated-book__all-pages .album-editor__page-tile { justify-items: center; }
+.integrated-book__mini { position: relative; display: block; width: 140px; overflow: hidden; pointer-events: none; }
+.integrated-book__mini .integrated-book__preview { position: absolute; top: 0; left: 0; width: 380px; margin: 0; transform: scale(calc(140 / 380)); transform-origin: top left; box-shadow: none; }
+.integrated-book__qr-source.is-file { background: rgb(154 107 20 / .13); color: var(--warn); }
+.integrated-book__qr-file { position: relative; display: grid; gap: 2px; padding: 12px; border: 1.5px dashed var(--primary); border-radius: var(--radius-sm); background: var(--surface); text-align: center; cursor: pointer; }
+.integrated-book__qr-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.integrated-book__qr-file b { color: var(--primary); font-size: var(--text-sm); }
+.integrated-book__qr-file small { color: var(--sub); font-size: 11px; }
+.integrated-book__qr-file.is-busy { opacity: .7; cursor: progress; }
+
+/* 표지 꾸미기: 사진첩 표지 편집기. 표지 모양은 판형 비율을 따른다 */
+.integrated-book__cover-card { display: grid; gap: 12px; }
+.integrated-book__cover-size .album-cover { aspect-ratio: var(--cover-ratio, 3 / 4); }
+/* 사진첩 편집기는 표지를 240px 로 묶어 두지만, 여기서는 화면 높이의 절반 가까이까지 크게 보여 준다 */
+.integrated-book__cover-size .album-cover-stage .album-cover { width: min(100%, calc(46vh * var(--cover-ratio, .75)), 400px); }
+.integrated-book__cover-size .album-cover-stage { margin-inline: -18px; padding-inline: 18px; }
+.integrated-book__cover-upload { cursor: pointer; }
+
+/* 4단계 완성된 책: 표지 → 두 쪽 펼침 */
+.integrated-book__finished { display: grid; gap: 10px; }
+.integrated-book__finished h3, .integrated-book__finished > p { margin: 0; }
+.integrated-book__desk { display: grid; place-items: center; min-height: 220px; padding: 22px 14px; border-radius: var(--radius-lg); background: radial-gradient(circle at 50% 30%, #fff 0, var(--primary-soft) 75%); }
+.integrated-book__closed { width: 100%; }
+.integrated-book__closed .album-cover { width: min(70%, calc(46vh * var(--cover-ratio, .75)), 340px); box-shadow: 10px 14px 24px rgb(35 31 28 / .22), 4px 5px 0 var(--border); }
+.integrated-book__open { position: relative; display: flex; box-shadow: 0 12px 26px rgb(35 31 28 / .18); }
+.integrated-book__leaf { position: relative; overflow: hidden; background: #fbf8f0; }
+.integrated-book__leaf-inner { position: absolute; top: 0; left: 0; width: 380px; transform-origin: top left; }
+.integrated-book__leaf-inner .integrated-book__preview { width: 380px; min-height: 0; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
+.integrated-book__leaf-inner .integrated-book__art { min-height: 0; }
+.integrated-book__leaf-blank { width: 100%; height: 100%; background: #f6f1e8; }
+.integrated-book__gutter { position: absolute; top: 0; bottom: 0; left: 50%; width: 28px; transform: translateX(-50%); pointer-events: none; background: linear-gradient(90deg, transparent, rgb(35 31 28 / .14) 48%, rgb(35 31 28 / .2) 50%, rgb(35 31 28 / .14) 52%, transparent); }
+.integrated-book__scrub { width: 100%; accent-color: var(--primary); }
+
+/* 목차 쪽 */
+.integrated-book__art--toc { display: flex; flex-direction: column; gap: 14px; padding: 8% 9%; background: #fffdf8; color: #3b2f27; overflow: hidden; }
+.integrated-book__art--toc header span { font-size: 10px; letter-spacing: 0.18em; color: #9a8672; }
+.integrated-book__art--toc header h4 { margin: 2px 0 0; font-size: 22px; }
+.integrated-book__art--toc > ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.integrated-book__toc-chapter { display: flex; align-items: baseline; gap: 8px; font-size: 15px; }
+.integrated-book__toc-chapter i { flex: 1; border-bottom: 1px dotted #b9a791; transform: translateY(-3px); }
+.integrated-book__toc-chapter span { color: #7a6a58; font-size: 13px; }
+.integrated-book__art--toc ul { list-style: none; margin: 4px 0 0; padding: 0 0 0 10px; display: grid; gap: 2px; font-size: 12px; color: #6f5f4f; }
+
+/* 더 추가하시겠습니까? · 키링 함께 주문 */
+.integrated-book__more { display: grid; gap: 10px; margin: 0 0 14px; padding: 14px; border-radius: 14px; background: #f6efe4; }
+.integrated-book__more p { margin: 0; }
+.integrated-book__more small { color: #7a6a58; }
+.integrated-book__more button[aria-pressed='true'] { background: #3b2f27; color: #fff; }
+.integrated-book__keyring-option { display: flex; gap: 10px; align-items: flex-start; margin: 12px 0; padding: 12px; border-radius: 12px; background: #f6efe4; }
+.integrated-book__keyring-option span { display: grid; gap: 2px; }
+.integrated-book__keyring-option small { color: #7a6a58; }
+
+/* 사진첩을 만드는 동안 뜨는 책으로 돌아가기 막대 */
+.integrated-book__album-return { position: fixed; left: 50%; top: 64px; transform: translateX(-50%); z-index: 30; width: min(94vw, 420px); display: grid; gap: 8px; padding: 12px 14px; border-radius: 14px; background: #3b2f27; color: #fff; font-size: 13px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25); }
+.integrated-book__album-return span:last-child { display: flex; gap: 8px; justify-content: flex-end; }
+.integrated-book__album-return button { padding: 8px 12px; border-radius: 10px; border: 0; background: #fff; color: #3b2f27; font-weight: 600; }
+.integrated-book__album-return button:disabled { opacity: 0.5; }
+.integrated-book__existing { margin: 8px 0 0; font-size: 13px; color: #7a6a58; }
+.integrated-book__existing button { background: none; border: 0; padding: 0; color: #3b2f27; text-decoration: underline; font: inherit; }
+.integrated-book__dialog-backdrop { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 20px; background: rgba(30, 22, 16, 0.55); }
+.integrated-book__dialog { width: min(100%, 360px); display: grid; gap: 10px; padding: 20px; border-radius: 18px; background: #fffdf8; color: #3b2f27; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3); }
+.integrated-book__dialog h2 { margin: 0; font-size: 18px; }
+.integrated-book__dialog p { margin: 0; font-size: 14px; color: #6f5f4f; }
+.integrated-book__dialog div { display: flex; gap: 8px; justify-content: flex-end; margin-top: 6px; }
+.integrated-book__dialog button { padding: 10px 14px; border-radius: 10px; border: 1px solid #d8c9b5; background: #fff; color: #3b2f27; font-weight: 600; }
+.integrated-book__dialog button.is-primary { background: #3b2f27; border-color: #3b2f27; color: #fff; }
+
+/* 한 화면 / 두 페이지 보기 · 페이지 편집(사진첩 캔버스 재사용) */
+.integrated-book__view-toggle { display: flex; gap: 6px; margin: 8px 0; }
+.integrated-book__view-toggle button { flex: 1; padding: 9px 10px; border-radius: 10px; border: 1px solid #d8c9b5; background: #fff; color: #3b2f27; font-weight: 600; }
+.integrated-book__view-toggle button[aria-pressed='true'] { background: #3b2f27; border-color: #3b2f27; color: #fff; }
+.integrated-book__spread { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; width: 100%; }
+.integrated-book__spread > button { padding: 0; border: 1px solid #e3d8c8; background: none; }
+.integrated-book__spread > button.is-current { outline: 2px solid #3b2f27; }
+.integrated-book__spread-blank { display: block; background: #f3ece1; }
+.integrated-book__preview .album-editor__page,
+.integrated-book__editor-photo .album-editor__page,
+.integrated-book__overlay .album-editor__page { width: 100%; height: 100%; aspect-ratio: auto; max-width: none; margin: 0; }
+.integrated-book__preview--photo .album-editor__page { position: absolute; inset: 0; }
+.integrated-book__editor-photo { position: absolute; inset: 0; }
+.integrated-book__overlay { position: absolute; inset: 0; z-index: 2; }
+.integrated-book__overlay .album-editor__page { background: transparent !important; padding: 0; border: 0; box-shadow: none; }
+.integrated-book__overlay .album-editor__page-inner { visibility: hidden; }
+.integrated-book__editor { display: grid; gap: 8px; }
+.integrated-book__editor-canvas { position: relative; width: 100%; }
+.integrated-book__editor-hint, .integrated-book__editor-note { margin: 0; font-size: 12px; color: #7a6a58; }
+.integrated-book__editor-actions button { padding: 8px 12px; border-radius: 10px; border: 1px solid #d8c9b5; background: #fff; }
+.integrated-book__editor-text { display: grid; gap: 8px; padding: 10px; border-radius: 12px; background: #f6efe4; }
+.integrated-book__editor-text label { display: grid; gap: 4px; font-size: 13px; }
+.integrated-book__dialog .integrated-book__dialog-stack { display: grid; gap: 8px; justify-content: stretch; }
+.integrated-book__dialog-stack button { width: 100%; }
+.integrated-book__return-toast { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 60; max-width: calc(100vw - 32px); padding: 12px 18px; border-radius: 999px; background: #3b2f27; color: #fff; font-size: .9rem; font-weight: 600; box-shadow: 0 8px 24px rgb(0 0 0 / .22); }
+/* 레시피 목록은 체크박스 없이 한 줄 버튼으로 보인다 */
+button.integrated-book__picker-item { grid-template-columns: minmax(0, 1fr); width: 100%; text-align: left; background: #fff; color: inherit; cursor: pointer; padding: 12px; }
+button.integrated-book__picker-item:hover { border-color: #c9a98f; }
+.integrated-book__chapter-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0 8px; }
+.integrated-book__chapter-bar button { padding: 6px 10px; border: 1px solid #d8c9b5; border-radius: 8px; background: #fff; color: #3b2f27; }
+.integrated-book__order-actions { display: flex; gap: 6px; margin-left: auto; }
+.integrated-book__order-actions button { padding: 5px 9px; border: 1px solid #d8c9b5; border-radius: 8px; background: #fff; color: #3b2f27; }
+
+.integrated-book__chapter-lead { margin: 0 0 14px; color: #6d5e52; line-height: 1.55; }
+.integrated-book__chapter-list { display: grid; gap: 10px; }
+.integrated-book__chapter-list button { display: flex; align-items: center; gap: 14px; width: 100%; padding: 16px 16px 16px 14px; border: 1px solid #e2d6c6; border-radius: 16px; background: #fff; color: #3b2f27; text-align: left; cursor: pointer; box-shadow: 0 1px 0 rgb(59 47 39 / .04); transition: border-color .15s, box-shadow .15s, transform .15s; }
+.integrated-book__chapter-list button:hover { border-color: #b98a6b; box-shadow: 0 6px 16px rgb(151 87 52 / .13); transform: translateY(-1px); }
+.integrated-book__chapter-list button:active { transform: translateY(0); }
+.integrated-book__chapter-no { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #f3e6d9; color: #97573a; font-weight: 800; }
+.integrated-book__chapter-text { display: grid; gap: 3px; min-width: 0; flex: 1; }
+.integrated-book__chapter-text strong { font-size: 1.08rem; }
+.integrated-book__chapter-text small { color: #86766a; font-size: .84rem; }
+.integrated-book__chapter-go { flex: none; color: #b98a6b; font-size: 1.6rem; line-height: 1; }
+.integrated-book__chapter-toc { margin: 16px 2px 0; color: #86766a; font-size: .86rem; line-height: 1.5; }
+.integrated-book__chapter-toc button { padding: 0; border: 0; background: none; color: #97573a; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.integrated-book__album-tools { margin-top: 14px; padding: 14px; border: 1px solid #e2d6c6; border-radius: 14px; background: #fff; display: grid; gap: 10px; }
+.integrated-book__album-tools h4 { margin: 0; }
+.integrated-book__album-layouts, .integrated-book__album-actions, .integrated-book__album-pages { display: flex; flex-wrap: wrap; gap: 8px; }
+.integrated-book__album-tools button { padding: 8px 12px; border: 1px solid #d8c9b5; border-radius: 10px; background: #fff; color: #3b2f27; font-weight: 600; cursor: pointer; }
+.integrated-book__album-tools button[aria-pressed="true"] { background: #3b2f27; border-color: #3b2f27; color: #fff; }
+.integrated-book__album-tools button:disabled { opacity: .45; cursor: default; }
+.integrated-book__album-hint { margin: 0; color: #86766a; font-size: .84rem; }
+.integrated-book__album-move { display: grid; gap: 10px; padding: 12px; border-radius: 12px; background: #faf5ee; }
+.integrated-book__album-move-canvas { max-width: 320px; }
+.integrated-book__album-tray div { display: flex; flex-wrap: wrap; gap: 8px; }
+.integrated-book__album-tray img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; display: block; }
+.integrated-book__album-tray p { margin: 2px 0 8px; color: #86766a; font-size: .84rem; }
+/* 미리보기 단계: 카드 사이 간격은 바깥 틀의 gap 하나만 쓴다 */
+.integrated-book__preview-card, .integrated-book__chapter-items { margin: 0; }
+.integrated-book__preview-card { display: grid; gap: 10px; }
+.integrated-book__preview-card > p, .integrated-book__preview-card > .integrated-book__section-head { margin: 0; }
+.integrated-book__chapter-items details summary { cursor: pointer; font-weight: 600; }
+.integrated-book__album-tools { margin-top: 0; }
+/* 두 페이지 보기: 카드 폭에 갇히지 않고 화면 폭만큼 넓게 펼쳐 쪽이 작아지지 않게 한다 */
+.integrated-book__frame--spread { --spread-w: min(calc(100vw - 64px), 860px); width: var(--spread-w); max-width: none; margin-left: calc((100% - var(--spread-w)) / 2); margin-right: 0; }
+.integrated-book__spread { gap: 0; box-shadow: 0 8px 20px rgb(58 39 26 / .13); }
+/* 한 화면 보기: 쪽이 화면을 꽉 채우지 않게 폭과 높이를 함께 제한한다 */
+/* 쪽 내용은 380px 폭 기준으로 배치되므로, 줄이지 말고 쪽 전체를 비율로 축소한다(내용이 넘치지 않게) */
+.integrated-book__frame:not(.integrated-book__frame--spread) > .integrated-book__preview { width: 380px; max-width: none; margin-inline: auto; zoom: .79; }
+@media (max-width: 400px) { .integrated-book__frame:not(.integrated-book__frame--spread) > .integrated-book__preview { zoom: .68; } }
+.integrated-book__recipe-order-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.integrated-book__recipe-order-actions button { padding: 8px 12px; border: 1px solid #d8c9b5; border-radius: 10px; background: #fff; color: #3b2f27; font-weight: 600; cursor: pointer; }
+.integrated-book__recipe-order-actions button:disabled { opacity: .45; cursor: default; }
+.integrated-book__recipe-order { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.integrated-book__recipe-order button { display: flex; gap: 10px; width: 100%; padding: 8px 12px; border: 0; border-radius: 10px; background: #f5ede2; color: #3b2f27; font-size: .88rem; text-align: left; cursor: pointer; }
+.integrated-book__recipe-order button[aria-current="true"] { background: #3b2f27; color: #fff; }
+.integrated-book__recipe-order b { flex: none; min-width: 56px; }
+.integrated-book__recipe-order span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.integrated-book__toc-sub { display: flex; align-items: baseline; gap: 8px; padding-left: 12px; font-size: 12px; color: #6f5f4f; }
+.integrated-book__toc-sub i { flex: 1; border-bottom: 1px dotted #cdbfae; transform: translateY(-3px); }
+.integrated-book__art--toc > ol { gap: 8px; }
+.integrated-book__toc-lines { display: grid; gap: 2px; margin: 4px 0 8px; padding: 0; list-style: none; }
+.integrated-book__toc-lines li { display: flex; align-items: center; gap: 6px; padding: 2px 0; border-bottom: 1px dotted #d8cbbb; }
+.integrated-book__toc-lines li.is-sub { padding-left: 16px; }
+.integrated-book__toc-lines input { box-sizing: border-box; min-height: 38px; padding: 6px 8px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: #3b2f27; font: inherit; }
+.integrated-book__toc-lines li:not(.is-sub) input:first-child { font-weight: 700; }
+.integrated-book__toc-lines input:first-child { flex: 1; min-width: 0; }
+.integrated-book__toc-lines input:hover { background: #faf5ee; }
+.integrated-book__toc-lines input:focus { outline: none; border-color: #b98a6b; background: #fff; }
+.integrated-book__toc-lines span { color: #86766a; font-size: .86rem; }
+.integrated-book__toc-lines button { flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #a89888; font-size: 1.1rem; cursor: pointer; }
+.integrated-book__toc-lines button:hover { background: #f1e5d8; color: #3b2f27; }
+.integrated-book__toc-add { padding: 6px 2px; border: 0; background: none; color: #97573a; font: inherit; font-weight: 700; cursor: pointer; }
+.integrated-book__toc-save { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 6px; }
+.integrated-book__toc-save > button:not(.memory__primary) { border: 0; background: none; color: #86766a; text-decoration: underline; font: inherit; font-size: .86rem; cursor: pointer; }
+.integrated-book__toc-save .memory__primary { min-width: 96px; }
+.integrated-book__toc-dirty { color: #97573a; font-size: .8rem; font-weight: 700; }
+.integrated-book__toc-lines button.integrated-book__toc-go { width: auto; height: auto; padding: 4px 8px; border-radius: 8px; color: #86766a; font-size: .86rem; font-weight: 600; }
+.integrated-book__toc-form { display: flex; align-items: flex-end; gap: 8px; margin-top: 10px; padding: 12px; border-radius: 12px; background: #faf5ee; }
+.integrated-book__toc-form label { flex: 1; display: grid; gap: 4px; font-weight: 600; }
+.integrated-book__toc-form input { box-sizing: border-box; min-height: 40px; padding: 8px 10px; border: 1px solid #dfd0c4; border-radius: 9px; background: #fff; font: inherit; }
+.integrated-book__toc-add-form { display: grid; gap: 8px; margin: 4px 0 12px; padding: 12px; border-radius: 12px; background: #faf5ee; }
+.integrated-book__toc-add-form label { display: grid; gap: 4px; font-weight: 600; }
+.integrated-book__toc-add-form input { box-sizing: border-box; min-height: 42px; padding: 8px 10px; border: 1px solid #dfd0c4; border-radius: 9px; background: #fff; font: inherit; }
+.integrated-book__toc-add-form small { color: #86766a; }
+.integrated-book__toc-add-form button { justify-self: end; padding: 9px 16px; border: 0; border-radius: 10px; background: #3b2f27; color: #fff; font-weight: 700; cursor: pointer; }
+.integrated-book__toc-add-form button:disabled { opacity: .4; cursor: default; }
+.integrated-book__toc-add-form select { box-sizing: border-box; min-height: 42px; padding: 8px 10px; border: 1px solid #dfd0c4; border-radius: 9px; background: #fff; font: inherit; }
+.integrated-book__toc-form-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.integrated-book__toc-add-form .integrated-book__toc-form-actions button.is-ghost { background: #fff; color: #3b2f27; border: 1px solid #d8c9b5; }
+.integrated-book__toc-create { display: grid; gap: 10px; margin-top: 10px; padding: 14px; border: 1px solid #e2d6c6; border-radius: 14px; background: #fff; }
+.integrated-book__toc-create h4 { margin: 0; }
+.integrated-book__toc-create label { display: grid; gap: 4px; font-weight: 600; }
+.integrated-book__toc-create input { box-sizing: border-box; min-height: 42px; padding: 8px 10px; border: 1px solid #dfd0c4; border-radius: 9px; font: inherit; }
+.integrated-book__toc-pick-head { display: flex; align-items: center; gap: 10px; }
+.integrated-book__toc-pick-head span { flex: 1; color: #86766a; font-size: .86rem; }
+.integrated-book__toc-pick-head button, .integrated-book__toc-create .integrated-book__toc-form-actions button { padding: 7px 12px; border: 1px solid #d8c9b5; border-radius: 9px; background: #fff; color: #3b2f27; font-weight: 600; cursor: pointer; }
+.integrated-book__toc-pick-grid { display: flex; flex-wrap: wrap; gap: 6px; max-height: 180px; overflow: auto; }
+.integrated-book__toc-pick-grid button { min-width: 54px; padding: 8px 10px; border: 1px solid #d8c9b5; border-radius: 10px; background: #fff; color: #3b2f27; font-weight: 600; cursor: pointer; }
+.integrated-book__toc-pick-grid button[aria-pressed="true"] { background: #3b2f27; border-color: #3b2f27; color: #fff; }
+.integrated-book__toc-create .integrated-book__toc-form-actions button:last-child { background: #3b2f27; border-color: #3b2f27; color: #fff; }
+.integrated-book__toc-create button:disabled { opacity: .4; cursor: default; }
+.integrated-book__toc-mine { display: grid; gap: 6px; margin-top: 10px; }
+.integrated-book__toc-mine small { color: #86766a; }
+.integrated-book__toc-mine div { display: flex; flex-wrap: wrap; gap: 6px; }
+.integrated-book__toc-mine span { display: inline-flex; align-items: center; gap: 4px; padding: 4px 4px 4px 10px; border-radius: 999px; background: #f1e5d8; font-size: .86rem; }
+.integrated-book__toc-mine button { width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
+.integrated-book__toc-editor { margin: 0; }
+.integrated-book__fold { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; text-align: left; font: inherit; }
+.integrated-book__fold h3 { margin: 0; }
+.integrated-book__fold span { color: #97573a; font-size: .86rem; font-weight: 700; }
+.integrated-book__toc-editor .integrated-book__toc-add-form { margin-top: 12px; }
+.integrated-book__art--toc li.is-sub { padding-left: 4px; }
+.integrated-book__toc-pick-grid button.is-used, .integrated-book__toc-pick-grid button.is-used:disabled { border-style: dashed; border-color: #d6d0c8; background: #ece8e2; color: #a9a199; text-decoration: line-through; cursor: not-allowed; opacity: 1; }
+.integrated-book__toc-used-note { color: #86766a; }
+.integrated-book__min-pages { display: grid; gap: 8px; margin: 12px 0; padding: 14px; border-radius: 12px; background: #fbeee6; color: #7a3b22; }
+.integrated-book__min-pages p { margin: 0; line-height: 1.55; }
+.integrated-book__min-pages button { justify-self: start; padding: 9px 14px; border: 0; border-radius: 10px; background: #3b2f27; color: #fff; font-weight: 700; cursor: pointer; }

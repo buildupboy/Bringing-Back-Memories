@@ -12,6 +12,7 @@ app.use(cors({ origin: env.clientUrl, credentials: true }));
 app.use('/api/v1/recipes/analyze-video', express.json({ limit: '25mb' }));
 app.use('/api/v1/handwriting-eruku', express.json({ limit: '14mb' }));
 app.use('/api/v1/labs/font', express.json({ limit: '14mb' }));
+app.use('/api/v1/cart/items', express.json({ limit: '30mb' }));
 app.use(express.json({ limit: '1mb' }));
 // Share tokens grant access, so do not write publication URLs to application logs.
 app.use(morgan('dev', { skip: req => req.originalUrl.startsWith('/api/v1/memory-publications/') || req.originalUrl.startsWith('/api/v1/letter-invites/') || req.originalUrl.startsWith('/api/v1/letter-gather/') }));

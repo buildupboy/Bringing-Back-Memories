@@ -6,4 +6,5 @@ export async function listBooks(req, res) { res.set('Cache-Control', 'no-store')
 export async function disableMemory(req, res) { res.json(ok(await service.disableMemory(req.user.id))); }
 export async function deleteMemory(req, res) { res.json(ok(await service.deleteMemory(req.user.id))); }
 export async function readMemory(req, res) { res.set('Cache-Control', 'no-store'); res.json(ok(await service.read('memory', req.params.token))); }
+export async function readQr(req, res) { res.set('Cache-Control', 'no-store'); res.json(ok(await service.read('qr', req.params.token))); }
 export async function readBook(req, res) { res.set('Cache-Control', 'no-store'); res.json(ok(await service.read('book', req.params.token, req.user.id))); }

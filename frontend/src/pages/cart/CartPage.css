@@ -159,6 +159,10 @@
   background: color-mix(in srgb, var(--warn) 70%, var(--surface));
 }
 
+.cart-cover--integrated-book {
+  background: linear-gradient(135deg, var(--primary), var(--sub));
+}
+
 .cart-cover--nfc-keyring {
   background: var(--sub);
 }

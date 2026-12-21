@@ -1805,3 +1805,9 @@
 .r-tray-filter { display: inline-flex; gap: 4px; }
 .r-tray-filter button { min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--r-line); background: var(--surface); font-size: 13px; font-weight: 700; color: var(--r-dark); }
 .r-tray-filter button.is-selected { background: var(--r-dark); border-color: var(--r-dark); color: #fff; }
+
+.recipe__integrated-return { position: sticky; bottom: 10px; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 12px; padding: 12px 14px; border: 1px solid #d9c4b4; border-radius: 12px; background: #fffaf4; box-shadow: 0 4px 18px #39231624; }
+.recipe__integrated-return span { font-size: .9rem; }
+.recipe__integrated-return button { flex: 0 0 auto; padding: 10px 13px; border: 0; border-radius: 8px; background: #8b4b34; color: white; font: inherit; font-weight: 700; }
+.recipe__integrated-return button:disabled { opacity: .45; }
+@media (max-width: 560px) { .recipe__integrated-return { align-items: stretch; flex-direction: column; } }

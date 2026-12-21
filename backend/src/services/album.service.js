@@ -61,6 +61,16 @@ export async function saveSpec(user, projectId, body = {}) {
   return { pageCount: saved.page_count, paper: saved.paper };
 }
 
+// 내 사진첩 목록: 사진이 한 장 이상 있는 것만 { id, title, status, albumType, photoCount, createdAt }
+export async function listAlbums(user) {
+  const rows = await repo.listOwnedAlbums(user.id);
+  return {
+    albums: rows
+      .map((row) => ({ id: row.id, title: row.title, status: row.status, albumType: row.photo_albums?.album_type ?? row.photo_albums?.[0]?.album_type ?? 'once', photoCount: row.photos?.[0]?.count ?? 0, createdAt: row.created_at }))
+      .filter((album) => album.photoCount > 0),
+  };
+}
+
 export async function getAlbum(user, projectId) {
   const project = await ownedProject(user.id, projectId);
   const photos = await repo.listPhotos(projectId);

@@ -4,7 +4,11 @@ export const PRODUCTS = [
   { type: 'photo-album', name: '사진첩 복원' },
   { type: 'recipe-book', name: '레시피북' },
   { type: 'letter-book', name: '서간집' },
+  { type: 'integrated-book', name: '책 만들기' },
   { type: 'nfc-keyring', name: 'NFC 키링' },
 ];
+
+// ＋만들기 시트에 뜨는 상품: 기존 4종 그대로. (통합 책 'integrated-book' 은 시트에 넣지 않는다)
+export const CREATE_PRODUCTS = PRODUCTS.filter((product) => ['photo-album', 'recipe-book', 'letter-book', 'nfc-keyring'].includes(product.type));
 
 export const findProduct = (type) => PRODUCTS.find((p) => p.type === type);

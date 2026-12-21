@@ -5,6 +5,7 @@
 //   <button disabled={cart.pending} onClick={() => cart.add({ productType: 'letterbook', title, deliveryType: 'print', quantity: 1 })}>장바구니 담기</button>
 //
 // 값은 useStartCheckout 의 start(product) 와 같다. 디지털로만 받는 책은 담을 수 없다 (바로 결제).
+import { useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { addCartItem, cartKeys } from '../../api/cart.api.js';
@@ -13,11 +14,12 @@ export function useAddToCart() {
   const navigate = useNavigate();
   const location = useLocation();
   const queryClient = useQueryClient();
+  const after = useRef(null); // add(product, { redirectTo, state }) — 담은 뒤 장바구니 대신 갈 곳
   const mutation = useMutation({
     mutationFn: addCartItem,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: cartKeys.all });
-      navigate('/cart');
+      navigate(after.current?.redirectTo ?? '/cart', after.current?.state ? { state: after.current.state } : undefined);
     },
     onError: (err) => {
       if (err.status === 401) {
@@ -29,7 +31,11 @@ export function useAddToCart() {
   });
 
   return {
-    add: (product) => !mutation.isPending && mutation.mutate(product),
+    add: (product, options) => {
+      if (mutation.isPending) return;
+      after.current = options ?? null;
+      mutation.mutate(product);
+    },
     pending: mutation.isPending,
     error: mutation.error && mutation.error.status !== 401 ? (mutation.error.message ?? '장바구니에 담지 못했어요.') : null,
   };

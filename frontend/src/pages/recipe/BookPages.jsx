@@ -21,6 +21,7 @@ import { useAddToCart } from '../cart/useAddToCart.js';
 import { getBookQrsAt } from './RecipeQrImage.jsx';
 import { BOOK_COVERS, BOOK_PAPERS, BOOK_SIZES, TEMPLATES } from './mock.js';
 import { newId } from './persist.js';
+import { RECIPE_HANDOFF_KEY, recipeHandoffItems } from './toIntegratedBook.js';
 import { Body, Btn, Foot, Icon, RHeader, Screen } from './ui.jsx';
 
 function Chooser({ label, options, value, onChange, render = (o) => o }) {
@@ -262,7 +263,7 @@ export function BookSpecPage() {
 export function BookPreviewPage() {
   const navigate = useNavigate();
   const { state } = useLocation();
-  const { book, setBook } = useRecipe();
+  const { book, setBook, embedded } = useRecipe();
   const dataOf = useBookData();
   const { qrsAt, paid, allQrs, qrStale, qrTitleOf, remapQrPlaces } = useQrAt();
   const raw = book.spreads ?? [];
@@ -303,7 +304,7 @@ export function BookPreviewPage() {
 
   return (
     <BookPageFrame title="우리 가족의 레시피북이 완성되고 있어요" intro="자동 배치된 내지 페이지를 넘겨 보며 필요한 곳을 고쳐 주세요."
-      onBack={() => navigate(backTo)} footer={<AlbumButton onClick={() => navigate('/recipe/book/edit?cart=1', { state: { ...pageState, idx: 0, coverReturn: pageState } })}>책 구성 확정</AlbumButton>}>
+      onBack={() => navigate(backTo)} footer={embedded ? <AlbumButton onClick={embedded.onDone}>이 챕터 편집 완료</AlbumButton> : <AlbumButton onClick={() => navigate('/recipe/book/edit?cart=1', { state: { ...pageState, idx: 0, coverReturn: pageState } })}>책 구성 확정</AlbumButton>}>
       <PageEditorHistory canUndo={history.canUndo} canRedo={history.canRedo} onUndo={() => { history.undo(); setMessage('편집을 되돌렸어요.'); }} onRedo={() => { history.redo(); setMessage('편집을 다시 적용했어요.'); }} />
       <BookViewMode mode={reading.mode} onChange={reading.setMode} />
       <BookReadingCanvas spread={cur} data={data} book={book} side={reading.side} onTurn={reading.turn} onPhotoSwap={swapSlots} qrs={qrsAt(label)} watermark showPaper />
@@ -350,7 +351,7 @@ export function BookEditPage() {
   const { state, search } = useLocation();
   const finalizeCover = new URLSearchParams(search).get('cart') === '1';
   const cart = useAddToCart();
-  const { book, setBook, setQrPlace, addExtraPhoto, setBookReturn, pending } = useRecipe();
+  const { book, setBook, setQrPlace, addExtraPhoto, setBookReturn, pending, embedded, recipeName, ingredients, steps, servings, writtenText } = useRecipe();
   const dataOf = useBookData();
   const recipeNameOf = useRecipeName();
   const { allQrs, qrPlaces, qrTitleOf, qrsAt, qrStale, ackQr, remapQrPlaces } = useQrAt();
@@ -492,6 +493,13 @@ export function BookEditPage() {
       if (finalizeCover) cart.add({ productType: 'recipebook', deliveryType: 'print', quantity: 1, title, ...pricingInput });
       else goPreview();
     };
+    // 레시피북을 다 만든 뒤: 이 책의 레시피를 통합 책에 담고 사진첩·서간집도 이어서 추가한다
+    const goIntegrated = () => {
+      const items = recipeHandoffItems(spreads, { recipeName, ingredients, steps, servings, writtenText });
+      if (!items.length) return;
+      try { sessionStorage.setItem(RECIPE_HANDOFF_KEY, JSON.stringify({ items })); } catch { return; }
+      navigate('/make/book');
+    };
     const updateCover = (updater) => {
       remember();
       setBook(updater);
@@ -504,6 +512,7 @@ export function BookEditPage() {
         <PageEditorHistory canUndo={history.canUndo} canRedo={history.canRedo} onUndo={history.undo} onRedo={history.redo} />
         <RecipeBookCoverEditor book={book} library={d.photoLibrary} setCover={updateCover} addPhoto={addExtraPhoto} />
         {finalizeCover && <RecipeBookPrice input={pricingInput} />}
+        {finalizeCover && !embedded && <SubtleButton onClick={goIntegrated}>다른 것도 추가해 한 권으로 만들기</SubtleButton>}
         {needsMeasureCheck && <div className="album-editor__warning">
           <p>확인할 계량이 {pending.length}개 남았어요.</p>
           <SubtleButton onClick={() => navigate('/recipe/result')}>계량 확인하기</SubtleButton>

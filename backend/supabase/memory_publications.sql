@@ -3,7 +3,7 @@
 create table public.re_memory_publications (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null references auth.users(id) on delete cascade,
-  kind text not null check (kind in ('book', 'memory')),
+  kind text not null check (kind in ('book', 'memory', 'qr')),
   token text not null unique check (token ~ '^[A-Za-z0-9_-]{43}$'),
   active boolean not null default true,
   created_at timestamptz not null default now()
