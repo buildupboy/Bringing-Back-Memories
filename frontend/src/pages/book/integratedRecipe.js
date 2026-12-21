@@ -55,8 +55,10 @@ export function applyRecipeSnapshot(draft, snapshot, makeId) {
     const key = itemKey(item);
     const made = key && byKey.get(key);
     if (!made) continue;
+    // 이미 있던 쪽은 같은 id 와 그 쪽에 넣은 QR 같은 요소를 그대로 이어받는다 (편집할 때마다 쪽이 새로 만들어지지 않게)
+    const before = new Map(pages.filter((page) => page.itemId === item.id && page.type === 'recipespread').map((page) => [`${page.content?.spread?.id}|${page.content?.side}`, page]));
     const mine = made.map((page) => ({
-      id: makeId(), itemId: item.id, type: 'recipespread', title: item.title || '', body: '', image: '', elements: [],
+      id: before.get(`${page.spread?.id}|${page.side}`)?.id || makeId(), itemId: item.id, type: 'recipespread', title: item.title || '', body: '', image: '', elements: before.get(`${page.spread?.id}|${page.side}`)?.elements || [],
       sourceId: item.sourceId || null, content: { key, spread: page.spread, side: page.side },
     }));
     const first = pages.findIndex((page) => page.itemId === item.id);
