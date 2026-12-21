@@ -103,7 +103,42 @@ function InviteCard({ book, toast, dayOptions }) {
   );
 }
 
+const RECIPE_KIND = { video: '영상', voice: '녹음', memo: '메모 사진', photo: '사진' };
+
+// 레시피 「링크로 모으기」로 가족이 보내 온 자료 — 영상 · 녹음 · 메모 사진 · 책에 넣을 사진
+function RecipeItems({ recipe }) {
+  if (!recipe || recipe.total === 0) return null;
+  return (
+    <section className="vault-section" aria-labelledby="vault-recipe">
+      <h2 id="vault-recipe" className="section-title">
+        레시피로 받은 가족 자료 {recipe.total}개
+      </h2>
+      <p className="muted text-sm">{recipe.contributorCount}명이 레시피 공유 링크로 보내 준 영상 · 녹음 · 사진이에요.</p>
+      <ul className="vault-photos">
+        {recipe.items.map((item) => (
+          <li key={item.id}>
+            {item.kind === 'memo' || item.kind === 'photo' ? (
+              <PhotoTile tone={0} src={item.url} alt={`${item.contributorName}님이 올린 ${RECIPE_KIND[item.kind]}`} className="vault-photos__tile" />
+            ) : item.kind === 'video' ? (
+              <video className="vault-photos__tile" src={`${item.url}#t=0.1`} controls preload="metadata" playsInline />
+            ) : (
+              <audio src={item.url} controls preload="none" style={{ width: '100%' }} />
+            )}
+            <span className="text-xs muted">
+              {item.contributorName} · {RECIPE_KIND[item.kind]}
+              {item.recipeTitle ? ` · ${item.recipeTitle}` : ''} · {formatDot(item.createdAt)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function Vault({ vault, toast }) {
+  if (vault.books.length === 0 && (vault.recipe?.total ?? 0) > 0) {
+    return <RecipeItems recipe={vault.recipe} />;
+  }
   if (vault.books.length === 0) {
     return (
       <div className="card vault-empty">
@@ -162,6 +197,8 @@ function Vault({ vault, toast }) {
           </ul>
         )}
       </section>
+
+      <RecipeItems recipe={vault.recipe} />
 
       <InviteCard book={main} toast={toast} dayOptions={vault.expireDayOptions} />
 

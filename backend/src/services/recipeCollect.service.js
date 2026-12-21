@@ -56,6 +56,14 @@ export async function getStatus(user, recipe) {
   };
 }
 
+// 공동 보관함용 — 모든 레시피의 공유 링크로 받은 자료를 한 번에 돌려준다.
+export async function listVaultItems(userId) {
+  const items = await repo.listItemsByUser(userId);
+  const dtos = await Promise.all(items.map(async (item) => ({ ...(await toDto(item)), recipeTitle: item.collection?.title ?? null })));
+  const contributors = new Set(items.map((item) => item.contributor_name));
+  return { total: dtos.length, contributorCount: contributors.size, items: dtos };
+}
+
 export async function createInvite(user, recipe) {
   const title = recipeTitle(recipe);
   if (!title) throw new AppError(400, 'RECIPE_NAME_REQUIRED', '레시피 이름을 먼저 적어 주세요.');

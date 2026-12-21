@@ -13,6 +13,7 @@ import { DAY_MS, addDays, daysUntil } from '../utils/dates.js';
 import { int } from '../utils/validate.js';
 import { randomBytes } from 'node:crypto';
 import { getOwnedProject } from './projectTimeline.js';
+import { listVaultItems } from './recipeCollect.service.js';
 
 const ROLE_LABEL = { viewer_uploader: '보기 · 사진 추가', contributor: '사진 추가', viewer: '보기', editor: '함께 편집' };
 const RECENT_PHOTO_LIMIT = 12;
@@ -109,7 +110,11 @@ export async function getVault(userId) {
     });
   }
 
+  // 레시피 「링크로 모으기」로 받은 영상 · 녹음 · 메모 · 사진도 공동 보관함에 함께 쌓는다.
+  const recipe = await listVaultItems(userId);
+
   return {
+    recipe,
     members: [...members.values()],
     books: shelfBooks,
     photos: {

@@ -89,6 +89,19 @@ export async function listItems(collectionId) {
   return check(await supabase.from('recipe_contributions').select('*').eq('collection_id', collectionId).order('created_at'));
 }
 
+// 내 모든 레시피 보관함에 올라온 자료 (공동 보관함에서 모아 보여 줄 때 쓴다). 최신순.
+export async function listItemsByUser(userId) {
+  if (!supabase) {
+    const mine = new Map(mem.collections.filter((c) => c.user_id === userId).map((c) => [c.id, c]));
+    return mem.items
+      .filter((i) => mine.has(i.collection_id))
+      .map((i) => ({ ...i, collection: mine.get(i.collection_id) }))
+      .sort((a, b) => b.created_at.localeCompare(a.created_at));
+  }
+  return check(await supabase.from('recipe_contributions').select('*, collection:recipe_collections!inner(user_id, title)')
+    .eq('collection.user_id', userId).order('created_at', { ascending: false }));
+}
+
 export async function countGuestItems(collectionId, guestId) {
   if (!supabase) return mem.items.filter((i) => i.collection_id === collectionId && i.guest_id === guestId).length;
   const { count, error } = await supabase.from('recipe_contributions').select('id', { count: 'exact', head: true })
